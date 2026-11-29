@@ -25,6 +25,7 @@
 import { dirToWorld } from '../core/iso';
 import { angDiff, clamp } from '../core/math';
 import type { ArmourLook } from '../data/armour';
+import type { Form } from '../data/druid';
 import {
   HAIR_COLOURS,
   HAT_COLOURS,
@@ -35,6 +36,7 @@ import {
   SKIPPER,
   TRICORN,
 } from '../data/look';
+import { drawDruidForm } from '../render/druidforms';
 import { AQUARIUM, AQUARIUM_FROM, AQUARIUM_MID } from '../world/aquarium';
 import { BASES, polePoint } from '../world/bases';
 import {
@@ -736,6 +738,7 @@ export function walkStep(
   dx: number,
   dy: number,
   build: number,
+  over = false,
 ): number {
   if (dx === 0 && dy === 0) return 0;
   for (const a of SLIDES) {
@@ -747,7 +750,10 @@ export function walkStep(
       mx = (dx * c - dy * s) * c;
       my = (dx * s + dy * c) * c;
     }
-    if ((mx !== 0 || my !== 0) && walkable(p.x + mx, p.y + my, build)) {
+    if (
+      (mx !== 0 || my !== 0) &&
+      (over ? onLand(p.x + mx, p.y + my) : walkable(p.x + mx, p.y + my, build))
+    ) {
       p.x += mx;
       p.y += my;
       return Math.hypot(mx, my);
@@ -858,6 +864,9 @@ export class Walker implements Entity {
   armed = false;
   /** The Druid's staff in New Dimensions (data/druid.ts), in its near hand; swung out ahead in a blow. */
   staff = false;
+  /** The Druid turned into an animal (render/druidforms.ts draws it in the figure's place): it gets over what stands
+   * in the way, keeping to the ground under it. */
+  form: Form | null = null;
   /** Whether it has the survival knife (it comes with the Honor Guard armour), at its belt; and whether the last blow
    * was a stab with it, the arm thrust forward with the knife in hand, not up in a throw. */
   knife = false;
@@ -1095,7 +1104,7 @@ export class Walker implements Entity {
     const e = Math.min(1, dt * WALK_EASE);
     this.vx += (tx - this.vx) * e;
     this.vy += (ty - this.vy) * e;
-    const moved = walkStep(this, this.vx * dt, this.vy * dt, w.build);
+    const moved = walkStep(this, this.vx * dt, this.vy * dt, w.build, this.form !== null);
     if (Math.hypot(this.vx, this.vy) > 8) this.h = Math.atan2(this.vy, this.vx);
     const speed = dt > 0 ? moved / dt : 0;
     this.gait += (Math.min(1, speed / (WALK_SPEED * 0.6)) - this.gait) * Math.min(1, dt * 10);
@@ -1290,7 +1299,19 @@ export class Walker implements Entity {
       ctx.rect(px(x, y) - 40 * Z, py(x, y, 0) - 90 * Z, 80 * Z, 90 * Z);
       ctx.clip();
     }
-    this.drawParts(v);
+    if (this.form) {
+      const p = {
+        x: this.x,
+        y: this.y,
+        z: this.z,
+        h: this.h,
+        ph: this.ph,
+        gait: this.gait,
+        now: this.now,
+        ground: Math.min(this.z, groundZ(this.x, this.y)),
+      };
+      drawDruidForm(v, this.form, { ...p, claw: this.throwT });
+    } else this.drawParts(v);
     if (sunk) ctx.restore();
   }
 
