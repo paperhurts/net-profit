@@ -166,6 +166,7 @@ import { gameCode, gameLink, gameSummary, looksLikeSave, packGame, unpackGame } 
 import { CLOUD_EVERY, getGame, makeCode, putGame, readCode } from './state/cloud';
 import { isScanKind, SCAN_EGGS, SCAN_HP, SCAN_REACH, SCAN_SEA, SCAN_SEA_FAR, SCAN_TIME, SCANNER_LEVELS, scannerLevel, SCANS } from './data/scans';
 import { owedScenes, skipTo, STEPS, stepsDone, TESTER_KEY, testerFromHash } from './ui/tester';
+import { nextTextSize, readTextSize, TEXT_SCALE, textSizeLabel, writeTextSize } from './ui/textsize';
 import { mapFish, SeaMap } from './render/seamap';
 import { Tank, TANK_W, tankKinds } from './render/tank';
 import { BASES, baseAtDock, FLOE_BASE, hasCharters, hasPots, hasSeine, homePort, nextStage, noBases } from './world/bases';
@@ -393,6 +394,15 @@ const seaBoss = {meteor: [], king: [], deep: [], reaper: [], gulper: [], angler:
 function tripSnapshot(){ const at = seaFight || boat; // out at the Battle Barge at sea, the boat is kept where it came from
   return started ? {x: Math.round(at.x), y: Math.round(at.y), h: +at.h.toFixed(3), clock: +clock.toFixed(4), hold: hold.slice()} : (savedTrip || undefined); }
 
+/* Text size (ui/textsize.ts): Normal, Big or Bigger, kept on the device, not in the save. The page's buttons, cards and
+ * messages are zoomed by it (index.html --ts). uiK is that zoom: a length measured on the screen (a getBoundingClientRect,
+ * a pointer's clientX, the window's innerWidth) is uiK times the same length set in their CSS, so whatever sets a CSS
+ * length from a measured one divides by it, and a canvas inside a card draws uiK times as many pixels to stay sharp. */
+function deviceStore(){ try { return window.localStorage; } catch { return null; } }
+let textSize = readTextSize(deviceStore());
+function uiK(){ return TEXT_SCALE[textSize]; }
+/** Zoomed, a phone is too narrow for the top pills in one row and the bubbles side by side: index.html stacks them. */
+function uiNarrow(){ return uiK() > 1 && window.innerWidth/uiK() < 416; }
 let T = 0, started = false, docked = false, sellT = 0, saleSum = 0, saleN = 0;
 let combo = 0, comboT = 0, shake = 0, lastShake = 0, wakeT = 0;
 const hold = SPECIES.map(() => 0); let holdTotal = 0;
@@ -417,6 +427,7 @@ function resize(){
   W = window.innerWidth; H = window.innerHeight;
   cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
   Zbase = baseZoom(W, H); Z = Zbase;
+  document.documentElement.toggleAttribute('data-narrow', uiNarrow());
 }
 window.addEventListener('resize', resize); resize();
 // One mutable view shared with core/iso so the hot paths allocate nothing.
@@ -4085,7 +4096,7 @@ const DOODLE_RIGS = new Map();
 function doodleRig(d){ let r = DOODLE_RIGS.get(d); if (!r){ r = petPainted(d) ? {strokes: [], x0: 0, y0: 0, x1: 32, y1: 32, legs: new Map(), painted: d.slice(1)} : rigDoodle(decodeDoodle(d)); DOODLE_RIGS.set(d, r); } return r; }
 // Each card's picture, drawn while the book is open: a pet by its own renderer, a companion as it waits at the castle,
 // a drawn pet walking on the spot.
-function drawPetPics(){ if (!petBookOpen) return; const T0 = performance.now()/1000, dpr = Math.min(2, window.devicePixelRatio || 1);
+function drawPetPics(){ if (!petBookOpen) return; const T0 = performance.now()/1000, dpr = Math.min(2, window.devicePixelRatio || 1)*uiK();
   for (const el of document.querySelectorAll('#petBookList .petpic')){ const w = el.clientWidth || 84, h = el.clientHeight || 84, k = el.dataset.pic;
     if (el.width !== Math.round(w*dpr) || el.height !== Math.round(h*dpr)){ el.width = Math.round(w*dpr); el.height = Math.round(h*dpr); }
     const c2 = el.getContext('2d'); c2.setTransform(dpr, 0, 0, dpr, 0, 0); c2.clearRect(0, 0, w, h);
@@ -4126,7 +4137,7 @@ const PAD_TOOL_ICONS = {move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 2
 $('padTools').innerHTML = ['pen', 'eraser', 'move', ...PAD_SHAPES].map(t => `<button class="tool" data-tool="${t}" aria-label="${t === 'pen' ? 'Pen' : t === 'eraser' ? 'Eraser' : t === 'move' ? 'Move and resize' : PAD_SHAPE_NAMES[t]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${PAD_TOOL_ICONS[t]}</svg></button>`).join('');
 $('padTools').addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (!b) return; padModel.setTool(b.dataset.tool); sfx.click(); drawPadNow(); });
 $('padColours').innerHTML = COLOURS.map((c, i) => `<button class="sw" style="background:${c}" data-colour="${i}" aria-label="${COLOUR_NAMES[i]}"></button>`).join('');
-function padCanvasFit(el){ const dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth || 300, h = el.clientHeight || w;
+function padCanvasFit(el){ const dpr = Math.min(2, window.devicePixelRatio || 1)*uiK(), w = el.clientWidth || 300, h = el.clientHeight || w;
   if (el.width !== Math.round(w*dpr) || el.height !== Math.round(h*dpr)){ el.width = Math.round(w*dpr); el.height = Math.round(h*dpr); }
   const c2 = el.getContext('2d'); c2.setTransform(dpr, 0, 0, dpr, 0, 0); return [c2, w, h]; }
 function drawPadNow(){ const [c2, w] = padCanvasFit($('padCanvas')); drawPad(c2, w, padModel.strokes, padModel.cur, padModel.selBox);
@@ -5105,7 +5116,7 @@ elToast.addEventListener('pointerdown', (e) => { if (!toastShown || toastGoing) 
   toastDrag = {id: e.pointerId, msg: toastShown, x: e.clientX, y: e.clientY, dx: 0, dy: 0}; elToast.classList.add('drag');
   try { elToast.setPointerCapture(e.pointerId); } catch { /* a synthetic or already-released pointer */ } });
 elToast.addEventListener('pointermove', (e) => { if (!toastDrag || e.pointerId !== toastDrag.id) return;
-  toastDrag.dx = e.clientX - toastDrag.x; toastDrag.dy = e.clientY - toastDrag.y; elToast.style.translate = `${toastDrag.dx}px ${toastDrag.dy}px`; });
+  toastDrag.dx = e.clientX - toastDrag.x; toastDrag.dy = e.clientY - toastDrag.y; elToast.style.translate = `${toastDrag.dx/uiK()}px ${toastDrag.dy/uiK()}px`; });
 const toastLet = (e) => { if (!toastDrag || e.pointerId !== toastDrag.id) return;
   const {dx, dy, msg} = toastDrag, d = Math.hypot(dx, dy); toastDrag = null; elToast.classList.remove('drag');
   if (e.type === 'pointercancel' || (d >= TOAST_TAP && d < TOAST_FLICK)){ elToast.style.translate = ''; toastShown = null; return; }
@@ -5120,17 +5131,17 @@ function sendToast(msg, ux = 0, uy = 0){ sfx.click(); toasts.dismiss(msg, perfor
 // right-hand column stands much taller than the left (hearts, snacks, the hull, the time of day...), the message goes
 // beside it instead, on the left under the order, so it never comes down over the figure or the fight (the owner's,
 // 2026-10-16: "the text covers the action all the time").
-const TOAST_TOP = 140, TOAST_SIDE = 160, TOAST_WIDE = 360;
-function placeToast(){ let left = 0;
-  for (const el of [$('order'), $('charter'), $('ctfBar')]){ const r = el.getBoundingClientRect(); if (r.height) left = Math.max(left, r.bottom); }
-  const rc = $('rchips').getBoundingClientRect(), gap = rc.left - 22;
-  const side = rc.height > 0 && rc.bottom > left + 60 && gap >= TOAST_SIDE;
+const TOAST_TOP = 140, TOAST_TOP_BIG = 106, TOAST_SIDE = 160, TOAST_WIDE = 360; // the tops as index.html's --toast0
+function placeToast(){ const k = uiK(); let left = 0;
+  for (const el of [$('order'), $('charter'), $('ctfBar')]){ const r = el.getBoundingClientRect(); if (r.height) left = Math.max(left, r.bottom/k); }
+  const rc = $('rchips').getBoundingClientRect(), gap = rc.left/k - 22;
+  const side = rc.height > 0 && rc.bottom/k > left + 60 && gap >= TOAST_SIDE;
   elToast.classList.toggle('side', side); elToast.style.maxWidth = side ? Math.min(gap, TOAST_WIDE) + 'px' : '';
-  const b = side ? left : Math.max(left, rc.height ? rc.bottom : 0);
-  elToast.style.top = b + 10 > TOAST_TOP ? (b + 10) + 'px' : ''; }
+  const b = side ? left : Math.max(left, rc.height ? rc.bottom/k : 0);
+  elToast.style.top = b + 10 > (uiNarrow() ? TOAST_TOP_BIG : TOAST_TOP) ? (b + 10) + 'px' : ''; }
 // The bubbles change as hearts, the hull and the market come and go; the message moves with them.
 hudCharter();
-if (typeof ResizeObserver !== 'undefined'){ const ro = new ResizeObserver(() => { placeCharter(); placeToast(); }); ro.observe($('order')); ro.observe($('rchips')); ro.observe($('charter')); }
+if (typeof ResizeObserver !== 'undefined'){ const ro = new ResizeObserver(() => { placeCharter(); placeChips(); placeToast(); }); ro.observe($('order')); ro.observe($('rchips')); ro.observe($('charter')); ro.observe($('ctfBar')); ro.observe($('leave')); }
 // The boat's health, shown past the buoys and whenever it is not whole.
 const HEART_SVG = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M8 13C3 9 1 7 1 4.5A3.5 3.5 0 0 1 8 3a3.5 3.5 0 0 1 7 1.5C15 7 13 9 8 13z" fill="#E4572E"/></svg>';
 // Half a heart, as armour leaves in a battle: its left half red over a grey one.
@@ -5447,6 +5458,12 @@ elShop.addEventListener('click', e => {
 });
 function sndLabel(){ elSnd.classList.toggle('off', muted); elSnd.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
 elSnd.addEventListener('click', () => { muted = !muted; setMuted(muted); sndLabel(); save(); audio(); sfx.toggleSound(); });
+// Text size, from the title card, the Aa by the shop's close and (at Big and Bigger) the Aa by the sound's: each tap
+// steps to the next size.
+function showTextSize(){ const r = document.documentElement, l = textSizeLabel(textSize); if (textSize === 'normal') r.removeAttribute('data-text'); else r.setAttribute('data-text', textSize); r.toggleAttribute('data-narrow', uiNarrow());
+  for (const id of ['txt', 'shopText']){ $(id).setAttribute('aria-label', l); $(id).classList.toggle('on', textSize !== 'normal'); } $('textIntro').textContent = l; }
+function stepTextSize(){ textSize = nextTextSize(textSize); writeTextSize(deviceStore(), textSize); showTextSize(); audio(); sfx.click(); hud(); placeCharter(); placeChips(); placeToast(); if (mapOpen) drawMap(); if (started) toast(textSizeLabel(textSize), 1600, 1); }
+for (const id of ['txt', 'shopText', 'textIntro']) $(id).addEventListener('click', stepTextSize); showTextSize();
 // The tiers' paints as the boat grows; the mermaids' once they have given a pearl.
 // The mermaids' paint once one has given you a pearl, and the two won on the Endless Isle once won; the rest by tier.
 function paintOpen(i){ return i === MER_PAINT ? mer.given > 0 : i === LORD_PAINT ? paintWon('lord', endless) : i === MASTER_PAINT ? paintWon('master', endless) : i < paintsUnlocked(tier()); }
@@ -5551,7 +5568,12 @@ function endCharter(){ const c = charter, f = charterFare(c); charter = null;
 function hudCharter(){ const el = $('charter'); el.hidden = !charter; if (!charter) return;
   el.innerHTML = `<b>Charter</b>` + charter.wants.map(id => `<span class="${charter.seen.includes(id) ? 'seen' : ''}">${charter.seen.includes(id) ? '\u2713 ' : ''}${SIGHTS[id].name}</span>`).join('') + (charter.scared ? '<i>Half fare</i>' : '');
   placeCharter(); }
-function placeCharter(){ const el = $('charter'); if (el.hidden) return; el.style.top = ($('order').getBoundingClientRect().bottom + 6) + 'px'; }
+function placeCharter(){ const el = $('charter'); if (el.hidden) return; el.style.top = ($('order').getBoundingClientRect().bottom/uiK() + 6) + 'px'; }
+// At Big and Bigger text a phone is too narrow for the order and the bubbles on the right side by side: the bubbles
+// go under whatever is on the left (the order, the charter, a battle's bar, a mini-game's way out).
+function placeChips(){ const el = $('rchips'), k = uiK(); if (!uiNarrow()){ if (el.style.top) el.style.top = ''; return; } let b = 0;
+  for (const o of [$('order'), $('charter'), $('ctfBar'), $('leave')]){ const r = o.getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); }
+  el.style.top = b ? (b/k + 6) + 'px' : ''; }
 $('aquaBtn').addEventListener('click', () => { audio();
   if (aquarium){ openTank(); return; }
   const need = AQUARIUM_COST;
@@ -6493,7 +6515,7 @@ $('badgesBtn').addEventListener('click', () => { audio(); sfx.click(); renderBad
 // Choose your character, the kid's: the old figure (Skipper) or one of his three, named by us, or your own, made of a
 // skin, hair, a hat and a face; and the Honor Guard armour to wear as a look. The figure turns slowly on the card.
 const charPreview = new Walker(); let charOpen = false;
-function drawCharPreview(){ const el = $('charPreview'), c2 = el.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth || 150, h = el.clientHeight || 170;
+function drawCharPreview(){ const el = $('charPreview'), c2 = el.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1)*uiK(), w = el.clientWidth || 150, h = el.clientHeight || 170;
   if (el.width !== Math.round(w*dpr) || el.height !== Math.round(h*dpr)){ el.width = Math.round(w*dpr); el.height = Math.round(h*dpr); }
   c2.setTransform(dpr, 0, 0, dpr, 0, 0); c2.clearRect(0, 0, w, h);
   const p = charPreview, Zp = 3.4, x0 = p.x, y0 = p.y, cx = w/2, cy = h*.86, T0 = performance.now()/1000;
@@ -6709,9 +6731,9 @@ function mapIsles(all = false){ const green = '#EED9A4', leaf = '#6FB35A', named
 // The trench to dive, marked once it has been found, or once there is scuba gear to dive it with.
 function mapMarks(all = false){
   return [...(tombIsle.seen || all ? [{x: FOG_GATE.x, y: FOG_GATE.y, name: 'Fog wall: Tomb Island'}] : []), ...(goatIsle.up && !goatIsle.seen ? [{x: GOAT_ISLE.x, y: GOAT_ISLE.y, name: 'Fog bank'}] : []), ...(trenchSeen || hasScuba() || all ? [{x: TRENCH.x, y: TRENCH.y, name: 'Trench: dive here'}] : []), ...(mer.seen ? [{x: MER_ROCKS.x, y: MER_ROCKS.y, name: 'Mermaid rocks'}] : []), ...(abyssSeen || all ? [{x: ABYSS.x, y: ABYSS.y, name: 'Abyss: 1,000 m down'}] : []), ...(castleHQ && hq.dock ? [{x: CASTLE_LANDING.x, y: CASTLE_LANDING.y, name: 'Your castle', castle: true}] : []), ...(bridgeSeen || all ? [{x: METAL_BRIDGE.x, y: METAL_BRIDGE.face - METAL_BRIDGE.depth / 2, name: 'The bridge', bridge: true}] : [])]; }
-function drawMap(){ if (!mapOpen) return; const dpr = Math.min(2, window.devicePixelRatio || 1);
+function drawMap(){ if (!mapOpen) return; const dpr = Math.min(2, window.devicePixelRatio || 1)*uiK();
   // A square as big as fits: the planks' width, and the screen's height less the title and the note.
-  const side = Math.max(120, Math.floor(Math.min(mapCanvas.parentElement.clientWidth - 20, window.innerHeight - 170)));
+  const side = Math.max(120, Math.floor(Math.min(mapCanvas.parentElement.clientWidth - 20, window.innerHeight/uiK() - 170)));
   if (mapCanvas.style.width !== side + 'px'){ mapCanvas.style.width = mapCanvas.style.height = side + 'px'; }
   const w = Math.round(side * dpr), h = w;
   if (mapCanvas.width !== w || mapCanvas.height !== h){ mapCanvas.width = w; mapCanvas.height = h; }
@@ -6733,10 +6755,10 @@ elMap.addEventListener('click', e => { if (e.target === elMap) closeMap(); });
 // Inside the aquarium, the kid's: the fish you have caught, to feed and play with. Open, the game waits.
 const elTank = $('aquarium'), tankCanvas = $('tankCanvas'), tankView = new Tank();
 let tankOpen = false, tankPress = null;
-function tankSize(){ const dpr = Math.min(2, window.devicePixelRatio || 1);
+function tankSize(){ const dpr = Math.min(2, window.devicePixelRatio || 1)*uiK();
   // From the window, not the planks, which grow to fit the canvas: the overlay's and the planks' padding, and the frame.
-  const cw = Math.max(200, Math.floor(Math.min(window.innerWidth - 46, 534)));
-  const ch = Math.max(180, Math.floor(Math.min(window.innerHeight - 190, cw * 1.15)));
+  const cw = Math.max(200, Math.floor(Math.min(window.innerWidth/uiK() - 46, 534)));
+  const ch = Math.max(180, Math.floor(Math.min(window.innerHeight/uiK() - 190, cw * 1.15)));
   if (tankCanvas.style.width !== cw + 'px' || tankCanvas.style.height !== ch + 'px'){ tankCanvas.style.width = cw + 'px'; tankCanvas.style.height = ch + 'px'; }
   const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
   if (tankCanvas.width !== w || tankCanvas.height !== h){ tankCanvas.width = w; tankCanvas.height = h; }
@@ -6749,7 +6771,7 @@ function openTank(){ audio(); sfx.click(); tankOpen = true; elTank.hidden = fals
   $('tankNote').textContent = n ? `${n} kind${n === 1 ? '' : 's'} of fish. Tap the water to feed them. Hold a finger in the tank and they follow it. Tap a fish to see what it is.` : 'Empty for now. Every kind of fish you catch comes to live here.'; }
 function closeTank(){ tankOpen = false; elTank.hidden = true; tankView.finger = null; tankPress = null; sfx.click(); }
 function tankAt(e){ const r = tankCanvas.getBoundingClientRect(), c = tankCanvas; // inside its frame
-  return [(e.clientX - r.left - c.clientLeft) / c.clientWidth * TANK_W, (e.clientY - r.top - c.clientTop) / c.clientHeight * tankView.h]; }
+  const k = uiK(); return [((e.clientX - r.left)/k - c.clientLeft) / c.clientWidth * TANK_W, ((e.clientY - r.top)/k - c.clientTop) / c.clientHeight * tankView.h]; }
 tankCanvas.addEventListener('pointerdown', e => { e.preventDefault(); const [x, y] = tankAt(e);
   try { tankCanvas.setPointerCapture(e.pointerId); } catch (_) {}
   tankPress = {x, y, t: performance.now(), moved: false}; tankView.finger = {x, y}; });

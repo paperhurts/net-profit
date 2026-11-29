@@ -17717,3 +17717,135 @@ test('the pygmy goat comes with you out of the goat cave, a pet of your own, and
   expect(await page.evaluate(() => window.__np.pets.save.hatched.length)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('text size: Big and Bigger from the title card, the shop and the top row; kept on the phone, not in the save; and nothing off the screen', async ({
+  context,
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  // A new game, tied up at the home dock with the shop up, as the owner's friend found it: he could not read it.
+  await context.addInitScript(
+    (s: string) => {
+      try {
+        if (!localStorage.getItem('netprofit.v1')) localStorage.setItem('netprofit.v1', s);
+      } catch {
+        // Storage can be unavailable in some contexts; the game copes.
+      }
+    },
+    JSON.stringify({ muted: true, trip: { x: 2745, y: 2400, h: 0, clock: 0.3, hold: [] } }),
+  );
+  await page.goto('./');
+  await page.waitForTimeout(400);
+  const size = () => page.evaluate(() => document.documentElement.getAttribute('data-text'));
+  const kept = () => page.evaluate(() => localStorage.getItem('netprofit.textsize'));
+  /** Each of these that is showing is whole on the screen. */
+  const allOn = (sels: string[]) =>
+    page.evaluate((sels) => {
+      const off: string[] = [];
+      for (const sel of sels)
+        for (const el of document.querySelectorAll(sel)) {
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 1) continue;
+          if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1)
+            off.push(
+              `${sel} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`,
+            );
+        }
+      return off;
+    }, sels);
+  const TOP = ['.hud .pill', '#order', '#rchips', '#shopClose', '#shopText'];
+  // Normal is the game as it was: no Aa in the top row, where it would take half the hold's bar.
+  expect(await size()).toBeNull();
+  await expect(page.locator('#txt')).toBeHidden();
+  await expect(page.locator('#textIntro')).toHaveText('Text size: Normal');
+  // The title card's button steps to Big: the words there and the card grow, the sea does not.
+  const h1 = () =>
+    page.evaluate(() => document.querySelector('#intro h1')?.getBoundingClientRect().height ?? 0);
+  const sea = () =>
+    page.evaluate(() => document.getElementById('sea')?.getBoundingClientRect().width ?? 0);
+  const h0 = await h1();
+  await page.locator('#textIntro').click();
+  await expect(page.locator('#textIntro')).toHaveText('Text size: Big');
+  expect(await size()).toBe('big');
+  expect(await kept()).toBe('big');
+  expect(await h1()).toBeGreaterThan(h0 * 1.2);
+  expect(await sea()).toBe(390);
+  expect(await allOn(['#intro .planks', '#intro button'])).toEqual([]);
+  await page.click('#go');
+  await expect(page.locator('#shop')).toHaveClass(/open/);
+  // At Big the top row is two: the Aa is in it now, beside the sound's, and everything is whole on the screen.
+  await expect(page.locator('#txt')).toBeVisible();
+  expect(await allOn(TOP)).toEqual([]);
+  // The shop's own Aa, beside its close, steps to Bigger, and both Aa buttons say so to a screen reader. (It says so
+  // in a message too, but a message waits its turn behind whatever else the sea has to say, so that is not checked.)
+  await page.locator('#shopText').click();
+  expect(await size()).toBe('bigger');
+  expect(await kept()).toBe('bigger');
+  await expect(page.locator('#txt')).toHaveAttribute('aria-label', 'Text size: Bigger');
+  await expect(page.locator('#shopText')).toHaveAttribute('aria-label', 'Text size: Bigger');
+  expect(await allOn(TOP)).toEqual([]);
+  // The shop's cards are inside its planks, not cut off at their edge.
+  expect(
+    await page.evaluate(() => {
+      const box = document.querySelector('#shop .planks')?.getBoundingClientRect();
+      if (!box) return ['no shop'];
+      return [...document.querySelectorAll('#shop .up, #shop .gear, #shop .build')]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 1 && (r.left < box.left - 1 || r.right > box.right + 1);
+        })
+        .map((el) => el.textContent?.slice(0, 20) ?? '');
+    }),
+  ).toEqual([]);
+  // The cards open whole, their closes on the screen: the character, the pets, the player's guide, the sea map.
+  for (const [open, close] of [
+    ['#charBtn', '#charClose'],
+    ['#petsBtn', '#petBookClose'],
+    ['#helpBtn', '#helpClose'],
+  ] as const) {
+    await page.locator(open).evaluate((b: HTMLElement) => b.click());
+    await expect(page.locator(close)).toBeVisible();
+    expect(await allOn([close])).toEqual([]);
+    await page.locator(close).click();
+    await expect(page.locator(close)).toBeHidden();
+  }
+  await page.locator('#shopClose').click();
+  await expect(page.locator('#shop')).not.toHaveClass(/open/);
+  // Out of the shop the order and the bubbles on the right stand one under the other, not across each other.
+  await expect(page.locator('#order')).toBeVisible();
+  expect(
+    await page.evaluate(() => {
+      const o = document.getElementById('order')?.getBoundingClientRect();
+      const c = document.getElementById('rchips')?.getBoundingClientRect();
+      return !!o && !!c && (c.height === 0 || c.top >= o.bottom);
+    }),
+  ).toBe(true);
+  // (The shop's own buttons have slid away under the screen with it.)
+  expect(await allOn(['.hud .pill', '#order', '#rchips'])).toEqual([]);
+  // The play buttons that are pictures keep their size: the map's is 48 across at every text size.
+  expect(
+    await page.evaluate(() => document.getElementById('mapBtn')?.getBoundingClientRect().width),
+  ).toBe(48);
+  await page.locator('#mapBtn').click();
+  await expect(page.locator('#mapClose')).toBeVisible();
+  expect(await allOn(['#mapClose', '#mapCanvas'])).toEqual([]);
+  await page.locator('#mapClose').click();
+  // It is kept on the phone, not in the save: a reload comes back Bigger, and the save does not know.
+  await page.reload();
+  await page.waitForTimeout(400);
+  expect(await size()).toBe('bigger');
+  await expect(page.locator('#textIntro')).toHaveText('Text size: Bigger');
+  expect(await page.evaluate(() => localStorage.getItem('netprofit.v1') ?? '')).not.toMatch(
+    /bigger|textsize/i,
+  );
+  await page.click('#go');
+  // The Aa in the top row steps on from Bigger to Normal: the key goes, and the Aa leaves the top row.
+  await page.locator('#txt').click();
+  expect(await size()).toBeNull();
+  expect(await kept()).toBeNull();
+  await expect(page.locator('#txt')).toBeHidden();
+  await expect(page.locator('#shopText')).toHaveAttribute('aria-label', 'Text size: Normal');
+  expect(errors).toEqual([]);
+});
