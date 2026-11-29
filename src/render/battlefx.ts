@@ -15,6 +15,7 @@ import type { Ability, Role } from '../data/battle';
 import type { DrawView } from '../entities/entity';
 import { rival, type Side } from '../world/endless';
 import { drawCrew } from './crew';
+import { textScale } from './textscale';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -543,7 +544,7 @@ export function drawBadgeShow(
     if (a <= 0) return;
     ctx.save();
     ctx.globalAlpha = Math.min(1, a);
-    ctx.font = `800 ${Math.round(6 * Z)}px Grandstander, ui-rounded, system-ui, sans-serif`;
+    ctx.font = `800 ${Math.round(6 * Z * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(20,24,30,.6)';

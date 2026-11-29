@@ -20,6 +20,7 @@ import {
   type IceSeal,
   LINE_MAX,
 } from '../fishing/icefish';
+import { textScale } from './textscale';
 
 const ICE = '#EEF8FC';
 const ICE_EDGE = '#B7DCEA';
@@ -196,19 +197,27 @@ export function drawIceScene(
     ctx.fill();
   }
   // How many on the line, and how many still under the hole today.
-  ctx.font = `bold ${Math.round(13 * Math.max(1, s * 0.9))}px system-ui, sans-serif`;
+  // Words to be read: they and their pill grow with the text size. Grown, they are two lines, the one under the
+  // other, since one line would reach under the buttons at the bottom left.
+  const K = textScale();
+  ctx.font = `bold ${Math.round(13 * Math.max(1, s * 0.9) * K)}px system-ui, sans-serif`;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  const label = `On the line ${run.line.length}/${LINE_MAX}  ·  ${left} left today`;
-  const tw = ctx.measureText?.(label).width ?? label.length * 7;
+  const parts = [`On the line ${run.line.length}/${LINE_MAX}`, `${left} left today`];
+  const lines = K > 1 ? parts : [parts.join('  ·  ')];
+  const tw = Math.max(...lines.map((l) => ctx.measureText?.(l).width ?? l.length * 7));
+  const row = 22 * K;
+  const deep = 28 * K + (lines.length - 1) * row;
   ctx.fillStyle = 'rgba(10,30,44,.55)';
   ctx.beginPath();
   // Bottom right: Back to the boat has the bottom left.
   const lx = W - tw - 30;
-  ctx.roundRect?.(lx, H - 46, tw + 20, 28, 14);
+  ctx.roundRect?.(lx, H - 18 - deep, tw + 20, deep, 14 * K);
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(label, lx + 10, H - 32);
+  lines.forEach((l, i) => {
+    ctx.fillText(l, lx + 10, H - 18 - deep + 14 * K + i * row);
+  });
 }
 
 /** The fisher on a stool by the hole, in a warm hat in the colour of their own, the rod out over the hole, bending as

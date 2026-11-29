@@ -10,6 +10,7 @@
 
 import { type Squawk, squawkParts } from '../data/endlessfolk';
 import type { DrawView } from '../entities/entity';
+import { textScale } from './textscale';
 
 /** Which way something faces on the screen, from its heading in the world: 1 to the right, -1 to the left. */
 function facing(h: number): number {
@@ -246,21 +247,41 @@ export function drawPoof(v: DrawView, sx: number, sy: number, k: number): void {
  * What Jacks Parrow says, in a bubble over him at screen x, y: the words, with each bleeped word a black bar with
  * BLEEP on it and each sworn one a run of symbols, fading out as alpha falls.
  */
-export function drawSquawk(v: DrawView, sx: number, sy: number, line: Squawk, alpha: number): void {
+export function drawSquawk(
+  v: DrawView,
+  sx: number,
+  sy: number,
+  line: Squawk,
+  alpha: number,
+  W = 0,
+): void {
   const { ctx } = v;
   const parts = squawkParts(line);
-  const fs = 12;
+  // Words to be read: they and their bubble grow with the text size. Grown, a long line is brought down to fit a
+  // screen W wide (never under its size at Normal), and the bubble is kept on the screen.
+  const K = textScale();
+  let fs = 12 * K;
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-  ctx.font = `800 ${fs}px Grandstander, system-ui, sans-serif`;
   ctx.textAlign = 'left';
-  const widths = parts.map(
-    (p) =>
-      ctx.measureText(p.kind === 'bleep' ? 'BLEEP' : p.text).width + (p.kind === 'text' ? 0 : 8),
-  );
-  const w = widths.reduce((a, b) => a + b, 0) + 16;
-  const h = fs + 12;
-  const x0 = sx - w / 2;
+  const measure = () => {
+    ctx.font = `800 ${fs}px Grandstander, system-ui, sans-serif`;
+    const widths = parts.map(
+      (p) =>
+        ctx.measureText(p.kind === 'bleep' ? 'BLEEP' : p.text).width +
+        (p.kind === 'text' ? 0 : (8 * fs) / 12),
+    );
+    return { widths, w: widths.reduce((a, b) => a + b, 0) + (16 * fs) / 12 };
+  };
+  let { widths, w } = measure();
+  if (K > 1 && W > 0 && w > W - 16) {
+    fs = Math.max(12, (fs * (W - 16)) / w);
+    ({ widths, w } = measure());
+  }
+  const k = fs / 12;
+  const h = fs + 12 * k;
+  const x0 =
+    K > 1 && W > 0 ? Math.min(Math.max(8, sx - w / 2), Math.max(8, W - 8 - w)) : sx - w / 2;
   const y0 = sy - h - 10;
   ctx.fillStyle = '#FFF8E8';
   ctx.strokeStyle = '#1A2630';
@@ -273,7 +294,7 @@ export function drawSquawk(v: DrawView, sx: number, sy: number, line: Squawk, al
   ctx.lineTo(sx + 5, y0 + h);
   ctx.fill();
   ctx.stroke();
-  let x = x0 + 8;
+  let x = x0 + 8 * k;
   ctx.textBaseline = 'middle';
   const mid = y0 + h / 2 + 1;
   parts.forEach((p, i) => {
@@ -288,7 +309,7 @@ export function drawSquawk(v: DrawView, sx: number, sy: number, line: Squawk, al
       else ctx.rect(x, mid - fs / 2 - 1, pw, fs + 2);
       ctx.fill();
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(p.kind === 'bleep' ? 'BLEEP' : p.text, x + 4, mid);
+      ctx.fillText(p.kind === 'bleep' ? 'BLEEP' : p.text, x + 4 * k, mid);
     }
     x += pw;
   });

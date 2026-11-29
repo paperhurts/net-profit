@@ -8,6 +8,7 @@ import { type CaveRoom, KIND_NAMES } from '../data/goatcave';
 import { BONK_T, type GoatCave } from '../entities/goatcave';
 import { drawGoat, type GoatLook, PLAIN_GOAT, PYGMY_GOAT } from './goatisle';
 import type { SkierLook } from './slalom';
+import { textScale } from './textscale';
 
 export type CaveFrame = {
   k: number;
@@ -167,7 +168,7 @@ export function drawCave(
     ctx.stroke();
   } else {
     ctx.fillStyle = '#FFF2A8';
-    ctx.font = `800 ${7 * k}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
+    ctx.font = `800 ${7 * k * textScale()}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText(KIND_NAMES[fd.kind], f.X(fd.x - 8), f.Y(fd.y + 22));
   }
@@ -221,7 +222,7 @@ export function drawBonk(ctx: CanvasRenderingContext2D, c: GoatCave, f: CaveFram
   ctx.fillStyle = '#FFE680';
   ctx.strokeStyle = '#3A2614';
   ctx.lineWidth = 2.5 * k;
-  ctx.font = `900 ${11 * k}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
+  ctx.font = `900 ${11 * k * textScale()}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
   ctx.textAlign = 'center';
   ctx.strokeText('Bonk!', f.X(c.bonk.x), f.Y(c.bonk.y + 8 + rise));
   ctx.fillText('Bonk!', f.X(c.bonk.x), f.Y(c.bonk.y + 8 + rise));

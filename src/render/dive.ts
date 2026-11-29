@@ -34,6 +34,7 @@ import { drawLagoonScene } from './lagoondive';
 import { drawLoot, drawLootGlint } from './loot';
 import { drawLurker, drawLurkerGlow } from './lurker';
 import { drawSeabed, drawSub, drawSubBeam } from './sub';
+import { readFont, textScale } from './textscale';
 import { drawWreckScene } from './wreck';
 
 /** How much of the trench shows across the screen (each site says its own). */
@@ -130,6 +131,7 @@ export function drawDive(
   H: number,
   T: number,
   sc: DiveScene,
+  gaugeTop?: number,
 ): void {
   const d = sc.diver;
   const site = sc.site ?? TRENCH_SITE;
@@ -265,7 +267,7 @@ export function drawDive(
     ctx.stroke();
   }
   ctx.textAlign = 'center';
-  ctx.font = `800 ${Math.round(15 * Math.min(1.2, s))}px Grandstander, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.round(15 * Math.min(1.2, s) * textScale())}px Grandstander, system-ui, sans-serif`;
   for (const t of sc.texts ?? []) {
     ctx.globalAlpha = Math.max(0, 1 - t.t);
     ctx.fillStyle = t.c;
@@ -273,7 +275,7 @@ export function drawDive(
   }
   ctx.globalAlpha = 1;
   ctx.textAlign = 'left';
-  drawGauge(ctx, d, W);
+  drawGauge(ctx, d, W, gaugeTop);
 }
 
 type Proj = (v: number) => number;
@@ -722,16 +724,23 @@ function drawHullBelow(
 const GAP = 15;
 
 /** Air left as a row of bubbles, and the depth, at the top left under the coins. */
-function drawGauge(ctx: CanvasRenderingContext2D, d: Diver, W: number): void {
+function drawGauge(ctx: CanvasRenderingContext2D, d: Diver, W: number, top?: number): void {
+  // Words to be read: they, their pills and the bubbles between grow with the text size, as far as the screen is wide.
+  // Grown, the pills start under the page's own top rows (top), which have grown down over where they were.
+  const K = textScale();
   const x = 16;
-  const y = 92;
-  if (d.sub) {
-    // The submarine needs no air: only how deep it is.
+  const y = (K > 1 && top !== undefined ? top : 76) + 16 * K;
+  const pill = (py: number, w: number) => {
     ctx.fillStyle = 'rgba(8,24,36,.55)';
     ctx.beginPath();
-    ctx.roundRect(x - 8, y - 16, 150, 32, 16);
+    ctx.roundRect(x - 8, py - 16 * K, Math.min(w * K, W - 16), 32 * K, 16 * K);
     ctx.fill();
-    ctx.font = '800 14px Grandstander, system-ui, sans-serif';
+  };
+  const FONT = 'Grandstander, system-ui, sans-serif';
+  if (d.sub) {
+    // The submarine needs no air: only how deep it is.
+    pill(y, 150);
+    readFont(ctx, 800, 14, FONT);
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#FFF6E5';
     ctx.fillText(`Depth ${Math.round(Math.max(0, d.y))}`, x, y + 1);
@@ -740,18 +749,15 @@ function drawGauge(ctx: CanvasRenderingContext2D, d: Diver, W: number): void {
   const n = 10;
   const left = d.air / d.airMax;
   const low = left <= AIR_LOW;
-  ctx.fillStyle = 'rgba(8,24,36,.55)';
-  ctx.beginPath();
-  ctx.roundRect(x - 8, y - 16, GAP * n + 150, 32, 16);
-  ctx.fill();
-  ctx.font = '800 14px Grandstander, system-ui, sans-serif';
+  pill(y, GAP * n + 150);
+  readFont(ctx, 800, 14, FONT);
   ctx.textBaseline = 'middle';
   ctx.fillStyle = low ? '#FF8A7A' : '#FFF6E5';
   ctx.fillText('Air', x, y + 1);
   for (let i = 0; i < n; i++) {
     const full = left * n > i + 0.5;
     ctx.beginPath();
-    ctx.arc(x + 38 + i * GAP, y, 6, 0, Math.PI * 2);
+    ctx.arc(x + (38 + i * GAP) * K, y, 6 * K, 0, Math.PI * 2);
     ctx.fillStyle = full ? (low ? '#FF8A7A' : '#9FE3F5') : 'rgba(255,255,255,.12)';
     ctx.fill();
   }
@@ -759,30 +765,31 @@ function drawGauge(ctx: CanvasRenderingContext2D, d: Diver, W: number): void {
   const depth = m
     ? `${Math.round(Math.max(0, d.y) / m)} m`
     : `${Math.round(Math.max(0, d.y))} deep`;
+  // The depth has what is left of the pill after the bubbles.
+  const right = Math.min(W - 16, x + (GAP * n + 134) * K);
+  readFont(ctx, 800, 14, FONT, depth, right - (x + (38 + (n - 1) * GAP + 6) * K) - 6);
   ctx.fillStyle = '#FFF6E5';
   ctx.textAlign = 'right';
-  ctx.fillText(depth, Math.min(W - 16, x + GAP * n + 134), y + 1);
+  ctx.fillText(depth, right, y + 1);
   ctx.textAlign = 'left';
   // Under the ice without the white suit, how cold the diver is getting: snowflakes fill as it does.
   if (d.chill <= 0 && d.cold <= 0) return;
-  const cy = y + 38;
+  const cy = y + 38 * K;
   const chilly = d.cold >= CHILLY;
-  ctx.fillStyle = 'rgba(8,24,36,.55)';
-  ctx.beginPath();
-  ctx.roundRect(x - 8, cy - 16, GAP * n + 56, 32, 16);
-  ctx.fill();
+  pill(cy, GAP * n + 56);
+  readFont(ctx, 800, 14, FONT);
   ctx.fillStyle = chilly ? '#FF8A7A' : '#FFF6E5';
   ctx.fillText('Cold', x, cy + 1);
   for (let i = 0; i < n; i++) {
     const on = d.cold * n > i + 0.5;
-    const cx = x + 44 + i * GAP;
+    const cx = x + (44 + i * GAP) * K;
     ctx.strokeStyle = on ? (chilly ? '#FF8A7A' : '#DFF6FF') : 'rgba(255,255,255,.18)';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.6 * K;
     ctx.beginPath();
     for (let a = 0; a < 3; a++) {
       const r = (a * Math.PI) / 3;
-      ctx.moveTo(cx - Math.cos(r) * 5, cy - Math.sin(r) * 5);
-      ctx.lineTo(cx + Math.cos(r) * 5, cy + Math.sin(r) * 5);
+      ctx.moveTo(cx - Math.cos(r) * 5 * K, cy - Math.sin(r) * 5 * K);
+      ctx.lineTo(cx + Math.cos(r) * 5 * K, cy + Math.sin(r) * 5 * K);
     }
     ctx.stroke();
   }

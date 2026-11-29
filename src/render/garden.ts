@@ -48,6 +48,7 @@ import {
 import type { Point } from '../world/island';
 import { drawCapybara, drawPlatypus, drawTilcayo } from './keepers';
 import type { Solid } from './layers';
+import { textScale } from './textscale';
 
 const N = 96;
 const SAND = '#F2D79B';
@@ -1230,18 +1231,20 @@ function drawPlant(
 /** A small pill over a growing bed saying how long it has to go. */
 function drawTimer(v: DrawView, sx: number, sy: number, text: string): void {
   const { ctx } = v;
-  ctx.font = '800 11px Grandstander, system-ui, sans-serif';
-  const w = ctx.measureText(text).width + 12;
-  const h = 16;
+  const K = textScale();
+  ctx.font = `800 ${Math.round(11 * K)}px Grandstander, system-ui, sans-serif`;
+  const w = ctx.measureText(text).width + 12 * K;
+  const h = 16 * K;
   const x = sx - w / 2;
   const y = sy - h;
   ctx.fillStyle = 'rgba(18,48,58,.78)';
   ctx.beginPath();
-  ctx.moveTo(x + 8, y);
-  ctx.lineTo(x + w - 8, y);
-  ctx.arc(x + w - 8, y + 8, 8, -Math.PI / 2, Math.PI / 2);
-  ctx.lineTo(x + 8, y + h);
-  ctx.arc(x + 8, y + 8, 8, Math.PI / 2, (3 * Math.PI) / 2);
+  const r = h / 2;
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
+  ctx.lineTo(x + r, y + h);
+  ctx.arc(x + r, y + r, r, Math.PI / 2, (3 * Math.PI) / 2);
   ctx.fill();
   ctx.fillStyle = '#FFF6E5';
   ctx.textAlign = 'center';
@@ -1484,7 +1487,7 @@ function drawKoiMount(v: DrawView, x: number, y: number, n: number): void {
   ctx.fill();
   drawMoonkoi(v, sx + 1.5 * Z, sy, 7.5 * Z, 0, 0.2, 0);
   if (n > 1) {
-    ctx.font = `800 ${Math.round(8 * Z)}px Grandstander, system-ui, sans-serif`;
+    ctx.font = `800 ${Math.round(8 * Z * textScale())}px Grandstander, system-ui, sans-serif`;
     ctx.fillStyle = '#FFE07A';
     ctx.textAlign = 'center';
     ctx.fillText(`\u00d7${n}`, sx + 12 * Z, sy - 9 * Z);

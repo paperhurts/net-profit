@@ -31,6 +31,7 @@ import {
 } from '../world/stealth';
 import type { Solid } from './layers';
 import { box, face } from './metalbridge';
+import { textScale } from './textscale';
 
 const WALL_H = 40;
 const LIP_H = 7;
@@ -669,7 +670,7 @@ function drawHeronCall(v: DrawView, kickT: number): void {
   ctx.closePath();
   ctx.fill();
   ctx.lineCap = 'butt';
-  ctx.font = `900 ${Math.round(13 * Z)}px Grandstander, ui-rounded, system-ui, sans-serif`;
+  ctx.font = `900 ${Math.round(13 * Z * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
   ctx.lineJoin = 'round';

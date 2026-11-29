@@ -8,6 +8,7 @@
 import type { DrawView } from '../entities/entity';
 import type { OldMan } from '../entities/oldman';
 import { OLDMAN10, SHACK10 } from '../world/isle10';
+import { textScale } from './textscale';
 
 const INK = '#1D2B3A';
 const PLANK = '#8A5A34';
@@ -274,7 +275,7 @@ export function drawOldMan(v: DrawView, m: OldMan): void {
   if (m.chuckle > 0) {
     const k = 1 - m.chuckle / 2.4;
     ctx.globalAlpha = Math.min(1, m.chuckle);
-    ctx.font = `800 ${Math.round(6 * Z)}px system-ui, sans-serif`;
+    ctx.font = `800 ${Math.round(6 * Z * textScale())}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFF3C4';
     ctx.strokeStyle = INK;

@@ -18289,3 +18289,75 @@ test('text size: the Treehouse Climb’s words grow too: how it goes, the clock,
   await page.click('#leave');
   expect(errors).toEqual([]);
 });
+
+test('text size: what a character says grows, and the sign on his stall does not: the muffin man’s line at Bigger, then at Normal', async ({
+  context,
+  page,
+}) => {
+  await spyOnWords(context, 'bigger');
+  const errors = await boot(context, page, {
+    muted: true,
+    trip: { x: 2745 + 30, y: 2400 + 40, h: 2.5, clock: 0.3, hold: [] },
+  });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  await page.evaluate(() => {
+    window.__np.walker.x = 2580 + 46;
+    window.__np.walker.y = 2400 + 2;
+  });
+  await page.waitForFunction(() => window.__np.muffin.near, null, { timeout: 2000 });
+  await page.waitForTimeout(2500);
+  // His first line, at Bigger: half as big again as its 15, or as near that as the screen is wide.
+  let at = await page.evaluate(() => window.__np.bakerAt);
+  await tap(page, at[0], at[1]);
+  await page.waitForFunction(() => window.__np.muffin.saying() !== null, null, { timeout: 2000 });
+  await page.waitForTimeout(200);
+  const big = (await wordSize(page, 'Do you know the muffin man?')) ?? 0;
+  expect(big).toBeGreaterThan(18);
+  expect(big).toBeLessThanOrEqual(22.5);
+  // MUFFINS, painted along his counter, is part of the picture.
+  const sign = await wordSize(page, 'MUFFINS');
+  expect(sign).toBeGreaterThan(0);
+  // Back to Normal: his next line is 15 as ever, and the sign has not changed.
+  await page.locator('#txt').evaluate((b: HTMLElement) => b.click());
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-text'))).toBeNull();
+  await page.waitForTimeout(400);
+  at = await page.evaluate(() => window.__np.bakerAt);
+  await tap(page, at[0], at[1]);
+  await page.waitForFunction(() => window.__np.muffin.line === 1, null, { timeout: 2000 });
+  await page.waitForTimeout(200);
+  expect(await wordSize(page, 'I AM the muffin man.')).toBe(15);
+  // (It is sized by the camera, which is still easing in: within a twentieth is the same.)
+  const after = (await wordSize(page, 'MUFFINS')) ?? 0;
+  expect(Math.abs(after / (sign ?? 1) - 1)).toBeLessThan(0.05);
+  expect(errors).toEqual([]);
+});
+
+test('text size: the dive’s air and depth grow, under the top rows; and back at Normal they are as they were', async ({
+  context,
+  page,
+}) => {
+  await spyOnWords(context, 'bigger');
+  const errors = await boot(context, page, {
+    muted: true,
+    isle2Seen: true,
+    isle3Seen: true,
+    isle3Stage: 1,
+    gear: { tank: true },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 1250 + 60, y: -620 + 40, h: 2.5, clock: 0.3, hold: [] },
+  });
+  await page.evaluate(() => {
+    window.__np.boat.v = 0;
+  });
+  await expect(page.locator('#diveBtn')).toBeVisible();
+  await page.click('#diveBtn');
+  await page.waitForFunction(() => window.__np.diving, null, { timeout: 2000 });
+  await page.waitForTimeout(400);
+  expect(await wordSize(page, 'Air')).toBe(21);
+  await page.locator('#txt').evaluate((b: HTMLElement) => b.click());
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-text'))).toBeNull();
+  await page.waitForTimeout(400);
+  expect(await wordSize(page, 'Air')).toBe(14);
+  expect(errors).toEqual([]);
+});

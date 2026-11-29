@@ -1,13 +1,28 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { DRONE_COLOURS } from '../../src/data/drone';
 import { RUNS } from '../../src/data/slalom';
 import { STAGES_UP } from '../../src/data/treehouse';
+import { Diver } from '../../src/entities/diver';
+import { DroneFlight } from '../../src/entities/droneflight';
+import type { DrawView } from '../../src/entities/entity';
+import type { GoatCave } from '../../src/entities/goatcave';
 import { Slalom } from '../../src/entities/slalom';
 import { Climb } from '../../src/entities/treehouse';
+import { IceRun, icePool, leftToCatch } from '../../src/fishing/icefish';
+import { bridgeSolids, drawBridgeBack } from '../../src/render/bridgein';
+import { drawDive } from '../../src/render/dive';
+import { drawDroneFlight } from '../../src/render/droneflight';
 import { drawFogMap } from '../../src/render/fogmap';
+import { type CaveFrame, drawBonk } from '../../src/render/goatcave';
+import { drawIceScene } from '../../src/render/icefish';
+import { drawSquawk } from '../../src/render/minions';
 import { drawSlalom, skiDrop } from '../../src/render/slalom';
 import { readFont, setTextScale, textScale } from '../../src/render/textscale';
 import { climbFrame, drawClimb } from '../../src/render/treehouse';
 import { FOG_IN } from '../../src/world/fogsea';
+import { BRIDGE_OBS, ROOMS, type Room } from '../../src/world/tower';
+import { trenchPlants, trenchShoals } from '../../src/world/trench';
+import { fakeView } from './helpers/view';
 
 /** A context that keeps the font each word was written in. */
 function fontCtx(w: number) {
@@ -130,5 +145,101 @@ describe('the words drawn on a canvas, at the text size', () => {
     const planks = STAGES_UP[0];
     if (!planks) throw new Error('no first stage');
     expect(climbFrame(390, 780, 225, new Climb(planks, 1), 0).top).toBe(225 + 4 + 50 * 1.5);
+  });
+
+  it("grow where a mini-game or a character says them: the drone's card and numbers, the dive's air, the ice hole's tally, the parrot's bubble, Bonk!", () => {
+    const at = (draw: (ctx: CanvasRenderingContext2D) => void) => {
+      const c = fontCtx(390);
+      draw(c.ctx);
+      return c.fonts;
+    };
+    const both = (draw: (ctx: CanvasRenderingContext2D) => void) => {
+      setTextScale(1);
+      const normal = at(draw);
+      setTextScale(1.5);
+      const bigger = at(draw);
+      setTextScale(1);
+      return { normal, bigger };
+    };
+    // The drone, its battery flat: the card's words half as big again, and the number of rings in its box.
+    const flat = new DroneFlight(1101, 40, 1);
+    flat.gates.length = 0;
+    for (let i = 0; i < 60 * 30 && flat.state === 'fly'; i++) flat.step(1 / 60, 0, 0);
+    expect(flat.state).not.toBe('fly');
+    const drone = both((ctx) => drawDroneFlight(ctx, 390, 780, flat, DRONE_COLOURS[0][1], 1, 225));
+    expect(px(drone.normal.get('Battery flat!'))).toBe(22);
+    expect(px(drone.bigger.get('Battery flat!'))).toBe(33);
+    expect(px(drone.normal.get('0'))).toBe(16);
+    expect(px(drone.bigger.get('0'))).toBe(24);
+    // The dive: Air and how deep.
+    const diver = new Diver();
+    diver.y = 600;
+    const dive = both((ctx) =>
+      drawDive(
+        ctx,
+        390,
+        780,
+        3,
+        {
+          diver,
+          plants: trenchPlants(),
+          shoals: trenchShoals(),
+          hull: '#E4572E',
+          trim: '#FFF6E5',
+          bubbles: [],
+        },
+        160,
+      ),
+    );
+    expect(px(dive.normal.get('Air'))).toBe(14);
+    expect(px(dive.bigger.get('Air'))).toBe(21);
+    expect(px(dive.bigger.get('600 deep'))).toBeGreaterThan(14);
+    // The ice hole: one line at Normal; at Bigger two, to keep off the buttons at the bottom left.
+    const run = new IceRun(icePool(1));
+    const left = leftToCatch(run.pool);
+    const ice = both((ctx) => drawIceScene(ctx, 390, 780, run, 0, left));
+    expect(px(ice.normal.get(`On the line 0/5  ·  ${left} left today`))).toBe(13);
+    expect(px(ice.bigger.get('On the line 0/5'))).toBe(20);
+    expect(px(ice.bigger.get(`${left} left today`))).toBe(20);
+    // The parrot: his words, and the BLEEP over a rude one; on a narrow screen, brought down to fit, never under 12.
+    const view = (ctx: CanvasRenderingContext2D): DrawView => ({ ...fakeView().v, ctx });
+    const line = 'Batten down the {B}es!';
+    const parrot = both((ctx) => drawSquawk(view(ctx), 195, 300, line, 1, 390));
+    expect(px(parrot.normal.get('BLEEP'))).toBe(12);
+    expect(px(parrot.bigger.get('BLEEP'))).toBe(18);
+    const narrow = both((ctx) => drawSquawk(view(ctx), 100, 300, line, 1, 150));
+    expect(px(narrow.normal.get('BLEEP'))).toBe(12);
+    expect(px(narrow.bigger.get('BLEEP'))).toBeGreaterThanOrEqual(12);
+    expect(px(narrow.bigger.get('BLEEP'))).toBeLessThan(18);
+    // Bonk! in the goat cave.
+    const frame: CaveFrame = {
+      ...({} as CaveFrame),
+      k: 2,
+      X: (x: number) => x,
+      Y: (y: number) => y,
+    };
+    const cave = { bonk: { x: 10, y: 10, t: 0.5 } } as GoatCave;
+    const bonk = both((ctx) => drawBonk(ctx, cave, frame));
+    expect(px(bonk.normal.get('Bonk!'))).toBe(22);
+    expect(px(bonk.bigger.get('Bonk!'))).toBe(33);
+  });
+
+  it('do not grow where they are part of the picture: the signs over the bridge’s doors', () => {
+    const signs = () => {
+      const c = fontCtx(390);
+      const v: DrawView = { ...fakeView().v, ctx: c.ctx };
+      drawBridgeBack(v, ROOMS[BRIDGE_OBS] as Room, BRIDGE_OBS, 390, 780, {
+        talk: 0,
+        slap: 0,
+        news: 0,
+      });
+      for (const s of bridgeSolids(v, BRIDGE_OBS, { talk: 0, slap: 0, news: 0 })) s.f();
+      return c.fonts;
+    };
+    const normal = signs();
+    setTextScale(1.5);
+    const bigger = signs();
+    expect(normal.size).toBeGreaterThan(0);
+    expect([...bigger]).toEqual([...normal]);
   });
 });
