@@ -20,6 +20,7 @@ import {
   TRICK_T,
   TUMBLE_T,
 } from '../entities/slalom';
+import { readFont, textScale } from './textscale';
 
 /** Metres the camera sits behind the skier, and up; how far ahead the haze closes in. */
 const CAM_BACK = 5;
@@ -669,6 +670,26 @@ function skiTricorn(ctx: CanvasRenderingContext2D, hy: number, m: number): void 
   ctx.stroke();
 }
 
+/** How deep the bars along the top are, at Normal. */
+const BARS_DEEP = 66;
+/** Where the bars along the top end. */
+function barsEnd(top: number): number {
+  return top + BARS_DEEP * textScale();
+}
+/**
+ * How much lower than at Normal the whole run is drawn. At Normal the bars sit in the sky, over the horizon. With
+ * bigger words the page's own buttons and the bars reach well below where the horizon was, over the far end of the
+ * run, where the gates ahead are first seen: so the horizon, and the run with it, starts under the bars instead.
+ * Nothing at Normal.
+ */
+export function skiDrop(H: number, top: number): number {
+  return textScale() > 1 ? Math.max(0, barsEnd(top) + 8 - H * 0.27) : 0;
+}
+/** A card's top: where it was, or with bigger words under the bars if they reach past that. */
+function cardTop(y: number, top: number): number {
+  return textScale() > 1 ? Math.max(y, barsEnd(top) + 8) : y;
+}
+
 /** The whole run on the screen; top is where the bars sit, clear of the phone's notch; best, the best time before. */
 export function drawSlalom(
   ctx: CanvasRenderingContext2D,
@@ -687,7 +708,7 @@ export function drawSlalom(
     W,
     H,
     f: Math.min(W, H),
-    y0: H * 0.27,
+    y0: H * 0.27 + skiDrop(H, top),
     cx: sl.x * 0.8,
     cy: CAM_UP + sl.y * 0.5,
     cz: sl.z - CAM_BACK,
@@ -815,10 +836,20 @@ export function drawSlalom(
   }
   if (sl.run.yeti) yetiPeek(ctx, W, H, sl, T);
   drawSkiBars(ctx, W, sl, top);
-  drawPops(ctx, W, top + (sl.run.yeti ? 122 : 104), pops);
-  if (sl.howTo) drawHowTo(ctx, W, H);
-  else if (sl.state === 'ready' || (sl.state === 'ski' && sl.t < 0.7)) drawCount(ctx, W, H, sl);
-  if (sl.state === 'done') drawSkiOver(ctx, W, H, sl, best);
+  // The words that rise: under the bars; or with bigger words, where the card over the finish would cover them, under
+  // that.
+  const K = textScale();
+  const popsY =
+    K === 1
+      ? top + (sl.run.yeti ? 122 : 104)
+      : sl.state === 'done'
+        ? cardTop(H * 0.3, top) + (OVER_DEEP + 22) * K
+        : barsEnd(top) + 34;
+  drawPops(ctx, W, popsY, pops);
+  if (sl.howTo) drawHowTo(ctx, W, H, top);
+  else if (sl.state === 'ready' || (sl.state === 'ski' && sl.t < 0.7))
+    drawCount(ctx, W, H, sl, top);
+  if (sl.state === 'done') drawSkiOver(ctx, W, H, sl, best, top);
 }
 
 /** The far peaks along the horizon, white-topped, drifting a little as you carve. */
@@ -923,18 +954,18 @@ function drawSnowball(
 }
 
 /** How it goes, on a first run, before the countdown: three lines, and how to skip them. */
-function drawHowTo(ctx: CanvasRenderingContext2D, W: number, H: number): void {
-  const w = Math.min(320, W - 32);
+function drawHowTo(ctx: CanvasRenderingContext2D, W: number, H: number, top: number): void {
+  const K = textScale();
+  const w = Math.min(320 * K, W - 32);
   const x = (W - w) / 2;
-  const y = H * 0.36;
+  const y = cardTop(H * 0.36, top);
   ctx.fillStyle = 'rgba(20,40,70,.75)';
-  box(ctx, x, y, w, 168);
+  box(ctx, x, y, w, 168 * K);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#FFE066';
-  ctx.font = `800 20px ${FONT}`;
-  ctx.fillText('The Bunny Slope', W / 2, y + 26);
-  ctx.font = `800 15px ${FONT}`;
+  readFont(ctx, 800, 20, FONT, 'The Bunny Slope', w - 24);
+  ctx.fillText('The Bunny Slope', W / 2, y + 26 * K);
   ctx.fillStyle = '#FFF7E6';
   const lines = [
     'Steer through the gates',
@@ -942,12 +973,13 @@ function drawHowTo(ctx: CanvasRenderingContext2D, W: number, H: number): void {
     'Off a jump, tap Trick!',
     'Pass close to slice the lanterns',
   ];
+  readFont(ctx, 800, 15, FONT, lines, w - 24);
   lines.forEach((t, i) => {
-    ctx.fillText(t, W / 2, y + 58 + i * 24);
+    ctx.fillText(t, W / 2, y + (58 + i * 24) * K);
   });
   ctx.fillStyle = '#CFE2F5';
-  ctx.font = `800 12px ${FONT}`;
-  ctx.fillText('Tap Trick! to start now', W / 2, y + 152);
+  readFont(ctx, 800, 12, FONT, 'Tap Trick! to start now', w - 24);
+  ctx.fillText('Tap Trick! to start now', W / 2, y + 152 * K);
 }
 
 /** A rounded box, or a plain one where the browser cannot round it. */
@@ -962,52 +994,71 @@ const FONT = 'Grandstander, ui-rounded, system-ui, sans-serif';
 
 /** The clock and how far down, along the top; at the right, the lanterns sliced. */
 function drawSkiBars(ctx: CanvasRenderingContext2D, W: number, sl: Slalom, top: number): void {
+  // Everything here is as many times bigger as the text size says, the box as wide as the screen leaves it.
+  const K = textScale();
   const pad = 14;
-  const w = Math.min(220, W - pad * 2 - 90);
+  const chip = 74 * K;
+  const w = Math.min(220 * K, W - pad * 2 - 16 - chip);
   ctx.fillStyle = 'rgba(20,40,70,.55)';
-  box(ctx, pad, top, w + 16, 66);
+  box(ctx, pad, top, w + 16, BARS_DEEP * K);
   ctx.fillStyle = '#FFF7E6';
-  ctx.font = `800 22px ${FONT}`;
+  readFont(ctx, 800, 22, FONT);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(clockOf(sl.time), pad + 10, top + 19);
-  ctx.font = `800 13px ${FONT}`;
+  ctx.fillText(clockOf(sl.time), pad + 10, top + 19 * K);
+  // The run's name has what the clock leaves, at its widest.
+  const clockW = ctx.measureText('8:88.8').width;
+  readFont(ctx, 800, 13, FONT, sl.run.name, w - 12 - clockW);
   ctx.fillStyle = '#CFE2F5';
   ctx.textAlign = 'right';
-  ctx.fillText(sl.run.name, pad + w + 8, top + 19);
+  ctx.fillText(sl.run.name, pad + w + 8, top + 19 * K);
   ctx.fillStyle = 'rgba(232,242,250,.35)';
-  ctx.fillRect(pad + 8, top + 36, w - 2, 4);
+  ctx.fillRect(pad + 8, top + 36 * K, w - 2, 4 * K);
   ctx.fillStyle = '#FFE066';
-  ctx.fillRect(pad + 8, top + 36, (w - 2) * sl.progress, 4);
+  ctx.fillRect(pad + 8, top + 36 * K, (w - 2) * sl.progress, 4 * K);
   // The medal times: each dims once the clock is past it.
-  ctx.font = `800 12px ${FONT}`;
+  const step = Math.min(72 * K, (w - 2) / 3);
+  readFont(
+    ctx,
+    800,
+    12,
+    FONT,
+    sl.run.medals.map((m) => clockOf(m)),
+    step - 15 * K - 3,
+  );
   ctx.textAlign = 'left';
   sl.run.medals.forEach((m, i) => {
-    const x = pad + 10 + i * Math.min(72, (w - 2) / 3);
+    const x = pad + 10 + i * step;
     const lost = sl.time > m + 0.05;
     ctx.globalAlpha = lost ? 0.35 : 1;
-    medalDisc(ctx, x + 6, top + 53, 6, MEDALS[i] as Medal);
+    medalDisc(ctx, x + 6 * K, top + 53 * K, 6 * K, MEDALS[i] as Medal);
     ctx.fillStyle = '#FFF7E6';
-    ctx.fillText(clockOf(m), x + 15, top + 54);
+    ctx.fillText(clockOf(m), x + 15 * K, top + 54 * K);
   });
   ctx.globalAlpha = 1;
+  // At the right, the lanterns sliced; and, with the yeti after you, how far back it is, red once it is close. With
+  // bigger words the two share the depth of the clock's box, so nothing hangs lower than it.
+  const yeti = !!sl.run.yeti && sl.state !== 'done';
+  const tight = K > 1 && !!sl.run.yeti;
+  const deep = (tight ? 32 : 44) * K;
   ctx.fillStyle = 'rgba(20,40,70,.55)';
-  box(ctx, W - pad - 74, top, 74, 44);
-  paperLantern(ctx, W - pad - 52, top + 22, 10, 0, 1);
+  box(ctx, W - pad - chip, top, chip, deep);
+  paperLantern(ctx, W - pad - 52 * K, top + deep / 2, (tight ? 8 : 10) * K, 0, 1);
   ctx.fillStyle = '#FFF7E6';
-  ctx.font = `800 16px ${FONT}`;
+  readFont(ctx, 800, 16, FONT, `${sl.lanterns}`, 36 * K - 4);
   ctx.textAlign = 'left';
-  ctx.fillText(`${sl.lanterns}`, W - pad - 36, top + 23);
-  // How far back the yeti is: red once it is close.
-  if (sl.run.yeti && sl.state !== 'done') {
+  ctx.fillText(`${sl.lanterns}`, W - pad - 36 * K, top + deep / 2 + K);
+  if (yeti) {
     const gap = Math.max(0, sl.yetiGap);
     const near = gap < YETI_CLOSE;
+    const y = top + (tight ? 34 : 50) * K;
+    const h = (tight ? 32 : 36) * K;
     ctx.fillStyle = near ? 'rgba(170,40,40,.75)' : 'rgba(20,40,70,.55)';
-    box(ctx, W - pad - 74, top + 50, 74, 36);
-    yetiFace(ctx, W - pad - 55, top + 68, 11, near && sl.yetiRoar > 0, 0);
+    box(ctx, W - pad - chip, y, chip, h);
+    yetiFace(ctx, W - pad - 55 * K, y + h / 2, (tight ? 10 : 11) * K, near && sl.yetiRoar > 0, 0);
     ctx.fillStyle = '#FFF7E6';
-    ctx.font = `800 14px ${FONT}`;
-    ctx.fillText(`${Math.round(gap)} m`, W - pad - 39, top + 69);
+    readFont(ctx, 800, 14, FONT, `${Math.round(gap)} m`, 39 * K - 4);
+    ctx.fillText(`${Math.round(gap)} m`, W - pad - 39 * K, y + h / 2 + K);
   }
 }
 
@@ -1152,13 +1203,14 @@ function drawPops(
   y0: number,
   pops: readonly SkiPop[],
 ): void {
+  const K = textScale();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `800 24px ${FONT}`;
   pops.forEach((p, i) => {
+    readFont(ctx, 800, 24, FONT, p.text, W - 20);
     const u = clamp(p.t / SKI_POP_T, 0, 1);
     ctx.globalAlpha = 1 - u * u;
-    const y = y0 - u * 26 + i * 30;
+    const y = y0 + (i * 30 - u * 26) * K;
     ctx.lineWidth = 5;
     ctx.strokeStyle = 'rgba(20,40,70,.6)';
     ctx.strokeText(p.text, W / 2, y);
@@ -1169,22 +1221,35 @@ function drawPops(
 }
 
 /** The countdown at the top of the run: 3, 2, 1, Go! */
-function drawCount(ctx: CanvasRenderingContext2D, W: number, H: number, sl: Slalom): void {
+function drawCount(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  sl: Slalom,
+  top: number,
+): void {
   const n = sl.count;
   const text = n ? `${n}` : 'Go!';
   const into = n ? 1 - (sl.readyT - (n - 1) * BEAT) / BEAT : sl.t / 0.7;
-  const size = Math.min(W / 4, 96) * (1 + (1 - Math.min(1, into * 4)) * 0.4);
+  // Already the biggest thing on the screen: it grows with the text size only as far as Go! still fits across it.
+  const base = Math.min(W / 4, 96);
+  const size =
+    Math.min(base * textScale(), Math.max(base, W / 3.3)) * (1 + (1 - Math.min(1, into * 4)) * 0.4);
   ctx.globalAlpha = n ? 1 : 1 - into;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `800 ${Math.round(size)}px ${FONT}`;
   ctx.lineWidth = 8;
   ctx.strokeStyle = 'rgba(20,40,70,.65)';
-  ctx.strokeText(text, W / 2, H * 0.4);
+  const y = H * 0.4 + skiDrop(H, top);
+  ctx.strokeText(text, W / 2, y);
   ctx.fillStyle = n ? '#FFF7E6' : '#FFE066';
-  ctx.fillText(text, W / 2, H * 0.4);
+  ctx.fillText(text, W / 2, y);
   ctx.globalAlpha = 1;
 }
+
+/** How deep the card over the finish is, at Normal. */
+const OVER_DEEP = 150;
 
 /** Over the finish: the time, and how it went. */
 function drawSkiOver(
@@ -1193,52 +1258,53 @@ function drawSkiOver(
   H: number,
   sl: Slalom,
   best: number | undefined,
+  top: number,
 ): void {
-  const w = Math.min(300, W - 40);
+  const K = textScale();
+  const w = Math.min(300 * K, W - 40);
+  const room = w - 20;
   const x = (W - w) / 2;
-  const y = H * 0.3;
+  const y = cardTop(H * 0.3, top);
   const medal = medalOf(sl.run, sl.time);
   ctx.fillStyle = 'rgba(20,40,70,.72)';
-  box(ctx, x, y, w, 150);
+  box(ctx, x, y, w, OVER_DEEP * K);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#CFE2F5';
-  ctx.font = `800 15px ${FONT}`;
-  ctx.fillText(`${sl.run.name}, down!`, W / 2, y + 20);
+  const down = `${sl.run.name}, down!`;
+  readFont(ctx, 800, 15, FONT, down, room);
+  ctx.fillText(down, W / 2, y + 20 * K);
   ctx.fillStyle = '#FFE066';
-  ctx.font = `800 34px ${FONT}`;
-  ctx.fillText(clockOf(sl.time), W / 2, y + 52);
+  readFont(ctx, 800, 34, FONT, clockOf(sl.time), room);
+  ctx.fillText(clockOf(sl.time), W / 2, y + 52 * K);
   // The medal won, or how far off bronze.
-  ctx.font = `800 17px ${FONT}`;
   if (medal) {
     const text = `${MEDAL_NAME[medal]} medal!`;
+    readFont(ctx, 800, 17, FONT, text, room - 24 * K);
     const tw = ctx.measureText(text).width;
-    medalDisc(ctx, W / 2 - tw / 2 - 4, y + 84, 10, medal);
+    medalDisc(ctx, W / 2 - tw / 2 - 4 * K, y + 84 * K, 10 * K, medal);
     ctx.fillStyle = MEDAL_COLOUR[medal];
-    ctx.fillText(text, W / 2 + 12, y + 84);
+    ctx.fillText(text, W / 2 + 12 * K, y + 84 * K);
   } else {
+    const off = `Bronze is ${clockOf(sl.run.medals[2])}: so close!`;
+    readFont(ctx, 800, 17, FONT, off, room);
     ctx.fillStyle = '#CFE2F5';
-    ctx.fillText(`Bronze is ${clockOf(sl.run.medals[2])}: so close!`, W / 2, y + 84);
+    ctx.fillText(off, W / 2, y + 84 * K);
   }
   const rounded = Math.round(sl.time * 10) / 10;
-  ctx.font = `800 14px ${FONT}`;
-  ctx.fillStyle = '#FFF7E6';
-  ctx.fillText(
+  const bestLine =
     best === undefined
       ? 'Your first run!'
       : rounded < best
         ? `Your best yet! (was ${clockOf(best)})`
-        : `Your best: ${clockOf(best)}`,
-    W / 2,
-    y + 110,
-  );
+        : `Your best: ${clockOf(best)}`;
+  readFont(ctx, 800, 14, FONT, bestLine, room);
+  ctx.fillStyle = '#FFF7E6';
+  ctx.fillText(bestLine, W / 2, y + 110 * K);
   ctx.fillStyle = '#CFE2F5';
-  ctx.font = `800 13px ${FONT}`;
-  ctx.fillText(
-    `Gates ${sl.gatesMade}/${sl.gatesOut} · Lanterns ${sl.lanterns} · Tricks ${sl.tricks}`,
-    W / 2,
-    y + 132,
-  );
+  const did = `Gates ${sl.gatesMade}/${sl.gatesOut} · Lanterns ${sl.lanterns} · Tricks ${sl.tricks}`;
+  readFont(ctx, 800, 13, FONT, did, room);
+  ctx.fillText(did, W / 2, y + 132 * K);
 }
 
 /** The medals' names and colours, gold first. */

@@ -105,7 +105,7 @@ import { DroneFlight } from './entities/droneflight';
 import { drawDrone, drawDroneFlight, drawDroneLagoon } from './render/droneflight';
 import { clockOf, GATE_MISS, LANTERN_COINS, MEDAL_NAME, medalBetter, medalOf, RUN_ORDER, RUNS, skied, TRICK_BONUS } from './data/slalom';
 import { Slalom } from './entities/slalom';
-import { drawSlalom, SKI_POP_T } from './render/slalom';
+import { drawSlalom, SKI_POP_T, skiDrop } from './render/slalom';
 import { chestOf, climbed, JUMP_COINS, LEVER_COINS, ROPE_COINS, SMASH_COINS, STAGES_UP, timed } from './data/treehouse';
 import { Climb } from './entities/treehouse';
 import { CLIMB_POP_T, climbFrame, drawClimb, PAD_ROOM } from './render/treehouse';
@@ -1320,8 +1320,14 @@ function startSlalom(key){ audio(); if (ski || droneFly || droneFish || ctf) ret
     else if (what === 'landed' && ski.trick){ sfx.rightAnswer(); skiPop(`${ski.trick === 'spin' ? 'Spin' : 'Flip'}! -${TRICK_BONUS}s`, '#9BE7A0'); }
     else if (what === 'finish'){ skiEndT = 3.4; sfx.orderFilled(); } };
   document.body.classList.add('droning'); $('skiTrick').hidden = false;
-  skiTop = wayOutUp('Stop the run', 'ski');
+  skiTop = wayOutUp('Stop the run', 'ski'); placeTrick();
   skiTold = true; }
+// With bigger words the run is drawn lower, under its taller bars (render/slalom.ts skiDrop), and the trick button
+// goes down with it, its top as far under the horizon as ever, to stay off the run ahead of the skier (the button is
+// 78 across and 150 up, index.html). Where it always was at Normal.
+function placeTrick(){ const drop = skiDrop(H, skiTop); $('skiTrick').style.bottom = drop > 0 ? `calc(${Math.max(8, 228 - drop - 78*uiK())/uiK()}px + env(safe-area-inset-bottom))` : ''; }
+// The text size stepped in the middle of a run or a climb: the way out has moved, and what hangs under it.
+function retop(){ if (ski){ skiTop = wayOutUp('Stop the run', 'ski'); placeTrick(); } if (th){ thTop = wayOutUp('Climb down', 'treehouse'); thRoom = thPadRoom(); } }
 function updateSlalom(dt){ skiT += dt; const s = ski;
   for (const p of skiPops) p.t += dt;
   while (skiPops.length && skiPops[0].t > SKI_POP_T) skiPops.shift();
@@ -1447,7 +1453,7 @@ function updateTreehouse(dt){ thT += dt; const c = th;
   if (c.phase === 'clear'){ thEndT -= dt; if (thEndT <= 0){ if (STAGES_UP[thStage]){ thPaid += c.coins; climbStage(thStage + 1); } else endTreehouse(); } } }
 function pressJump(){ audio(); if (th) th.press(); else if (gc) gc.press(); }
 $('thJump').addEventListener('pointerdown', (e) => { e.preventDefault(); pressJump(); });
-addEventListener('resize', () => { if (th) thRoom = thPadRoom(); if (gc) gcRoom = thPadRoom(); });
+addEventListener('resize', () => { if (th) thRoom = thPadRoom(); if (gc) gcRoom = thPadRoom(); if (ski) placeTrick(); });
 // Down from the tree again: the coins from every stage of the climb, and the climb in the save (each stage's time was
 // kept as it was got to the top of).
 function endTreehouse(quiet = false){ const c = th; if (!c) return; th = null;
@@ -5464,7 +5470,7 @@ elSnd.addEventListener('click', () => { muted = !muted; setMuted(muted); sndLabe
 // steps to the next size.
 function showTextSize(){ const r = document.documentElement, l = textSizeLabel(textSize); if (textSize === 'normal') r.removeAttribute('data-text'); else r.setAttribute('data-text', textSize); r.toggleAttribute('data-narrow', uiNarrow()); setTextScale(uiK());
   for (const id of ['txt', 'shopText']){ $(id).setAttribute('aria-label', l); $(id).classList.toggle('on', textSize !== 'normal'); } $('textIntro').textContent = l; }
-function stepTextSize(){ textSize = nextTextSize(textSize); writeTextSize(deviceStore(), textSize); showTextSize(); audio(); sfx.click(); hud(); placeCharter(); placeChips(); placeToast(); if (mapOpen) drawMap(); if (started) toast(textSizeLabel(textSize), 1600, 1); }
+function stepTextSize(){ textSize = nextTextSize(textSize); writeTextSize(deviceStore(), textSize); showTextSize(); audio(); sfx.click(); hud(); placeCharter(); placeChips(); placeToast(); retop(); if (mapOpen) drawMap(); if (started) toast(textSizeLabel(textSize), 1600, 1); }
 for (const id of ['txt', 'shopText', 'textIntro']) $(id).addEventListener('click', stepTextSize); showTextSize();
 // The tiers' paints as the boat grows; the mermaids' once they have given a pearl.
 // The mermaids' paint once one has given you a pearl, and the two won on the Endless Isle once won; the rest by tier.

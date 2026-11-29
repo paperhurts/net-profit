@@ -20,3 +20,31 @@ export function setTextScale(k: number): void {
 export function textScale(): number {
   return scale;
 }
+
+/**
+ * Set the font for words there to be read: `size` pixels times the text scale. Bigger words do not always fit where
+ * the old ones did, so with `words` and the `room` they have, the size comes down until the widest fits, though never
+ * under what it is at Normal. At Normal the size is as given whatever the room, so nothing there moves. Answers the
+ * size set.
+ */
+export function readFont(
+  ctx: CanvasRenderingContext2D,
+  weight: number | string,
+  size: number,
+  family: string,
+  words?: string | readonly string[],
+  room?: number,
+): number {
+  let px = Math.round(size * scale);
+  ctx.font = `${weight} ${px}px ${family}`;
+  if (scale > 1 && words !== undefined && room !== undefined) {
+    let wide = 0;
+    for (const w of typeof words === 'string' ? [words] : words)
+      wide = Math.max(wide, ctx.measureText(w).width);
+    if (wide > room) {
+      px = Math.max(Math.round(size), Math.floor((px * room) / wide));
+      ctx.font = `${weight} ${px}px ${family}`;
+    }
+  }
+  return px;
+}

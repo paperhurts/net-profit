@@ -26,6 +26,7 @@ import {
   PIN_Y,
 } from '../entities/treehouse';
 import type { SkierLook } from './slalom';
+import { readFont, textScale } from './textscale';
 
 /** A word over the climb for a moment: a barrel jumped, one smashed, a try lost. */
 export type ClimbPop = { text: string; colour: string; t: number };
@@ -69,7 +70,7 @@ export function climbFrame(
   room = PAD_ROOM,
 ): ClimbFrame {
   const s = c.stage;
-  const vTop = top + 54;
+  const vTop = top + 4 + (pegsUnder(W, c) ? 70 : 50) * textScale();
   const vBottom = Math.max(vTop + 120, H - room);
   const V = vBottom - vTop;
   const tall = s.h + UNDER + OVER;
@@ -161,12 +162,16 @@ export function drawClimb(
   drawClimber(ctx, f, c, look, T);
   if (s.nest) drawGivenWay(ctx, f, c, T);
   ctx.restore();
-  drawBars(ctx, W, c, top);
-  drawPops(ctx, W, f, o.pops ?? []);
-  if (c.howTo) drawHowTo(ctx, W, H, c);
+  // With bigger words there is no room for the card under the bars: it takes their place, saying all they do, and
+  // the words that rise go under it.
+  const card = c.phase === 'clear' && c.clearT > (s.nest ? NEST_CARD_T : 1.1);
+  const K = textScale();
+  const over = card && K > 1;
+  if (!over) drawBars(ctx, W, c, top);
+  drawPops(ctx, W, over ? top + (CLEAR_DEEP + 22) * K : f.top + 30 * K, o.pops ?? []);
+  if (c.howTo) drawHowTo(ctx, W, H, c, f);
   else if (c.phase === 'ready' || (c.phase === 'climb' && c.t < 0.8)) drawReady(ctx, W, f, c);
-  if (c.phase === 'clear' && c.clearT > (s.nest ? NEST_CARD_T : 1.1))
-    drawClear(ctx, W, H, c, o.best, o.after ?? '');
+  if (card) drawClear(ctx, W, c, o.best, o.after ?? '', over ? top : H * 0.3);
 }
 
 const plankOf = (c: Climb, i: number): Plank => c.stage.planks[i] as Plank;
@@ -1534,68 +1539,96 @@ function heart(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): 
   ctx.fill();
 }
 
+/** How wide the clock's box is, less its edges: as many times wider as the text size says, if the screen has it. */
+function barsWide(W: number): number {
+  const K = textScale();
+  return Math.min(220 * K, W - 14 * 2 - 14 - 82 * K);
+}
+/** Whether the pegs go on a row of their own under the hearts: only with bigger words, where they no longer fit
+ * beside them. The stage is shown from under whichever it is. */
+function pegsUnder(W: number, c: Climb): boolean {
+  const K = textScale();
+  return (
+    K > 1 && c.pegs.length > 0 && (78 + 44 + (c.pegs.length - 1) * 13 + 6) * K > barsWide(W) + 12
+  );
+}
+
 /** Along the top: the clock and the stage, the tries left in hearts; at the right, the coins this climb has made. */
 function drawBars(ctx: CanvasRenderingContext2D, W: number, c: Climb, top: number): void {
+  // Everything here is as many times bigger as the text size says, the box as wide as the screen leaves it.
+  const K = textScale();
   const pad = 14;
-  const w = Math.min(220, W - pad * 2 - 96);
+  const chip = 82 * K;
+  const w = barsWide(W);
+  const under = pegsUnder(W, c);
   ctx.fillStyle = 'rgba(42,30,18,.6)';
-  box(ctx, pad, top, w + 16, 50);
+  box(ctx, pad, top, w + 16, (under ? 70 : 50) * K);
   ctx.fillStyle = '#FFF7E6';
-  ctx.font = `800 22px ${FONT}`;
+  readFont(ctx, 800, 22, FONT);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(clockOf(c.t), pad + 10, top + 17);
-  ctx.font = `800 13px ${FONT}`;
+  ctx.fillText(clockOf(c.t), pad + 10, top + 17 * K);
+  // The stage's name has what the clock leaves, at its widest.
+  const clockW = ctx.measureText('8:88.8').width;
+  readFont(ctx, 800, 13, FONT, c.stage.name, w - 12 - clockW);
   ctx.fillStyle = '#F2DDB4';
   ctx.textAlign = 'right';
-  ctx.fillText(c.stage.name, pad + w + 8, top + 17);
+  ctx.fillText(c.stage.name, pad + w + 8, top + 17 * K);
   for (let i = 0; i < 3; i++) {
     ctx.fillStyle = i < c.tries ? '#E8483A' : 'rgba(255,247,230,.25)';
-    heart(ctx, pad + 18 + i * 20, top + 37, 7);
+    heart(ctx, pad + (18 + i * 20) * K, top + 37 * K, 7 * K);
   }
-  // At the very top, the pegs still in.
+  // At the very top, the pegs still in: beside the hearts, or under them where bigger words leave no room beside.
   if (c.pegs.length) {
-    ctx.font = `800 11px ${FONT}`;
+    const px = under ? pad + 10 : pad + 78 * K;
+    const py = top + (under ? 57 : 37) * K;
+    readFont(ctx, 800, 11, FONT);
     ctx.fillStyle = '#F2DDB4';
     ctx.textAlign = 'left';
-    ctx.fillText('Pegs', pad + 78, top + 37);
+    ctx.fillText('Pegs', px, py);
     c.pegs.forEach((g, i) => {
       ctx.fillStyle = g.out < 0 ? '#E2B062' : 'rgba(255,247,230,.22)';
       ctx.beginPath();
-      ctx.arc(pad + 122 + i * 13, top + 37, 4.5, 0, Math.PI * 2);
+      ctx.arc(px + (44 + i * 13) * K, py, 4.5 * K, 0, Math.PI * 2);
       ctx.fill();
     });
   }
   ctx.fillStyle = 'rgba(42,30,18,.6)';
-  box(ctx, W - pad - 82, top, 82, 44);
+  box(ctx, W - pad - chip, top, chip, 44 * K);
   ctx.fillStyle = '#F0C544';
   ctx.beginPath();
-  ctx.arc(W - pad - 62, top + 22, 10, 0, Math.PI * 2);
+  ctx.arc(W - pad - 62 * K, top + 22 * K, 10 * K, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#C99A1E';
   ctx.beginPath();
-  ctx.arc(W - pad - 62, top + 22, 6, 0, Math.PI * 2);
+  ctx.arc(W - pad - 62 * K, top + 22 * K, 6 * K, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#FFF7E6';
-  ctx.font = `800 16px ${FONT}`;
+  readFont(ctx, 800, 16, FONT, `+${c.coins}`, 46 * K - 4);
   ctx.textAlign = 'left';
-  ctx.fillText(`+${c.coins}`, W - pad - 46, top + 23);
+  ctx.fillText(`+${c.coins}`, W - pad - 46 * K, top + 23 * K);
+}
+
+/** A card's top: where it was, or with bigger words under the bars if they reach past that. */
+function cardTop(y: number, f: ClimbFrame): number {
+  return textScale() > 1 ? Math.max(y, f.top + 4) : y;
 }
 
 /** The words over the climb: each rises and fades. */
 function drawPops(
   ctx: CanvasRenderingContext2D,
   W: number,
-  f: ClimbFrame,
+  y0: number,
   pops: readonly ClimbPop[],
 ): void {
+  const K = textScale();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `800 22px ${FONT}`;
   pops.forEach((p, i) => {
+    readFont(ctx, 800, 22, FONT, p.text, W - 20);
     const u = clamp(p.t / CLIMB_POP_T, 0, 1);
     ctx.globalAlpha = 1 - u * u;
-    const y = f.top + 30 - u * 22 + i * 28;
+    const y = y0 + (i * 28 - u * 22) * K;
     ctx.lineWidth = 5;
     ctx.strokeStyle = 'rgba(42,30,18,.65)';
     ctx.strokeText(p.text, W / 2, y);
@@ -1605,25 +1638,32 @@ function drawPops(
   ctx.globalAlpha = 1;
 }
 
-function drawHowTo(ctx: CanvasRenderingContext2D, W: number, H: number, c: Climb): void {
-  const w = Math.min(320, W - 32);
+function drawHowTo(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  c: Climb,
+  f: ClimbFrame,
+): void {
+  const K = textScale();
+  const w = Math.min(320 * K, W - 32);
   const x = (W - w) / 2;
-  const y = H * 0.3;
+  const y = cardTop(H * 0.3, f);
   ctx.fillStyle = 'rgba(42,30,18,.8)';
-  box(ctx, x, y, w, 172);
+  box(ctx, x, y, w, 172 * K);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#FFE066';
-  ctx.font = `800 20px ${FONT}`;
-  ctx.fillText(`The ${c.stage.name}`, W / 2, y + 26);
-  ctx.font = `800 15px ${FONT}`;
+  readFont(ctx, 800, 20, FONT, `The ${c.stage.name}`, w - 24);
+  ctx.fillText(`The ${c.stage.name}`, W / 2, y + 26 * K);
+  readFont(ctx, 800, 15, FONT, c.stage.howTo, w - 24);
   ctx.fillStyle = '#FFF7E6';
   c.stage.howTo.forEach((t, i) => {
-    ctx.fillText(t, W / 2, y + 58 + i * 24);
+    ctx.fillText(t, W / 2, y + (58 + i * 24) * K);
   });
   ctx.fillStyle = '#F2DDB4';
-  ctx.font = `800 12px ${FONT}`;
-  ctx.fillText('Tap Jump to start now', W / 2, y + 156);
+  readFont(ctx, 800, 12, FONT, 'Tap Jump to start now', w - 24);
+  ctx.fillText('Tap Jump to start now', W / 2, y + 156 * K);
 }
 
 /** Ready, then Climb! as it goes. */
@@ -1634,7 +1674,7 @@ function drawReady(ctx: CanvasRenderingContext2D, W: number, f: ClimbFrame, c: C
   ctx.globalAlpha = go ? 1 - c.t / 0.8 : 1;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `800 ${Math.round(size)}px ${FONT}`;
+  readFont(ctx, 800, Math.round(size), FONT, text, W - 24);
   ctx.lineWidth = 7;
   ctx.strokeStyle = 'rgba(42,30,18,.7)';
   const y = (f.top + f.bottom) / 2;
@@ -1644,42 +1684,44 @@ function drawReady(ctx: CanvasRenderingContext2D, W: number, f: ClimbFrame, c: C
   ctx.globalAlpha = 1;
 }
 
+/** How deep the card at the top of a stage is, at Normal. */
+const CLEAR_DEEP = 140;
+
 /** Up at the top: the time, and how it went. */
 function drawClear(
   ctx: CanvasRenderingContext2D,
   W: number,
-  H: number,
   c: Climb,
   best: number | undefined,
   after: string,
+  y: number,
 ): void {
-  const w = Math.min(300, W - 40);
+  const K = textScale();
+  const w = Math.min(300 * K, W - 40);
+  const room = w - 20;
   const x = (W - w) / 2;
-  const y = H * 0.3;
   ctx.fillStyle = 'rgba(42,30,18,.78)';
-  box(ctx, x, y, w, 140);
+  box(ctx, x, y, w, CLEAR_DEEP * K);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#F2DDB4';
-  ctx.font = `800 15px ${FONT}`;
-  ctx.fillText(`Up the ${c.stage.name}!`, W / 2, y + 20);
+  const up = `Up the ${c.stage.name}!`;
+  readFont(ctx, 800, 15, FONT, up, room);
+  ctx.fillText(up, W / 2, y + 20 * K);
   ctx.fillStyle = '#FFE066';
-  ctx.font = `800 34px ${FONT}`;
-  ctx.fillText(clockOf(c.t), W / 2, y + 52);
+  readFont(ctx, 800, 34, FONT, clockOf(c.t), room);
+  ctx.fillText(clockOf(c.t), W / 2, y + 52 * K);
   const rounded = Math.round(c.t * 10) / 10;
-  ctx.font = `800 14px ${FONT}`;
-  ctx.fillStyle = '#FFF7E6';
-  ctx.fillText(
+  const bestLine =
     best === undefined
       ? 'Your first time up!'
       : rounded < best
         ? `Your best yet! (was ${clockOf(best)})`
-        : `Your best: ${clockOf(best)}`,
-    W / 2,
-    y + 80,
-  );
+        : `Your best: ${clockOf(best)}`;
+  readFont(ctx, 800, 14, FONT, bestLine, room);
+  ctx.fillStyle = '#FFF7E6';
+  ctx.fillText(bestLine, W / 2, y + 80 * K);
   ctx.fillStyle = '#F2DDB4';
-  ctx.font = `800 13px ${FONT}`;
   const did = c.stage.gorilla
     ? `Jumped ${c.jumped} · Smashed ${c.smashed}`
     : c.pegs.length
@@ -1687,6 +1729,9 @@ function drawClear(
       : c.stage.levers?.length
         ? `Levers pulled ${c.pulled.filter(Boolean).length}`
         : `Ropes swung ${c.swung}`;
-  ctx.fillText(`${did} · ${c.coins} coins`, W / 2, y + 102);
-  ctx.fillText(after, W / 2, y + 124);
+  // The two last lines are one size: the smaller of what each fits at.
+  const lines = [`${did} · ${c.coins} coins`, after];
+  readFont(ctx, 800, 13, FONT, lines, room);
+  ctx.fillText(lines[0] as string, W / 2, y + 102 * K);
+  ctx.fillText(after, W / 2, y + 124 * K);
 }
