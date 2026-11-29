@@ -4,13 +4,20 @@ import {
   BOSS_PAY,
   bossAdds,
   bossRound,
+  CALLERS_EACH,
   DIFF_BANDS,
   DIFFICULTIES,
   DIM_BOSSES,
+  DIM_CALLERS,
+  DIM_CLEAR,
   DIM_FOES,
+  DIM_GROW,
   DIM_MAX,
+  dimArena,
+  dimSpots,
   eliteRound,
   enemyLevel,
+  fullRound,
   GUN_COST,
   heartsAt,
   killsToNext,
@@ -23,7 +30,9 @@ import {
   roundPay,
   roundPick,
   roundSize,
+  TEN_ROUND,
   untouchedDims,
+  WIDE_FROM,
 } from '../../src/data/dimension';
 import { EXPERIMENTS, experimentsLine, tryOn } from '../../src/data/experimental';
 
@@ -37,19 +46,74 @@ describe('the Experimental switch', () => {
 });
 
 describe('New Dimensions: rounds', () => {
-  it('the portal gun is 5,000 coins, and never more than the Battle Barge’s ten come at once', () => {
+  it('the portal gun is 5,000 coins; the dimension has its own fifty, the Battle Barge keeps its ten', () => {
     expect(GUN_COST).toBe(5000);
-    expect(DIM_MAX).toBe(BARGE_MAX);
-    for (let n = 1; n <= 60; n++) {
-      expect(bargeTotal(roundPick(n))).toBe(roundSize(n));
-      expect(roundSize(n)).toBeLessThanOrEqual(DIM_MAX);
+    expect(DIM_MAX).toBe(50);
+    expect(BARGE_MAX).toBe(10);
+    for (const d of DIFFICULTIES)
+      for (let n = 1; n <= 80; n++) {
+        expect(bargeTotal(roundPick(n, d))).toBe(roundSize(n, d));
+        expect(roundSize(n, d)).toBeLessThanOrEqual(DIM_MAX);
+      }
+  });
+  it('each round brings more, three to start, ten in round 8 on every difficulty, as it has been', () => {
+    for (const d of DIFFICULTIES) {
+      expect(roundSize(1, d)).toBe(3);
+      for (let n = 2; n <= 8; n++) expect(roundSize(n, d)).toBe(roundSize(n - 1, d) + 1);
+      expect(roundSize(8, d)).toBe(10);
+      expect(TEN_ROUND).toBe(8);
+    }
+    // With no difficulty said, Easy.
+    expect(roundSize(9)).toBe(roundSize(9, 'easy'));
+  });
+  it('past ten, more each round by the difficulty, to fifty: round 28 on Easy and Tolerable, 22 on Medium, 18 on Hard', () => {
+    expect(DIM_GROW).toEqual({ easy: 2, tolerable: 2, medium: 3, hard: 4 });
+    expect(roundSize(9, 'easy')).toBe(12);
+    expect(roundSize(9, 'medium')).toBe(13);
+    expect(roundSize(9, 'hard')).toBe(14);
+    expect(DIFFICULTIES.map(fullRound)).toEqual([28, 28, 22, 18]);
+    for (const d of DIFFICULTIES) {
+      const full = fullRound(d);
+      expect(roundSize(full, d)).toBe(DIM_MAX);
+      expect(roundSize(full - 1, d)).toBeLessThan(DIM_MAX);
+      expect(roundSize(full + 40, d)).toBe(DIM_MAX);
+      for (let n = 2; n <= full; n++) expect(roundSize(n, d)).toBeGreaterThan(roundSize(n - 1, d));
     }
   });
-  it('each round brings more, three to start, until ten', () => {
-    expect(roundSize(1)).toBe(3);
-    for (let n = 2; n <= 8; n++) expect(roundSize(n)).toBe(roundSize(n - 1) + 1);
-    expect(roundSize(8)).toBe(10);
-    expect(roundSize(40)).toBe(10);
+  it('the first eight rounds, ten or fewer, are picked as they always were', () => {
+    for (const d of DIFFICULTIES)
+      for (let n = 1; n <= TEN_ROUND; n++) {
+        // The old rule: the newest kind, then the rest in a turn that shifts each round.
+        const pool = DIM_FOES.filter(([, from]) => from <= n).map(([k]) => k);
+        const old: Record<string, number> = {};
+        const add = (k: string | undefined) => {
+          if (k) old[k] = (old[k] ?? 0) + 1;
+        };
+        add(pool[pool.length - 1]);
+        for (let i = 0; i < n + 1; i++) add(pool[(i + n) % pool.length]);
+        const pick = roundPick(n, d);
+        for (const [k] of DIM_FOES) expect(pick[k]).toBe(old[k] ?? 0);
+      }
+  });
+  it('never more than two of a kind that calls up more of its own, so at most ten are called up at a time', () => {
+    expect(DIM_CALLERS).toEqual(['necro', 'blue', 'green']);
+    expect(CALLERS_EACH).toBe(2);
+    for (const d of DIFFICULTIES)
+      for (let n = 1; n <= 80; n++) {
+        const pick = roundPick(n, d);
+        for (const k of DIM_CALLERS) expect(pick[k]).toBeLessThanOrEqual(CALLERS_EACH);
+      }
+    // A full round has them all back in: the necromancers and the blue and green demons.
+    const full = roundPick(fullRound('hard') + 2, 'hard');
+    for (const k of DIM_CALLERS) expect(full[k]).toBe(CALLERS_EACH);
+    // One skeleton a necromancer, two monkeys a demon.
+    expect(full.necro + 2 * (full.blue + full.green)).toBe(10);
+  });
+  it('a round past twenty is fought on the wide floor', () => {
+    expect(dimArena(3)).toBe('medium');
+    expect(dimArena(WIDE_FROM)).toBe('medium');
+    expect(dimArena(WIDE_FROM + 1)).toBe('large');
+    expect(dimArena(DIM_MAX)).toBe('large');
   });
   it('an elite every 5th round, a boss every 10th; either pays 100, the rest 10', () => {
     expect(ROUND_PAY).toBe(10);
@@ -84,6 +148,55 @@ describe('New Dimensions: rounds', () => {
       const kinds = Object.values(roundPick(n)).filter((v) => v > 0).length;
       expect(kinds).toBeGreaterThanOrEqual(Math.min(3, roundSize(n)));
     }
+  });
+});
+
+describe('New Dimensions: where a big round comes in', () => {
+  const MEDIUM = 200;
+  const LARGE = 260;
+  const entry = (r: number) => ({ x: r * 0.55 * Math.SQRT1_2, y: r * 0.55 * Math.SQRT1_2 });
+  it('fifty on the wide floor: all on it, none near you, none in a heap', () => {
+    for (const you of [entry(LARGE), { x: 0, y: 0 }, { x: -150, y: -150 }, { x: 200, y: -40 }]) {
+      const spots = dimSpots(DIM_MAX, LARGE, you);
+      expect(spots.length).toBe(DIM_MAX);
+      for (const s of spots) {
+        // Off the walls (world/tower.ts onFloor keeps 12 off them), and clear of you.
+        expect(Math.hypot(s.x, s.y)).toBeLessThanOrEqual(LARGE - 12);
+        expect(Math.hypot(s.x - you.x, s.y - you.y)).toBeGreaterThanOrEqual(DIM_CLEAR);
+      }
+      for (let i = 0; i < spots.length; i++)
+        for (let j = i + 1; j < spots.length; j++) {
+          const a = spots[i] as { x: number; y: number };
+          const b = spots[j] as { x: number; y: number };
+          expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(40);
+        }
+    }
+  });
+  it('every size of round fits its floor, clear of you wherever you stand', () => {
+    for (let n = 1; n <= DIM_MAX; n++) {
+      const r = dimArena(n) === 'large' ? LARGE : MEDIUM;
+      for (const you of [entry(r), { x: 0, y: 0 }, { x: -r * 0.6, y: 0 }]) {
+        const spots = dimSpots(n, r, you);
+        expect(spots.length).toBe(n);
+        for (const s of spots) {
+          expect(Math.hypot(s.x, s.y)).toBeLessThanOrEqual(r - 12);
+          expect(Math.hypot(s.x - you.x, s.y - you.y)).toBeGreaterThanOrEqual(DIM_CLEAR);
+        }
+      }
+    }
+  });
+  it('the farthest places from you are taken first, and the same every time', () => {
+    const you = entry(MEDIUM);
+    const three = dimSpots(3, MEDIUM, you);
+    const twelve = dimSpots(12, MEDIUM, you);
+    const far = (s: { x: number; y: number }) => Math.hypot(s.x - you.x, s.y - you.y);
+    expect(Math.min(...three.map(far))).toBeGreaterThan(250);
+    for (let i = 1; i < twelve.length; i++)
+      expect(far(twelve[i] as { x: number; y: number })).toBeLessThanOrEqual(
+        far(twelve[i - 1] as { x: number; y: number }),
+      );
+    expect(dimSpots(12, MEDIUM, you)).toEqual(twelve);
+    expect(dimSpots(0, MEDIUM, you)).toEqual([]);
   });
 });
 
