@@ -17272,9 +17272,15 @@ test('New Dimensions: the Paladin: holy light blinds and heals, healing light, P
   });
   expect(await page.evaluate(() => window.__np.hearts)).toBe(3);
   // Healing light: hearts full already, then down to one and 2 back.
-  await page.evaluate(() => window.__np.setHearts(1));
-  await page.locator('#ability3').click();
-  expect(await page.evaluate(() => window.__np.hearts)).toBe(3);
+  // In one step, the button pressed and the hearts read: the monkeys stand beside him, and a bonk landing between
+  // the press and the reading took one of the hearts back (CI, 2026-11-29).
+  expect(
+    await page.evaluate(() => {
+      window.__np.setHearts(1);
+      document.getElementById('ability3')?.click();
+      return window.__np.hearts;
+    }),
+  ).toBe(3);
   // Protection: two more hearts, as long as it lasts.
   await page.locator('#ability4').click();
   expect(await page.evaluate(() => window.__np.maxHearts)).toBe(5);
