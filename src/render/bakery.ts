@@ -17,6 +17,7 @@ import {
   SAY_FOR,
   WORDS_Z,
 } from '../entities/muffinman';
+import { textScale } from './textscale';
 
 const INK = '#1D2B3A';
 const PINK = '#E58FAE';
@@ -322,20 +323,22 @@ export function drawMuffinWords(v: DrawView, m: MuffinMan, W: number): void {
   const sx = v.px(BAKER.x, BAKER.y);
   const sy = v.py(BAKER.x, BAKER.y, WORDS_Z + m.bounce() * 3);
   ctx.save();
-  ctx.font = '700 15px Grandstander, ui-rounded, system-ui, sans-serif';
+  // Words to be read: they and their bubble grow with the text size.
+  const K = textScale();
+  let size = 15 * K;
+  ctx.font = `700 ${size}px Grandstander, ui-rounded, system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const say = text ?? '...';
   // Never wider than the screen, less a margin.
-  let size = 15;
   const most = W - 28;
   if (ctx.measureText(say).width > most) {
-    size = Math.max(10, (15 * most) / ctx.measureText(say).width);
+    size = Math.max(10, (size * most) / ctx.measureText(say).width);
     ctx.font = `700 ${size}px Grandstander, ui-rounded, system-ui, sans-serif`;
   }
   const tw = ctx.measureText(say).width;
-  const bw = tw + (text ? 22 : 16);
-  const bh = text ? size + 15 : 20;
+  const bw = tw + (text ? 22 : 16) * K;
+  const bh = text ? size + 15 * K : 20 * K;
   const bob = text ? 0 : Math.sin(v.T * 3) * 1.5;
   const bx = Math.min(W - 8 - bw, Math.max(8, sx - bw / 2));
   const by = sy - 10 - bh + bob;

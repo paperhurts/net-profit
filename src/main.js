@@ -857,7 +857,10 @@ let diveHintT = 0;
 /** Stopped this near the wreck on island 5's rocks, the boat can dive to it. */
 const WRECK_DIVE_R = 150;
 function overWreck(){ return isle5Seen && Math.hypot(boat.x - WRECK.x, boat.y - WRECK.y) < WRECK_DIVE_R; }
-function startDive(){ audio(); if (!diveShown) return; diveSite = diveShown; diving = true; boat.v = 0;
+// With bigger words the page's top rows reach down over where the dive's air and depth are drawn: they start under them.
+let diveTop;
+function hudEnd(){ return document.querySelector('.hud').getBoundingClientRect().bottom + 8; }
+function startDive(){ audio(); if (!diveShown) return; diveSite = diveShown; diving = true; boat.v = 0; diveTop = hudEnd();
   if (diveSite === 'sub'){ const p = patchAt(boat.x, boat.y); subDive = {key: p.key, site: subSite(p.seed), plants: subPlants(p.seed), shoals: subShoals(p.seed), loot: subLoot(p.seed)}; }
   diver.reset(gear.tank ? TANK_AIR : AIR_MAX, diveSite === 'wreck' ? WRECK_SITE : diveSite === 'ice' ? ICE_SITE : diveSite === 'sub' ? subDive.site : diveSite === 'lagoon' ? LAGOON_SITE : diveSite === 'abyss' ? ABYSS_SITE : TRENCH_SITE, diveSite === 'ice' && !gear.white ? 1 / COLD_T : 0, diveSite === 'sub');
   lagoonFolk.reset(); divePals = diveSite === 'lagoon' ? lagoonPals() : [];
@@ -1327,7 +1330,7 @@ function startSlalom(key){ audio(); if (ski || droneFly || droneFish || ctf) ret
 // 78 across and 150 up, index.html). Where it always was at Normal.
 function placeTrick(){ const drop = skiDrop(H, skiTop); $('skiTrick').style.bottom = drop > 0 ? `calc(${Math.max(8, 228 - drop - 78*uiK())/uiK()}px + env(safe-area-inset-bottom))` : ''; }
 // The text size stepped in the middle of a run or a climb: the way out has moved, and what hangs under it.
-function retop(){ if (ski){ skiTop = wayOutUp('Stop the run', 'ski'); placeTrick(); } if (th){ thTop = wayOutUp('Climb down', 'treehouse'); thRoom = thPadRoom(); } }
+function retop(){ diveTop = hudEnd(); if (ski){ skiTop = wayOutUp('Stop the run', 'ski'); placeTrick(); } if (th){ thTop = wayOutUp('Climb down', 'treehouse'); thRoom = thPadRoom(); } }
 function updateSlalom(dt){ skiT += dt; const s = ski;
   for (const p of skiPops) p.t += dt;
   while (skiPops.length && skiPops[0].t > SKI_POP_T) skiPops.shift();
@@ -8434,7 +8437,7 @@ function drawNight(){
 function drawTexts(){
   for (const f of poofs) drawPoof(drawView, px(f.x, f.y), py(f.x, f.y, f.z), f.t);
   if (squawk.t > 0 && jacks.shown){ const z = groundZ(jacks.x, jacks.y) + jacks.z;
-    drawSquawk(drawView, px(jacks.x, jacks.y), py(jacks.x, jacks.y, z) - 8*Z, PARROT_LINES[squawk.line] ?? '', Math.min(1, squawk.t/.4)); }
+    drawSquawk(drawView, px(jacks.x, jacks.y), py(jacks.x, jacks.y, z) - 8*Z, PARROT_LINES[squawk.line] ?? '', Math.min(1, squawk.t/.4), W); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const t of texts){ const k = t.age/t.life;
     ctx.globalAlpha = k > .7 ? (1-k)/.3 : 1;
@@ -8534,7 +8537,7 @@ function draw(){
       under: (c, X, Y, s) => { drawGiants(c, X, Y, s, giants, diveT); drawFloorGulper(c, X, Y, s, floorGulper, diveT); drawHunter(c, X, Y, s, hunter, diveT); drawRemoro(c, X, Y, s, remoro, diveT); if (diver.cage){ const k = shaken(diver.cage); drawCageRope(c, X, Y, s, k); drawCageBack(c, X, Y, s, k); } },
       front: (c, X, Y, s) => { if (diver.cage) drawCageFront(c, X, Y, s, shaken(diver.cage)); },
       over: (c, X, Y, s) => { drawGiantGlow(c, X, Y, s, giants, diveT); drawFloorGulperGlow(c, X, Y, s, floorGulper, diveT); drawHunterGlow(c, X, Y, s, hunter, diveT); drawRemoroGlint(c, X, Y, s, remoro, diveT); }}
-      : {loot: TRENCH_LOOT, found: (i) => lootTaken(trenchLoot, i), pearl: pearlReady(pearlDay, day), lurker})}); drawStick(); return; }
+      : {loot: TRENCH_LOOT, found: (i) => lootTaken(trenchLoot, i), pearl: pearlReady(pearlDay, day), lurker})}, diveTop); drawStick(); return; }
   drawSea(); scene.draw(drawView, 'underwater'); drawFish(); drawSnookShadow(); scene.draw(drawView, 'surface'); drawTrenchMark(); drawAbyssMark(drawView); drawFloe(drawView, T); drawWakes(); drawNet(); { const st = seineStern(); drawSeine(drawView, seine, st.x, st.y); } for (const p of pots) if (onScreen(p.x, p.y, 60*Z)) drawPot(drawView, p, PAINTS[paint].hull); drawBuoys(); scene.draw(drawView, 'afloat'); drawWorldObjects(); drawFishing(); drawRod(); scene.draw(drawView, 'air'); if (goatIsle.up) drawGoatFog(drawView, goatIsle.seen ? goatLift / LIFT15 : 1); { const ashore = !walker.aboard && walker.dock === TOMB_DOCK, at = ashore ? walker : boat; drawTombFog(drawView, at.x, at.y, ashore ? CLEAR_LAND16 : CLEAR_SEA16, tombFogK); if (ashore && floor < 0){ drawTombSight(drawView, px(walker.x, walker.y), py(walker.x, walker.y, 10), tombIsle.torch ? TORCH_SIGHT16 : SIGHT_LAND16, tombFogK); drawLeverLamp(drawView, tombIsle.lever === true); } else if (walker.aboard && inFogSea(boat.x, boat.y, 300)) drawTombSight(drawView, px(boat.x, boat.y), py(boat.x, boat.y, 10), SIGHT_SEA, .94*(1 - revealView)); drawFogWall(drawView, FOG_GATE); drawFogWall(drawView, FOG_EXIT); if (fogFlash > 0){ ctx.fillStyle = `rgba(232,238,236,${fogFlash})`; ctx.fillRect(0, 0, W, H); } } drawBirds6Air(drawView, birds6); if (onScreen(ISLE10.x, ISLE10.y, (ISLE10.r + 200)*Z)) drawPrairieAir(drawView, prairie10.flies); if (sprayFx) drawSprayPuff(drawView, sprayFx.x0, sprayFx.y0, sprayFx.x1, sprayFx.y1, sprayFx.t / .45); if (pondAt && pondLine.state !== 'idle') drawPondLine(drawView, px(walker.x, walker.y) + 4*Z, py(walker.x, walker.y, groundZ(walker.x, walker.y) + 14), pondAt.x, pondAt.y, pondLine.state, T); if (lilyAt && lilyLine.state !== 'idle') drawPondLine(drawView, px(walker.x, walker.y) + 4*Z, py(walker.x, walker.y, groundZ(walker.x, walker.y) + 14), lilyAt.x, lilyAt.y, lilyLine.state, T); if (koiNow) drawKoiLine(); drawFlies();
 
   drawBoil();

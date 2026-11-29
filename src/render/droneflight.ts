@@ -23,6 +23,7 @@ import {
   RING_R,
   type TrapState,
 } from '../entities/droneflight';
+import { readFont, textScale } from './textscale';
 
 /** Metres the camera sits behind the drone; how far ahead the haze closes in. */
 const CAM_BACK = 5;
@@ -539,7 +540,7 @@ export function drawDroneFlight(
     ctx.fillRect(0, 0, W, H);
   }
   drawFlightBars(ctx, W, fl, top);
-  if (fl.state !== 'fly') drawFlightOver(ctx, W, H, fl);
+  if (fl.state !== 'fly') drawFlightOver(ctx, W, H, fl, top);
 }
 
 /** The flight over: made, or its battery flat, and the rings it went through. */
@@ -548,21 +549,30 @@ function drawFlightOver(
   W: number,
   H: number,
   fl: DroneFlight,
+  top: number,
 ): void {
-  const w = Math.min(300, W - 40);
+  // Words to be read: they and their card grow with the text size. Grown, the card starts under the bars, which the
+  // page's own top rows have pushed down to where it was.
+  const K = textScale();
+  const w = Math.min(300 * K, W - 40);
   const x = (W - w) / 2;
-  const y = H * 0.3;
+  const y = K > 1 ? Math.max(H * 0.3, top + 98) : H * 0.3;
   ctx.fillStyle = 'rgba(10,20,12,.7)';
-  box(ctx, x, y, w, 76);
+  box(ctx, x, y, w, 76 * K);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = fl.state === 'done' ? '#FFE066' : '#FFF7E6';
-  ctx.font = '800 22px Grandstander, ui-rounded, system-ui, sans-serif';
-  ctx.fillText(fl.state === 'done' ? 'Through the jungle!' : 'Battery flat!', W / 2, y + 26);
+  const how = fl.state === 'done' ? 'Through the jungle!' : 'Battery flat!';
+  readFont(ctx, 800, 22, FONT, how, w - 20);
+  ctx.fillText(how, W / 2, y + 26 * K);
   ctx.fillStyle = '#E8F2E0';
-  ctx.font = '800 15px Grandstander, ui-rounded, system-ui, sans-serif';
-  ctx.fillText(`${fl.rings} of ${fl.ringsOut} rings`, W / 2, y + 54);
+  readFont(ctx, 800, 15, FONT, `${fl.rings} of ${fl.ringsOut} rings`, w - 20);
+  ctx.fillText(`${fl.rings} of ${fl.ringsOut} rings`, W / 2, y + 54 * K);
 }
+
+const FONT = 'Grandstander, ui-rounded, system-ui, sans-serif';
+/** The room a number has in its box at the right of the bars, after the little picture beside it. */
+const COUNT_ROOM = 32;
 
 /** A rounded box, or a plain one where the browser cannot round it. */
 function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
@@ -607,8 +617,9 @@ function drawFlightBars(
   ctx.beginPath();
   ctx.arc(W - pad - 52, top + 22, 9, 0, Math.PI * 2);
   ctx.stroke();
+  // The numbers grow with the text size, as far as their boxes have room: the boxes stay, so the bars are no deeper.
   ctx.fillStyle = '#FFF7E6';
-  ctx.font = '800 16px Grandstander, ui-rounded, system-ui, sans-serif';
+  readFont(ctx, 800, 16, FONT, `${fl.rings}`, COUNT_ROOM);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(`${fl.rings}`, W - pad - 36, top + 23);
@@ -617,6 +628,7 @@ function drawFlightBars(
   box(ctx, W - pad - 74, top + 50, 74, 40);
   drawJar(ctx, W - pad - 52, top + 70, 28, false, 0);
   ctx.fillStyle = '#FFF7E6';
+  readFont(ctx, 800, 16, FONT, `${fl.carry}`, COUNT_ROOM);
   ctx.fillText(`${fl.carry}`, W - pad - 36, top + 71);
 }
 
@@ -896,7 +908,6 @@ function drawLagoonBars(
   ctx.fillRect(pad + 8, top + 13, w - 2, 4);
   ctx.fillStyle = '#FFE066';
   ctx.fillRect(pad + 8, top + 13, (w - 2) * fs.progress, 4);
-  ctx.font = '800 16px Grandstander, ui-rounded, system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   // The beetles, a green bug.
@@ -907,11 +918,13 @@ function drawLagoonBars(
   ctx.ellipse(W - pad - 52, top + 20, 8, 6, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#FFF7E6';
+  readFont(ctx, 800, 16, FONT, `${fs.beetles}`, COUNT_ROOM);
   ctx.fillText(`${fs.beetles}`, W - pad - 36, top + 21);
   // The catch.
   ctx.fillStyle = 'rgba(10,20,12,.55)';
   box(ctx, W - pad - 74, top + 46, 74, 40);
   drawLagoonFish(ctx, W - pad - 52, top + 66, 24, AROWANA, 0);
   ctx.fillStyle = '#FFF7E6';
+  readFont(ctx, 800, 16, FONT, `${fs.caught.length}`, COUNT_ROOM);
   ctx.fillText(`${fs.caught.length}`, W - pad - 36, top + 67);
 }
