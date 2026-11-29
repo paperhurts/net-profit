@@ -91,7 +91,14 @@ type Climb = {
 type Np = {
   experimental: boolean;
   dims: { gun: boolean; best: number; kills: number; diff: string; peppers: number; cls: string };
-  dim: { round: number; nextT: number; elite: unknown } | null;
+  dim: { round: number; size: number; nextT: number; elite: unknown } | null;
+  /** Everyone on the dimension's floor: who, whether still up, and whether a boss. */
+  dimFoes: () => [unknown, boolean, boolean][];
+  /** Every enemy that can be hit now, hit this hard. */
+  dimHit: (p: number) => void;
+  /** The tester's: the next trip through the portal starts at the round of fifty. */
+  dimSkip: boolean;
+  roundPick: (n: number, d?: string) => Record<string, number>;
   enterDim: () => void;
   fury: { rage: number; skips: number; cd: Record<string, number> };
   furyMove: unknown;
@@ -16929,6 +16936,164 @@ test('New Dimensions: on Hard, a level-10 round, an elite in round 5 with his bo
   expect(errors).toEqual([]);
 });
 
+test('New Dimensions: fifty at once: past ten the rounds grow, the floor grows wider past twenty, and a round of fifty comes in spread out, keeps apart and is won', async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, kills: 3000, diff: 'hard' },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  // Round 1 is as it has been: three, on the first floor.
+  expect(await page.evaluate(() => window.__np.floor === window.__np.ARENAS.medium)).toBe(true);
+  expect(await page.evaluate(() => window.__np.dimFoes().length)).toBe(3);
+  // Everything on the floor beaten, again and again until the round is (shields and blocks take a blow first).
+  const winRound = async (n: number) => {
+    await page.evaluate((n) => {
+      const d = window.__np.dim;
+      if (d) d.round = n;
+    }, n);
+    for (let i = 0; i < 100; i++) {
+      const best = await page.evaluate(() => {
+        const np = window.__np;
+        np.setHearts(np.maxHearts);
+        np.dimHit(999);
+        return np.dims.best ?? 0;
+      });
+      if (best >= n) return;
+      await page.waitForTimeout(150);
+    }
+    throw new Error(`round ${n} was not won`);
+  };
+  const own = () =>
+    page.evaluate(() => {
+      const np = window.__np;
+      const you = np.walker;
+      const up = np
+        .dimFoes()
+        .filter((f) => f[1])
+        .map((f) => f[0] as { x: number; y: number });
+      return {
+        n: up.length,
+        nearest: Math.min(...up.map((o) => Math.hypot(o.x - you.x, o.y - you.y))),
+      };
+    });
+  // On Hard, four more a round past round 8: round 10 brings 18 (a boss among them), still on the first floor.
+  await winRound(9);
+  await page.waitForFunction(() => window.__np.dim?.round === 10, null, { timeout: 6000 });
+  expect(await page.evaluate(() => window.__np.dim?.size)).toBe(18);
+  expect(await page.evaluate(() => window.__np.floor === window.__np.ARENAS.medium)).toBe(true);
+  // Round 11 brings 22: the floor grows wider, and you are on it.
+  await winRound(10);
+  await page.waitForFunction(() => window.__np.dim?.round === 11, null, { timeout: 6000 });
+  await expect(page.locator('#toast')).toContainText('The floor grows wider! Round 11: 22 to beat');
+  expect(await page.evaluate(() => window.__np.floor === window.__np.ARENAS.large)).toBe(true);
+  expect(await page.evaluate(() => window.__np.walker.state)).toBe('ashore');
+  expect((await own()).n).toBeGreaterThanOrEqual(22);
+  // Round 18: fifty, none of them come in on top of you.
+  await winRound(17);
+  await page.waitForFunction(() => window.__np.dim?.round === 18, null, { timeout: 6000 });
+  await expect(page.locator('#toast')).toContainText('Round 18: 50 to beat');
+  expect(await page.evaluate(() => window.__np.dim?.size)).toBe(50);
+  const atStart = await own();
+  expect(atStart.n).toBeGreaterThanOrEqual(50);
+  expect(atStart.nearest).toBeGreaterThan(60);
+  // No more than two of each kind that calls up more.
+  expect(
+    await page.evaluate(() => {
+      const p = window.__np.roundPick(18, 'hard');
+      return [p.necro, p.blue, p.green];
+    }),
+  ).toEqual([2, 2, 2]);
+  await expect(page.locator('#dimBar')).toHaveText('Level 20 · Round 18 · Hard');
+  // It runs: three seconds of all fifty coming at you, you kept on your feet, and you can still be found and read.
+  for (let i = 0; i < 10; i++) {
+    await page.evaluate(() => window.__np.setHearts(window.__np.maxHearts));
+    await page.waitForTimeout(300);
+  }
+  await expect(page.locator('#hearts')).toBeVisible();
+  await expect(page.locator('#leave')).toBeVisible();
+  await expect(page.locator('#ability2')).toBeVisible();
+  // A crowd, not a heap: of those on their feet, most stand clear of every other.
+  const crowd = await page.evaluate(() => {
+    const up = window.__np
+      .dimFoes()
+      .filter((f) => f[1] && !f[2])
+      .map((f) => f[0] as { x: number; y: number });
+    let heaped = 0;
+    for (let i = 0; i < up.length; i++)
+      for (let j = i + 1; j < up.length; j++) {
+        const a = up[i] as { x: number; y: number };
+        const b = up[j] as { x: number; y: number };
+        if (Math.hypot(a.x - b.x, a.y - b.y) < 12) heaped++;
+      }
+    return { n: up.length, heaped };
+  });
+  expect(crowd.n).toBeGreaterThanOrEqual(50);
+  expect(crowd.heaped).toBeLessThanOrEqual(3);
+  // And it can be won: its pay, every one of them counted, and the next round another fifty.
+  const coins = await page.evaluate(() => window.__np.coins);
+  const kills = await page.evaluate(() => window.__np.dims.kills);
+  await winRound(18);
+  expect(await page.evaluate(() => window.__np.coins)).toBe(coins + 10);
+  expect(await page.evaluate(() => window.__np.dims.kills)).toBeGreaterThanOrEqual(kills + 50);
+  await page.waitForFunction(() => window.__np.dim?.round === 19, null, { timeout: 6000 });
+  expect(await page.evaluate(() => window.__np.dim?.size)).toBe(50);
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the tester’s shortcut to the round of fifty: the gun, the switch, and the next trip starts there', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(
+    context,
+    page,
+    {
+      muted: true,
+      lv: { net: 5, hold: 5, engine: 5 },
+      trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+    },
+    './#tester',
+  );
+  await page.locator('#testerBtn').dispatchEvent('click');
+  await expect(page.locator('#tester')).toBeVisible();
+  await page.locator('#testerExtras [data-extra="dimfull"]').click();
+  await expect(page.locator('#testerExtras [data-extra="dimfull"]')).toContainText('Added');
+  await page.locator('#testerClose').click();
+  expect(await page.evaluate(() => [window.__np.experimental, window.__np.dims.gun])).toEqual([
+    true,
+    true,
+  ]);
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  // Easy, from a new game: fifty come in round 28, on the wide floor.
+  await page.waitForFunction(() => window.__np.dim?.round === 28, null, { timeout: 3000 });
+  await expect(page.locator('#toast')).toContainText('Round 28: 50 to beat');
+  expect(await page.evaluate(() => window.__np.floor === window.__np.ARENAS.large)).toBe(true);
+  expect(await page.evaluate(() => window.__np.dimFoes().length)).toBeGreaterThanOrEqual(50);
+  // Only the one trip: bonked out and back in, round 1 again.
+  await page.evaluate(() => window.__np.setHearts(0));
+  await page.waitForFunction(() => window.__np.dim === null, null, { timeout: 15000 });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  expect(await page.evaluate(() => window.__np.floor === window.__np.ARENAS.medium)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test('New Dimensions: the Warrior: Charge makes rage, Slam spends it, and on a hot pepper Leap, Charge, Leap bounce with no waits', async ({
   context,
   page,
@@ -17107,9 +17272,15 @@ test('New Dimensions: the Paladin: holy light blinds and heals, healing light, P
   });
   expect(await page.evaluate(() => window.__np.hearts)).toBe(3);
   // Healing light: hearts full already, then down to one and 2 back.
-  await page.evaluate(() => window.__np.setHearts(1));
-  await page.locator('#ability3').click();
-  expect(await page.evaluate(() => window.__np.hearts)).toBe(3);
+  // In one step, the button pressed and the hearts read: the monkeys stand beside him, and a bonk landing between
+  // the press and the reading took one of the hearts back (CI, 2026-11-29).
+  expect(
+    await page.evaluate(() => {
+      window.__np.setHearts(1);
+      document.getElementById('ability3')?.click();
+      return window.__np.hearts;
+    }),
+  ).toBe(3);
   // Protection: two more hearts, as long as it lasts.
   await page.locator('#ability4').click();
   expect(await page.evaluate(() => window.__np.maxHearts)).toBe(5);

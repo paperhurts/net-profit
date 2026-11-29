@@ -272,7 +272,9 @@ export class Pelican implements Entity {
 
   private moveFish(dt: number, f: { x: number; y: number } | null): void {
     for (let i = this.fish.length - 1; i >= 0; i--) {
-      const q = this.fish[i] as Fish;
+      const q = this.fish[i];
+      // A hit can end the fight, and the fight ending clears these mid-loop (bonked out, the rooms are reset).
+      if (!q) continue;
       q.t += dt;
       q.x += q.vx * dt;
       q.y += q.vy * dt;
