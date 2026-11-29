@@ -57,6 +57,47 @@ body{background:var(--abyss);color:var(--pill-fg);font-family:var(--font);
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
+/* Text size (ui/textsize.ts): the page's buttons, cards and messages grow as one, and the sea does not. */
+/* A zoomed 100vw is the screen's width times the zoom, so what is zoomed measures the screen by --vw, --vh and --dvh.
+   On a phone at Big and Bigger (main.js marks the page data-narrow while its zoomed width is under 416) the top row of
+   pills wraps into two (the coins and the hold, then the three small buttons), and what hangs under it comes down a
+   row (--hud2). The play buttons that are pictures, not words, keep their size at every text size: grown, five of
+   them cover the fight. */
+:root{--ts:1;--vw:100vw;--vh:100vh;--dvh:100dvh;--hud2:0px;--toast0:140px}
+:root[data-text="big"]{--ts:1.25}
+:root[data-text="bigger"]{--ts:1.5}
+:root[data-text]{--vw:calc(100vw / var(--ts));--vh:calc(100vh / var(--ts));--dvh:calc(100dvh / var(--ts))}
+:root[data-narrow]{--hud2:48px;--toast0:106px}
+body>*{zoom:var(--ts)}
+#sea,body>script{zoom:1}
+#mapBtn,#bargeBtn,#portalBtn,#throw,#potBtn,#seineBtn,#invisBtn,#sprayBtn,#honeyBtn,#scanBtn,#summonS,#summonV,#thPad,#radar,body>.abBtn:not(.pfBtn){zoom:1}
+/* At Normal the Aa button is on the title card and by the shop's close, not in the top row: there it took half the
+   hold's bar. At Big and Bigger the second row has room for it, beside the sound's. */
+:root:not([data-text]) #txt{display:none}
+#txt{font-size:17px}
+:root[data-narrow] .hud{flex-wrap:wrap;row-gap:8px}
+:root[data-narrow] .hud .spacer{flex:0 0 100%;height:0;margin:0}
+:root[data-narrow] #keys,:root[data-narrow] #keys[hidden]+#txt{margin-left:auto}
+/* A message in the middle is as wide as its words, up to most of the screen: left at half the screen, as it is at
+   Normal, bigger words stand in a tall thin column. */
+:root[data-text] #toast:not(.side){width:max-content}
+/* The screen is too narrow, zoomed, for the order and the bubbles on the right to stand side by side: each takes the
+   screen's width, and the bubbles go under the order (main.js placeChips). The shop's cards go two to a row, or one. */
+:root[data-narrow] #order,:root[data-narrow] #charter,:root[data-narrow] #ctfBar,:root[data-narrow] #leave,:root[data-narrow] #rchips{max-width:calc(var(--vw) - 24px)}
+:root[data-text] .row{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+:root[data-text] .gearrow,:root[data-text] .pair{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+/* With the shop up there is no room for the order and the bubbles above it: they wait until it is shut. The title card
+   is as tall as the screen, so the buttons in the corner under it wait too. */
+:root[data-narrow] body:has(#shop.open) #order,:root[data-narrow] body:has(#shop.open) #charter,:root[data-narrow] body:has(#shop.open) #rchips{display:none}
+:root[data-text] body:has(#intro:not(.gone)) #mapBtn,:root[data-text] body:has(#intro:not(.gone)) #bargeBtn,:root[data-text] body:has(#intro:not(.gone)) #portalBtn{visibility:hidden}
+/* The dimension's bar keeps clear of the map button beside it: two lines, if its words need them. */
+:root[data-text] #dimBar{white-space:normal;text-align:center;border-radius:14px;max-width:calc(var(--vw) - 150px / var(--ts))}
+:root[data-text="bigger"] #charCard .who{grid-template-columns:minmax(0,1fr);justify-items:center}
+:root[data-text] #bargeCard .foe{flex-wrap:wrap}
+:root[data-text] #bargeCard .count{margin-left:auto}
+/* The shop's heading has no room for its line about the boat beside the two buttons: it goes under them. */
+:root[data-text] #shop h2{flex-wrap:wrap}
+:root[data-text] #tierTxt{order:3;flex:0 0 100%;margin:6px 0 0}
 
 body.cine .hud,body.cine #order,body.cine #charter,body.cine #rchips,body.cine #toast{opacity:0;transition:opacity .4s}
 body.cine #mapBtn,body.cine #radioBtn{opacity:0;pointer-events:none;transition:opacity .4s}
@@ -81,10 +122,10 @@ body.inside #order,body.inside #charter,body.inside #holdPill,body.inside #hull,
 .pill[hidden]{display:none}
 .icon.sure{width:auto;padding:0 12px;font-size:14px;background:var(--buoy);color:var(--buoy-fg)}
 
-#toast{position:fixed;left:50%;top:calc(140px + env(safe-area-inset-top));transform:translate(-50%,-8px);opacity:0;
+#toast{position:fixed;left:50%;top:calc(var(--toast0) + env(safe-area-inset-top));transform:translate(-50%,-8px);opacity:0;
   transition:opacity .2s,transform .2s,translate .2s;pointer-events:none;background:var(--pill-bg);color:var(--pill-fg);
   border-radius:14px;padding:9px 14px 6px;font-weight:700;font-size:15px;line-height:1.25;text-align:center;
-  max-width:min(86vw,360px);box-shadow:0 3px 0 var(--pill-shadow)}
+  max-width:min(calc(var(--vw) * .86),360px);box-shadow:0 3px 0 var(--pill-shadow)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 /* A message showing takes a tap or a flick to send it away (main.js sendToast); while a finger drags it, it follows. */
 #toast.show{pointer-events:auto;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -105,11 +146,14 @@ body.cine #toast{pointer-events:none}
 #shop .planks{max-width:560px;margin:0 auto;padding:10px}
 /* A shop with much in it is taller than a phone: it stops short of the HUD and its pills, and scrolls. A drag on a card
    scrolls it; a drag on the wood still steers the boat (the game holds that touch from the browser). */
-#shop .planks{max-height:calc(100vh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#shop .planks{max-height:calc(var(--vh) - 130px - var(--hud2) - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(var(--dvh) - 130px - var(--hud2) - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
 #shop .pills{position:relative;max-width:560px;height:0;margin:0 auto}
 #shop h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;align-items:center;gap:6px}
 /* The shop's close, big enough to find and hit (a friend of the owner's, legally blind, was stuck at the dock under it). */
-#shopClose{margin-left:auto;flex:none;height:38px;min-width:46px;padding:0 12px;font-size:19px}
+#shopClose{flex:none;height:38px;min-width:46px;padding:0 12px;font-size:19px}
+/* Text size, beside the close and as easy to find: Aa, as big as the ✕. */
+#shopText{margin-left:auto;flex:none;height:38px;min-width:46px;padding:0 10px;font-size:17px}
+#shopText.on,#txt.on{box-shadow:0 3px 0 var(--pill-shadow),inset 0 0 0 2.5px var(--coin)}
 /* A new player sitting still with the shop up: the way out of it glows. */
 #shopClose.nudge{background:var(--buoy);color:var(--buoy-fg);animation:xNudge 1.3s ease-in-out infinite}
 @keyframes xNudge{0%,100%{box-shadow:0 0 0 0 rgba(255,197,61,.95)}60%{box-shadow:0 0 0 12px rgba(255,197,61,0)}}
@@ -159,13 +203,13 @@ body.cine #toast{pointer-events:none}
 .chip svg{margin-top:-3px}
 .chip.unk{opacity:.5}
 .chip.gold{box-shadow:inset 0 0 0 2px var(--coin)}
-#order{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));pointer-events:none;
+#order{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(58px + var(--hud2) + env(safe-area-inset-top));pointer-events:none;
   background:var(--pill-bg);color:var(--pill-fg);border-radius:12px;padding:7px 11px 4px;font-size:13.5px;font-weight:700;line-height:1;
-  display:flex;gap:7px;align-items:center;box-shadow:0 2px 0 var(--pill-shadow);max-width:calc(100vw - 24px)}
+  display:flex;gap:7px;align-items:center;box-shadow:0 2px 0 var(--pill-shadow);max-width:calc(var(--vw) - 24px)}
 #order svg{margin-top:-3px;flex:none}
-#order{max-width:calc(100vw - 198px)}
+#order{max-width:calc(var(--vw) - 198px)}
 #order span{line-height:1.15}
-#rchips{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));pointer-events:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:168px}
+#rchips{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(58px + var(--hud2) + env(safe-area-inset-top));pointer-events:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:168px}
 #phase i{width:10px;height:10px;border-radius:50%;margin-top:-3px}
 #hull{display:flex}
 #hearts{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:168px;box-sizing:border-box;gap:5px 4px;pointer-events:none;background:var(--pill-bg);border-radius:12px;padding:7px 9px;box-shadow:0 2px 0 var(--pill-shadow)}
@@ -222,7 +266,7 @@ body.inside.tarsail #hull:not([hidden]){display:flex}
 #rodcast.bite,#pondcast.bite,#lilycast.bite,#tarcast.bite,#droneDrop.bite{background:#F0C544;color:#2A1E08;animation:rodpulse .35s ease-in-out infinite alternate}
 #merSing{background:#8A68D8;color:#FFF6E5}
 /* Singing with the mermaids: four shells in their notes' colours, low to high, on a cream card above the bottom edge. */
-#shells{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;width:min(360px,calc(100vw - 24px));
+#shells{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;width:min(360px,calc(var(--vw) - 24px));
   background:var(--card);border-radius:22px;padding:10px 12px 12px;box-shadow:0 6px 0 rgba(0,0,0,.18);text-align:center}
 #shells[hidden]{display:none}
 body.singing #radar,body.singing #merSing{display:none}
@@ -257,7 +301,7 @@ body.singing #radar,body.singing #merSing{display:none}
    fingertip sliding the way a drag goes. Low on the screen, clear of the boat and the messages up top; touches go
    straight through it to the water. */
 #steerHint{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;pointer-events:none;text-align:center;
-  width:min(calc(100vw - 32px),380px);background:rgba(18,48,58,.9);color:#FFF6E5;border-radius:18px;padding:14px 18px 16px;
+  width:min(calc(var(--vw) - 32px),380px);background:rgba(18,48,58,.9);color:#FFF6E5;border-radius:18px;padding:14px 18px 16px;
   box-shadow:0 6px 0 rgba(0,0,0,.25)}
 #steerHint[hidden]{display:none}
 #steerHint p{margin:6px 0 6px;font-size:27px;font-weight:800;line-height:1.15}
@@ -283,8 +327,8 @@ body.floedive #iglooBtn{bottom:calc(220px + env(safe-area-inset-bottom))}
 body.diving #aboard,body.diving #climb,body.diving #sprayBtn,body.diving #honeyBtn,body.diving #pondcast,body.diving #crowGo,body.diving #order,body.diving #charter,body.diving #hull,body.diving #market,body.diving #wood,body.diving #junk,body.diving #tarBucket,body.diving #muffinBtn,body.diving .snack,body.diving #mapBtn,body.diving #seineBtn,body.diving #potBtn,body.diving #mend,body.diving #rodcast,body.diving #cast,body.diving #iceBtn,body.diving #iglooBtn{display:none}
 /* The way out of a tower, a barge, the tunnels or the tar: up top, under the coins, out of the way of the thumb that walks
    (the owner, 2026-10-23: at the bottom left it sat right where she steers). A long label wraps rather than reach the hearts. */
-#leave{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));z-index:3;font-size:14px;height:auto;min-height:38px;
-  max-width:calc(100vw - 210px);padding:6px 14px 4px;line-height:1.2;text-align:left;white-space:normal}
+#leave{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(58px + var(--hud2) + env(safe-area-inset-top));z-index:3;font-size:14px;height:auto;min-height:38px;
+  max-width:calc(var(--vw) - 210px);padding:6px 14px 4px;line-height:1.2;text-align:left;white-space:normal}
 /* With a way out showing there is no fishing to be done: the order card and the charter make room. */
 body:has(#leave:not([hidden])) #order,body:has(#leave:not([hidden])) #charter{display:none}
 /* The throw button sits where a right thumb rests, clear of the stick's usual middle. */
@@ -308,7 +352,7 @@ body.droning #summonS,body.droning #summonV{visibility:hidden}
 #scanBtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #scanBtn.busy{opacity:.55}
 /* What it found, on the scanner's own blue screen, where the toasts go; a tap puts it away. */
-#scanOut{position:fixed;left:50%;top:calc(140px + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;width:min(360px,calc(100% - 32px));
+#scanOut{position:fixed;left:50%;top:calc(140px + var(--hud2) + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;width:min(360px,calc(100% - 32px));
   background:rgba(8,30,48,.94);color:#E6FBFF;border:2px solid #7FE0FF;border-radius:14px;padding:10px 14px 8px;box-shadow:0 0 18px rgba(127,224,255,.35);
   font-size:14px;line-height:1.35;pointer-events:auto;cursor:pointer}
 #scanOut[hidden]{display:none}
@@ -458,7 +502,7 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #seedTray>*{flex-shrink:0}
 #seedTray .basket{order:-1;margin:0 2px 0 0;border-left:0;border-right:2px solid rgba(18,48,58,.15);padding:0 8px 0 4px}
 /* The seed tray: the seeds held, the one chosen ringed, and the basket, above the action button while ashore there. */
-#seedTray{position:fixed;left:50%;bottom:calc(160px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;gap:6px;align-items:center;padding:5px 8px;border-radius:999px;background:rgba(255,246,229,.92);box-shadow:0 3px 0 rgba(0,0,0,.2);max-width:calc(100vw - 32px)}
+#seedTray{position:fixed;left:50%;bottom:calc(160px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;gap:6px;align-items:center;padding:5px 8px;border-radius:999px;background:rgba(255,246,229,.92);box-shadow:0 3px 0 rgba(0,0,0,.2);max-width:calc(var(--vw) - 32px)}
 #seedTray .seed{display:flex;align-items:center;gap:2px;height:40px;padding:0 8px 0 4px;border:0;border-radius:999px;background:transparent;font:inherit;font-weight:800;font-size:14px;color:#12303A;cursor:pointer;touch-action:manipulation}
 #seedTray .seed.on{background:#3E9E5C;color:#FFF6E5}
 #seedTray .basket{display:flex;align-items:center;gap:3px;padding:0 6px 0 8px;margin-left:2px;border-left:2px solid rgba(18,48,58,.15);font-weight:800;font-size:14px;color:#12303A;white-space:nowrap}
@@ -474,10 +518,10 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #bargeCard .go,#dimCard .go,#droneCard .go{display:block;width:100%;height:50px;margin-top:6px;background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:19px;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #bargeCard .go:active,#dimCard .go:active,#droneCard .go:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #bargeCard .go:disabled{opacity:.45}
-#bargeCard .planks,#dimCard .planks{display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#bargeCard .planks,#dimCard .planks{display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(var(--vh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(var(--dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 #bargeCard .planks > *{flex:none}
 #bargeCard #bargeList{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -10px;padding:0 10px}
-#seaMap{display:block;width:min(66vw,240px);height:auto;margin:4px auto 8px;cursor:pointer;touch-action:manipulation}
+#seaMap{display:block;width:min(calc(var(--vw) * .66),240px);height:auto;margin:4px auto 8px;cursor:pointer;touch-action:manipulation}
 #bargeCard .gobar{margin:0 -10px;padding:2px 10px 0;border-top:2px solid var(--plank-edge)}
 #bargeCard .foe{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #bargeCard .foe small{margin:2px 0 0}
@@ -566,8 +610,8 @@ body.scoping #portalBtn,body.droning #portalBtn{visibility:hidden}
 .abBtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 /* A battle's score along the top, where the order card was, and its result after. */
 body.ctf #order,body.ctf #charter,body.ctf #market,body.ctf #wood,body.ctf #junk,body.ctf #hull,body.ctf #muffinBtn,body.ctf #rchips .snack{display:none}
-#ctfBar{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));pointer-events:none;
-  max-width:calc(100vw - 198px);box-sizing:border-box;background:var(--pill-bg);color:var(--pill-fg);border-radius:12px;padding:7px 10px 6px;
+#ctfBar{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(58px + var(--hud2) + env(safe-area-inset-top));pointer-events:none;
+  max-width:calc(var(--vw) - 198px);box-sizing:border-box;background:var(--pill-bg);color:var(--pill-fg);border-radius:12px;padding:7px 10px 6px;
   box-shadow:0 2px 0 var(--pill-shadow);font-weight:800;line-height:1.15}
 #ctfBar[hidden]{display:none}
 #ctfBar .score{display:flex;align-items:center;gap:8px;font-size:20px;font-variant-numeric:tabular-nums}
@@ -628,9 +672,9 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #mapNote,#tankNote{margin:8px 4px 2px;font-size:13px;font-weight:700;text-align:center}
 #tankCanvas{position:static;inset:auto;display:block;margin:0 auto;border-radius:10px;border:3px solid #3B4A4F;box-sizing:content-box;background:#3C9DB8;touch-action:none;cursor:pointer}
 #aquaBtn[hidden],#baseBtn[hidden],#charterBtn[hidden],#charter[hidden],#build[hidden],.yours[hidden]{display:none}
-#charter{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(104px + env(safe-area-inset-top));pointer-events:none;
+#charter{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(104px + var(--hud2) + env(safe-area-inset-top));pointer-events:none;
   background:var(--pill-bg);color:var(--pill-fg);border-radius:12px;padding:6px 10px 4px;font-size:12.5px;font-weight:700;line-height:1.2;
-  display:flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline;box-shadow:0 2px 0 var(--pill-shadow);max-width:calc(100vw - 198px)}
+  display:flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline;box-shadow:0 2px 0 var(--pill-shadow);max-width:calc(var(--vw) - 198px)}
 #charter b{font-weight:800;color:var(--buoy)}
 #charter span{opacity:.75}
 #charter span.seen{opacity:1;color:#2E8B57}
@@ -728,7 +772,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #petRing .ribbon::before{content:'';position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:var(--rb);box-shadow:inset 0 0 0 3px rgba(255,255,255,.45)}
 #petRing .ribbon::after{content:'';position:absolute;left:4px;top:13px;width:10px;height:11px;background:var(--rb);clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
 #petRing .cup{display:inline-grid;place-items:center}
-#petFightHud{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:4;width:min(360px,calc(100vw - 20px));padding:8px 10px;border-radius:12px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22);display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+#petFightHud{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:4;width:min(360px,calc(var(--vw) - 20px));padding:8px 10px;border-radius:12px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22);display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
 #petFightHud .pfRow{grid-column:1;display:flex;align-items:center;gap:8px;min-width:0}
 #petFightHud .pfRow b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
 #petFightHud .pfHearts{font-size:15px;letter-spacing:1px;color:#E4572E;white-space:nowrap}
@@ -829,6 +873,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
   </div>
   <div class="spacer"></div>
   <button class="pill icon label" id="keys" aria-label="Keys drive the boat" title="Keyboard steering" hidden>⌨ drive</button>
+  <button class="pill icon" id="txt" aria-label="Text size: Normal" title="Text size">Aa</button>
   <button class="pill icon" id="snd" aria-label="Sound on" title="Sound">♪</button>
   <button class="pill icon" id="rst" aria-label="Start over" title="Start over">↻</button>
 </div>
@@ -894,7 +939,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
   </div>
   <div class="planks">
     <button class="build" id="updateBtn" hidden><span><b>A new version is ready</b><small>Tap to update. Your game is saved first.</small></span><span class="buy">Update</span></button>
-    <h2>Upgrades <span id="tierTxt"></span><button class="pill icon" id="shopClose" aria-label="Close the shop">✕</button></h2>
+    <h2>Upgrades <span id="tierTxt"></span><button class="pill icon" id="shopText" aria-label="Text size: Normal" title="Text size">Aa</button><button class="pill icon" id="shopClose" aria-label="Close the shop">✕</button></h2>
     <p id="shopNudge" hidden>Tap the ✕ to close the shop and get back on the water.</p>
     <div class="row">
       <button class="up" data-k="net"><b>Wider net</b><div class="pips"></div><small></small><div class="buy"></div></button>
@@ -1243,6 +1288,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
     <button class="go" id="go">Cast off</button>
     <button class="who" id="charIntro">Choose your character</button>
     <button class="who" id="helpIntro">Player's guide</button>
+    <button class="who" id="textIntro">Text size: Normal</button>
     <p class="keys">Arrow keys and WASD work too.</p>
   </div>
 </div>
