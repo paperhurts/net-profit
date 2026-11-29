@@ -17930,3 +17930,191 @@ test('text size: the words drawn on the game grow too: a cutscene’s lines and 
   expect(bigger / normal).toBeLessThan(1.7);
   expect(errors).toEqual([]);
 });
+
+/**
+ * Every word a canvas writes, with the font it was written in (the newest for each word), at the text size given
+ * before the page loads; and the size, in pixels, a word was last written in.
+ */
+async function spyOnWords(context: BrowserContext, size: 'big' | 'bigger') {
+  await context.addInitScript((size: string) => {
+    const drawn = new Map<string, string>();
+    (window as unknown as { __drawn: Map<string, string> }).__drawn = drawn;
+    const write = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+      drawn.set(String(text), this.font);
+      return write.call(this, text, ...rest);
+    };
+    try {
+      localStorage.setItem('netprofit.textsize', size);
+    } catch {
+      // Storage can be unavailable in some contexts; the game copes.
+    }
+  }, size);
+}
+const wordSize = (page: Page, word: string) =>
+  page.evaluate((word) => {
+    const font = (window as unknown as { __drawn: Map<string, string> }).__drawn.get(word);
+    return font === undefined ? null : Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1]);
+  }, word);
+
+test('text size: the ski run’s words grow too: how it goes, the clock, the run’s name and a lantern sliced; the trick button goes down with the run; and back at Normal all is as it was', async ({
+  context,
+  page,
+}) => {
+  await spyOnWords(context, 'bigger');
+  const errors = await boot(context, page, {
+    muted: true,
+    isle4Stage: 1,
+    isle7Seen: true,
+    isle7Stage: 1,
+    isle8Seen: true,
+    isle10Seen: true,
+    isle11Seen: true,
+    endless: { seen: true, pirate: true, ninja: false },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: -2980, y: 7780, h: (3 * Math.PI) / 4, clock: 0.3, hold: [] },
+  });
+  await page.evaluate(() => {
+    const n = window.__np;
+    const d = n.DOCK13.ninja;
+    n.boat.x = d.x;
+    n.boat.y = d.y;
+    n.boat.v = 0;
+    n.boat.h = -Math.PI / 4;
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.walker.x = n.LIFT13.x + 4;
+    n.walker.y = n.LIFT13.y + 4;
+  });
+  await expect(page.locator('#climb')).toHaveText('Ride the chairlift', { timeout: 4000 });
+  await page.click('#climb');
+  await page.waitForFunction(() => !!window.__np.ski);
+  await page.waitForTimeout(400);
+  // How it goes, at Bigger: the heading 30 where it was 20, the clock 33 for 22, the last line 18 for 12. The lines
+  // between and the run's name are brought down to fit their room, but never to under what they are at Normal.
+  expect(await wordSize(page, 'The Bunny Slope')).toBe(30);
+  expect(await wordSize(page, '0.0')).toBe(33);
+  expect(await wordSize(page, 'Tap Trick! to start now')).toBe(18);
+  const line = (await wordSize(page, 'Pass close to slice the lanterns')) ?? 0;
+  expect(line).toBeGreaterThan(15);
+  expect(line).toBeLessThanOrEqual(23);
+  expect(await wordSize(page, 'Steer through the gates')).toBe(line);
+  const name = (await wordSize(page, 'Bunny Slope')) ?? 0;
+  expect(name).toBeGreaterThan(13);
+  expect(name).toBeLessThanOrEqual(20);
+  // The run is drawn lower, under its taller bars, and the trick button has gone down with it: nearly at the foot of
+  // the screen, and all of it on the screen.
+  const low = await page.locator('#skiTrick').boundingBox();
+  if (!low) throw new Error('no trick button');
+  expect(low.y + low.height).toBeGreaterThan(780 - 60);
+  expect(low.y + low.height).toBeLessThanOrEqual(780);
+  // Off down the run, and a lantern sliced: its words 36 where they were 24.
+  await page.dispatchEvent('#skiTrick', 'pointerdown', { button: 0 });
+  await page.waitForFunction(() => (window.__np.ski as Ski).state === 'ski', null, {
+    timeout: 4000,
+  });
+  await page.evaluate(() => {
+    const s = window.__np.ski as Ski;
+    const l = s.course.find((f) => f.kind === 'lantern') as SkiFeature;
+    s.z = l.z - 12;
+    s.x = l.x;
+    s.vx = 0;
+  });
+  await page.waitForFunction(() => (window.__np.ski as Ski).lanterns === 1, null, {
+    timeout: 4000,
+  });
+  await page.waitForTimeout(200);
+  expect(await wordSize(page, 'Sliced! +10')).toBe(36);
+  // The Aa in the top row steps on to Normal in the middle of the run: the words are as they were, and the trick
+  // button is back where it always was, 150 up from the foot of the screen.
+  await page.locator('#txt').evaluate((b: HTMLElement) => b.click());
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-text'))).toBeNull();
+  await page.waitForTimeout(400);
+  expect(await wordSize(page, 'Bunny Slope')).toBe(13);
+  expect(await wordSize(page, '44.0')).toBe(12);
+  expect(await wordSize(page, '1')).toBe(16);
+  const back = await page.locator('#skiTrick').boundingBox();
+  if (!back) throw new Error('no trick button');
+  expect(Math.round(back.y + back.height)).toBe(780 - 150);
+  expect(Math.round(back.height)).toBe(78);
+  await page.click('#leave');
+  expect(await page.evaluate(() => window.__np.ski)).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('text size: the Treehouse Climb’s words grow too: how it goes, the clock, the stage’s name and Ready; the climber stays clear of the arrows; and back at Normal all is as it was', async ({
+  context,
+  page,
+}) => {
+  await spyOnWords(context, 'bigger');
+  const errors = await boot(context, page, {
+    muted: true,
+    isle4Stage: 1,
+    isle7Seen: true,
+    isle7Stage: 1,
+    isle8Seen: true,
+    isle10Seen: true,
+    isle11Seen: true,
+    endless: { seen: true, pirate: false, ninja: true },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: -2980, y: 7780, h: (3 * Math.PI) / 4, clock: 0.3, hold: [] },
+  });
+  await page.evaluate(() => {
+    const n = window.__np;
+    const d = n.DOCK13.pirate;
+    n.boat.x = d.x;
+    n.boat.y = d.y;
+    n.boat.v = 0;
+    n.boat.h = (3 * Math.PI) / 4;
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.walker.x = n.TREE13.x + 4;
+    n.walker.y = n.TREE13.y + 4;
+  });
+  await expect(page.locator('#climb')).toHaveText('Climb the great tree', { timeout: 4000 });
+  await page.click('#climb');
+  await page.waitForFunction(() => !!window.__np.th);
+  await page.waitForTimeout(400);
+  // How it goes, at Bigger: the heading 30 where it was 20, the clock 33 for 22, the coins 24 for 16, the last line
+  // 18 for 12. The lines between and the stage's name are brought down to fit, but never to under Normal.
+  expect(await wordSize(page, 'The Barrel Planks')).toBe(30);
+  expect(await wordSize(page, '0.0')).toBe(33);
+  expect(await wordSize(page, '+0')).toBe(24);
+  expect(await wordSize(page, 'Tap Jump to start now')).toBe(18);
+  const line = (await wordSize(page, 'Jump up for a pin, and smash them!')) ?? 0;
+  expect(line).toBeGreaterThan(15);
+  expect(line).toBeLessThanOrEqual(23);
+  const name = (await wordSize(page, 'Barrel Planks')) ?? 0;
+  expect(name).toBeGreaterThan(13);
+  expect(name).toBeLessThanOrEqual(20);
+  // The stage is shown smaller, under the deeper bars, and the climber is still clear of the arrows.
+  const pad = await page.locator('#thPad').boundingBox();
+  if (!pad) throw new Error('no arrows');
+  const feet = await page.evaluate(() => {
+    const c = window.__np.th as Climb;
+    return window.__np.thAt(c.x, c.y);
+  });
+  expect(feet[1]).toBeLessThan(pad.y);
+  expect(feet[1]).toBeGreaterThan(300);
+  // Ready, bigger than its 48.
+  await page.dispatchEvent('#thJump', 'pointerdown', { button: 0 });
+  await page.waitForTimeout(300);
+  expect(await wordSize(page, 'Ready...')).toBeGreaterThan(48);
+  await page.waitForFunction(() => window.__np.th?.phase === 'climb', null, { timeout: 4000 });
+  // The Aa in the top row steps on to Normal in the middle of the climb: the words are as they were.
+  await page.locator('#txt').evaluate((b: HTMLElement) => b.click());
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-text'))).toBeNull();
+  await page.waitForTimeout(400);
+  expect(await wordSize(page, 'Barrel Planks')).toBe(13);
+  expect(await wordSize(page, '+0')).toBe(16);
+  await page.click('#leave');
+  expect(errors).toEqual([]);
+});
