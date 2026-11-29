@@ -18361,3 +18361,40 @@ test('text size: the dive’s air and depth grow, under the top rows; and back a
   expect(await wordSize(page, 'Air')).toBe(14);
   expect(errors).toEqual([]);
 });
+
+test('text size: on a phone with a notch, the notch’s margin is not made bigger with the words', async ({
+  context,
+  page,
+}) => {
+  // A phone with a notch 47 deep and a home bar 34 deep.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+    insets: { top: 47, bottom: 34, left: 0, right: 0 },
+  });
+  await context.addInitScript(() => {
+    try {
+      localStorage.setItem('netprofit.textsize', 'bigger');
+    } catch {
+      // Storage can be unavailable in some contexts; the game copes.
+    }
+  });
+  const errors = await boot(context, page, {
+    muted: true,
+    trip: { x: 900, y: 700, h: 0.6, clock: 0.3, hold: [] },
+  });
+  const tops = () =>
+    page.evaluate(() => ({
+      coins: Math.round(document.querySelector('.hud .pill')?.getBoundingClientRect().top ?? -1),
+      map: Math.round(
+        innerHeight - (document.getElementById('mapBtn')?.getBoundingClientRect().bottom ?? 0),
+      ),
+    }));
+  // At Bigger the coins sit under the notch by their own margin grown (10 by half again), not the notch grown too
+  // (which put them at 86). The map button, which is not zoomed, sits over the home bar where it always has.
+  expect(await tops()).toEqual({ coins: 62, map: 52 });
+  // And at Normal everything is where it was: 10 under the notch.
+  await page.locator('#txt').click();
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-text'))).toBeNull();
+  expect(await tops()).toEqual({ coins: 57, map: 52 });
+  expect(errors).toEqual([]);
+});

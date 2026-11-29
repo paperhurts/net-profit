@@ -1328,7 +1328,7 @@ function startSlalom(key){ audio(); if (ski || droneFly || droneFish || ctf) ret
 // With bigger words the run is drawn lower, under its taller bars (render/slalom.ts skiDrop), and the trick button
 // goes down with it, its top as far under the horizon as ever, to stay off the run ahead of the skier (the button is
 // 78 across and 150 up, index.html). Where it always was at Normal.
-function placeTrick(){ const drop = skiDrop(H, skiTop); $('skiTrick').style.bottom = drop > 0 ? `calc(${Math.max(8, 228 - drop - 78*uiK())/uiK()}px + env(safe-area-inset-bottom))` : ''; }
+function placeTrick(){ const drop = skiDrop(H, skiTop); $('skiTrick').style.bottom = drop > 0 ? `calc(${Math.max(8, 228 - drop - 78*uiK())/uiK()}px + var(--sab))` : ''; }
 // The text size stepped in the middle of a run or a climb: the way out has moved, and what hangs under it.
 function retop(){ diveTop = hudEnd(); if (ski){ skiTop = wayOutUp('Stop the run', 'ski'); placeTrick(); } if (th){ thTop = wayOutUp('Climb down', 'treehouse'); thRoom = thPadRoom(); } }
 function updateSlalom(dt){ skiT += dt; const s = ski;
