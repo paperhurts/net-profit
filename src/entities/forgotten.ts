@@ -330,7 +330,9 @@ export class Forgotten implements Entity {
         break;
     }
     for (let i = this.skulls.length - 1; i >= 0; i--) {
-      const s = this.skulls[i] as Skull;
+      const s = this.skulls[i];
+      // A hit can end the fight, and the fight ending clears these mid-loop (bonked out, the rooms are reset).
+      if (!s) continue;
       s.t += dt;
       s.x += Math.cos(s.h) * SKULL_SPEED * dt;
       s.y += Math.sin(s.h) * SKULL_SPEED * dt;

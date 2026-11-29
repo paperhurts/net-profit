@@ -281,7 +281,9 @@ export class Monkeys implements Entity {
       }
     }
     for (let i = this.nuts.length - 1; i >= 0; i--) {
-      const n = this.nuts[i] as Coconut;
+      const n = this.nuts[i];
+      // A hit can end the fight, and the fight ending clears these mid-loop (bonked out, the rooms are reset).
+      if (!n) continue;
       n.t += dt;
       if (n.t >= n.dur) {
         this.nuts.splice(i, 1);

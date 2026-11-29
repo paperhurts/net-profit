@@ -510,7 +510,9 @@ export class Horde implements Entity {
     }
     // Shots: arrows fly straight; wisps drift round after the figure.
     for (let i = this.shots.length - 1; i >= 0; i--) {
-      const s = this.shots[i] as Shot;
+      const s = this.shots[i];
+      // A hit can end the fight, and the fight ending clears these mid-loop (bonked out, the rooms are reset).
+      if (!s) continue;
       s.t += dt;
       if (s.kind === 'wisp' && f) {
         const want = Math.atan2(f.y - s.y, f.x - s.x);
