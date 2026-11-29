@@ -10,6 +10,7 @@ import { METAL_BRIDGE, NORTH_EDGE } from '../world/metalbridge';
 import { TAR_ISLE } from '../world/tarisle';
 import { SEA_SPAN, TAR_BERTH, TAR_SEA } from '../world/tarsea';
 import { drawMapBoat, drawMapBridge, labelX } from './seamap';
+import { textScale } from './textscale';
 
 export type TarMapView = {
   boat: { x: number; y: number; h: number };
@@ -107,7 +108,7 @@ export function drawTarMap(
   ctx.fill();
   drawMapTower(ctx, ix, iy + r * 0.3, k * 0.9);
   // The names, over it all.
-  ctx.font = `800 ${Math.round(11 * k)}px Grandstander, ui-rounded, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.round(11 * k * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 3 * k;

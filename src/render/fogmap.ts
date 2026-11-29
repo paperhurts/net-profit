@@ -10,6 +10,7 @@
 import { FOG_EXIT, FOG_SEA } from '../world/fogsea';
 import { DOCK16, fromTomb, JETTY16, MAZE_R, shoreR16, TOMB_ISLE } from '../world/tombisle';
 import { drawMapBoat, labelX } from './seamap';
+import { textScale } from './textscale';
 
 export type FogMapView = {
   boat: { x: number; y: number; h: number };
@@ -145,7 +146,7 @@ export function drawFogMap(
   ctx.arc(ex, ey, 6 * k, 0, Math.PI * 2);
   ctx.stroke();
   // The names, over it all.
-  ctx.font = `800 ${Math.round(11 * k)}px Grandstander, ui-rounded, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.round(11 * k * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 3 * k;

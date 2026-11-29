@@ -22,6 +22,7 @@ import {
 } from '../state/sailed';
 import { DEEP, FAR, FARFAR, IX, IY, WS } from '../world/island';
 import type { School } from '../world/schools';
+import { textScale } from './textscale';
 
 export type MapIsle = {
   x: number;
@@ -145,7 +146,7 @@ export function drawMapBeast(
   ctx.beginPath();
   ctx.ellipse(x, y, 0.9 * k, 1.6 * k, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.font = `800 ${Math.round(9 * k)}px Grandstander, ui-rounded, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.round(9 * k * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = above ? 'bottom' : 'top';
   ctx.lineJoin = 'round';
@@ -353,7 +354,7 @@ export function drawMapMark(
     ctx.arc(x + dx * k, y + dy * k, r * k, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.font = `800 ${Math.round(10 * k)}px Grandstander, ui-rounded, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.round(10 * k * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
   writeName(
     ctx,
     name,
@@ -401,7 +402,7 @@ export function drawMapCastle(
   ctx.lineTo(x - 2.2 * k, y + 5 * k);
   ctx.closePath();
   ctx.fill();
-  ctx.font = `800 ${Math.round(10 * k)}px Grandstander, ui-rounded, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.round(10 * k * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
   // Its name over it: the island beside it has its own name under it.
   writeName(
     ctx,
@@ -438,7 +439,7 @@ export function drawMapBridge(
   ctx.arc(x, y - 4.5 * k, 2.4 * k, 0, Math.PI * 2);
   ctx.fill();
   // Its name over it, out on the tar side, unless the map already has something there.
-  ctx.font = `800 ${Math.round(10 * k)}px Grandstander, ui-rounded, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.round(10 * k * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
   writeName(
     ctx,
     name,
@@ -637,13 +638,13 @@ export class SeaMap {
       ...(v.marks ?? []).map((m) => boxOf(markAt(m))),
     ];
     // The marks' names first, where they would rather be if they can; then the islands', round them.
-    ctx.font = `800 ${Math.round(10 * k)}px Grandstander, ui-rounded, system-ui, sans-serif`;
+    ctx.font = `800 ${Math.round(10 * k * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
     const marksAt = placeNames(
       (v.marks ?? []).map((m) => ({
         spots: nameSpots(
           markAt(m),
           ctx.measureText(m.name)?.width ?? 0,
-          10 * k,
+          10 * k * textScale(),
           !!(m.castle || m.bridge),
           w,
         ),
@@ -652,14 +653,14 @@ export class SeaMap {
       w,
       h,
     );
-    ctx.font = `800 ${Math.round(11 * k)}px Grandstander, ui-rounded, system-ui, sans-serif`;
+    ctx.font = `800 ${Math.round(11 * k * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
     const named = shownIsles.filter((i) => i.name);
     const islesAt = placeNames(
       named.map((i) => ({
         spots: nameSpots(
           isleAt(i),
           ctx.measureText(i.name ?? '')?.width ?? 0,
-          11 * k,
+          11 * k * textScale(),
           !!i.nameAbove,
           w,
         ),
@@ -681,9 +682,12 @@ export class SeaMap {
     for (const m of v.beasts ?? []) {
       const x = p.x(m.x, m.y);
       const y = p.y(m.x, m.y);
-      const above = placed.some((q) => Math.abs(q.x - x) < 60 * k && Math.abs(q.y - y) < 14 * k);
+      const tk = textScale();
+      const above = placed.some(
+        (q) => Math.abs(q.x - x) < 60 * k * tk && Math.abs(q.y - y) < 14 * k * tk,
+      );
       drawMapBeast(ctx, x, y, k, m.name, v.T, above);
-      placed.push({ x, y: above ? y - 20 * k : y });
+      placed.push({ x, y: above ? y - 20 * k * tk : y });
     }
     drawMapBoat(ctx, p.x(v.boat.x, v.boat.y), p.y(v.boat.x, v.boat.y), v.boat.h, k, v.T);
   }

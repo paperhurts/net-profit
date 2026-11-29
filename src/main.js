@@ -167,6 +167,7 @@ import { CLOUD_EVERY, getGame, makeCode, putGame, readCode } from './state/cloud
 import { isScanKind, SCAN_EGGS, SCAN_HP, SCAN_REACH, SCAN_SEA, SCAN_SEA_FAR, SCAN_TIME, SCANNER_LEVELS, scannerLevel, SCANS } from './data/scans';
 import { owedScenes, skipTo, STEPS, stepsDone, TESTER_KEY, testerFromHash } from './ui/tester';
 import { nextTextSize, readTextSize, TEXT_SCALE, textSizeLabel, writeTextSize } from './ui/textsize';
+import { setTextScale, textScale } from './render/textscale';
 import { mapFish, SeaMap } from './render/seamap';
 import { Tank, TANK_W, tankKinds } from './render/tank';
 import { BASES, baseAtDock, FLOE_BASE, hasCharters, hasPots, hasSeine, homePort, nextStage, noBases } from './world/bases';
@@ -401,6 +402,7 @@ function tripSnapshot(){ const at = seaFight || boat; // out at the Battle Barge
 function deviceStore(){ try { return window.localStorage; } catch { return null; } }
 let textSize = readTextSize(deviceStore());
 function uiK(){ return TEXT_SCALE[textSize]; }
+setTextScale(uiK()); // the words drawn on the canvases grow by it too (render/textscale.ts)
 /** Zoomed, a phone is too narrow for the top pills in one row and the bubbles side by side: index.html stacks them. */
 function uiNarrow(){ return uiK() > 1 && window.innerWidth/uiK() < 416; }
 let T = 0, started = false, docked = false, sellT = 0, saleSum = 0, saleN = 0;
@@ -2282,23 +2284,23 @@ function kingDying(){ return king.state === 'dying'; }
 const CINE_HOLD = 1;
 cv.addEventListener('pointerdown', () => { if (kingDying() && king.t > CINE_HOLD) king.t = Math.max(king.t, 11.9); });
 // His last words: letterbox bars, a speech bubble over him, and the narration at the bottom.
-function drawKingScene(){ if (!kingDying()) return; const t = king.t, k = Math.min(1, t/.5, (12 - t)/.5), bar = H*.11*Math.max(0, k);
+function drawKingScene(){ if (!kingDying()) return; const tk = textScale(), t = king.t, k = Math.min(1, t/.5, (12 - t)/.5), bar = H*.11*Math.max(0, k)*(1 + (tk - 1)*.6);
   ctx.fillStyle = '#05080C'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
   let line = ''; for (const [at, l] of KING_LINES) if (t >= at) line = l;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (line && t < 10){ ctx.font = `700 ${Math.round(Math.min(16, W/24))}px Grandstander, ui-rounded, system-ui, sans-serif`;
+  if (line && t < 10){ ctx.font = `700 ${Math.round(Math.min(16, W/24)*tk)}px Grandstander, ui-rounded, system-ui, sans-serif`;
     const words = line.split(' '), lines = []; let cur = '';
     for (const w of words){ const tryLine = cur ? cur + ' ' + w : w; if (ctx.measureText(tryLine).width > W*.7){ lines.push(cur); cur = w; } else cur = tryLine; }
     if (cur) lines.push(cur);
-    const bw = Math.min(W*.78, Math.max(...lines.map(l => ctx.measureText(l).width)) + 28), bh = lines.length*20 + 18;
+    const bw = Math.min(W*.78, Math.max(...lines.map(l => ctx.measureText(l).width)) + 28), bh = lines.length*20*tk + 18;
     const kx = px(king.x, king.y), ky = py(king.x, king.y, 30), bx = clamp(kx - bw/2, 12, W - bw - 12), by = clamp(ky - bh - 40, bar + 8, H - bar - bh - 8);
     ctx.fillStyle = '#FFF6E5'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 12) : ctx.rect(bx, by, bw, bh); ctx.fill();
     ctx.beginPath(); ctx.moveTo(clamp(kx, bx + 16, bx + bw - 16) - 8, by + bh); ctx.lineTo(clamp(kx, bx + 16, bx + bw - 16), by + bh + 12); ctx.lineTo(clamp(kx, bx + 16, bx + bw - 16) + 8, by + bh); ctx.fill();
-    ctx.fillStyle = '#2B2A26'; lines.forEach((l, i) => ctx.fillText(l, bx + bw/2, by + 19 + i*20)); }
+    ctx.fillStyle = '#2B2A26'; lines.forEach((l, i) => ctx.fillText(l, bx + bw/2, by + 9 + 10*tk + i*20*tk)); }
   if (t >= 10){ ctx.globalAlpha = Math.min(1, (t - 10)/.4) * Math.max(0, k); ctx.fillStyle = '#FFF1D6';
-    ctx.font = `800 ${Math.round(Math.min(18, W/22))}px Grandstander, ui-rounded, system-ui, sans-serif`;
+    ctx.font = `800 ${Math.round(Math.min(18, W/22)*Math.min(tk, 1.3))}px Grandstander, ui-rounded, system-ui, sans-serif`;
     ctx.fillText('The Skeleton Shark King is dead.', W/2, H - bar/2); ctx.globalAlpha = 1; }
-  ctx.globalAlpha = Math.max(0, k)*.6; ctx.font = `600 12px Grandstander, ui-rounded, system-ui, sans-serif`; ctx.fillStyle = '#FFF1D6'; ctx.fillText('Tap to skip', W/2, bar*.75); ctx.globalAlpha = 1; }
+  ctx.globalAlpha = Math.max(0, k)*.6; ctx.font = `600 ${Math.round(12*tk)}px Grandstander, ui-rounded, system-ui, sans-serif`; ctx.fillStyle = '#FFF1D6'; ctx.fillText('Tap to skip', W/2, bar*.75); ctx.globalAlpha = 1; }
 // Island 6's treasure chests: walk up to one and it opens, once, for coins.
 function popcount(n){ let c = 0; while (n){ c += n & 1; n >>= 1; } return c; }
 function openChests(){ if (walker.state !== 'ashore' || walker.dock !== ISLE6_DOCK || floor >= 0) return;
@@ -4910,16 +4912,16 @@ function drawCine(){ if (!cine) return; const len = cineLen(), k = Math.min(1, c
   let cap = ''; for (const [t, c] of cine.kind === 'egg' ? EGG_CAPTIONS : cine.kind === 'heron' ? ESCAPE_CAPTIONS : cine.kind === 'fog' ? FOG_CAPTIONS : CAPTIONS) if (cine.t >= t) cap = c;
   drawCaption(k, cap, true, cine.kind === 'egg' ? drawEggWords : null); }
 // A cutscene's bars, in as far as k, with its words in the lower one; and, for one that can be, a word on skipping it.
-function drawCaption(k, cap, skip, under = null){ const bar = H*.11*k;
+function drawCaption(k, cap, skip, under = null){ const tk = textScale(), bar = H*.11*k*(1 + (tk - 1)*.6); // bigger words, deeper bars
   ctx.fillStyle = '#05080C'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
   if (under) under();
   ctx.globalAlpha = k; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#FFF1D6';
-  ctx.font = `800 ${Math.round(Math.min(18, W/22))}px Grandstander, ui-rounded, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.round(Math.min(18, W/22)*tk)}px Grandstander, ui-rounded, system-ui, sans-serif`;
   const words = cap.split(' '), lines = []; let line = '';
   for (const w of words){ const tryLine = line ? line + ' ' + w : w; if (ctx.measureText(tryLine).width > W - 40){ lines.push(line); line = w; } else line = tryLine; }
   if (line) lines.push(line);
-  lines.forEach((l, i) => ctx.fillText(l, W/2, H - bar/2 + (i - (lines.length - 1)/2)*22));
-  if (skip){ ctx.font = `600 12px Grandstander, ui-rounded, system-ui, sans-serif`; ctx.fillStyle = 'rgba(255,241,214,.6)'; ctx.fillText('Tap to skip', W/2, bar*.75); }
+  lines.forEach((l, i) => ctx.fillText(l, W/2, H - bar/2 + (i - (lines.length - 1)/2)*22*tk));
+  if (skip){ ctx.font = `600 ${Math.round(12*tk)}px Grandstander, ui-rounded, system-ui, sans-serif`; ctx.fillStyle = 'rgba(255,241,214,.6)'; ctx.fillText('Tap to skip', W/2, bar*.75); }
   ctx.globalAlpha = 1; }
 // Over the egg, each crack in big comic letters, popping up and fading; then the banner: Congratulations! It's a baby Reaper!
 function drawEggWords(){ const t = cine.t, p = eggSeat(), ex = px(p.x, p.y), ey = py(p.x, p.y, p.z), pop = (u) => u < .18 ? .4 + u/.18*.75 : u < .3 ? 1.15 - (u - .18)/.12*.15 : 1;
@@ -5460,7 +5462,7 @@ function sndLabel(){ elSnd.classList.toggle('off', muted); elSnd.setAttribute('a
 elSnd.addEventListener('click', () => { muted = !muted; setMuted(muted); sndLabel(); save(); audio(); sfx.toggleSound(); });
 // Text size, from the title card, the Aa by the shop's close and (at Big and Bigger) the Aa by the sound's: each tap
 // steps to the next size.
-function showTextSize(){ const r = document.documentElement, l = textSizeLabel(textSize); if (textSize === 'normal') r.removeAttribute('data-text'); else r.setAttribute('data-text', textSize); r.toggleAttribute('data-narrow', uiNarrow());
+function showTextSize(){ const r = document.documentElement, l = textSizeLabel(textSize); if (textSize === 'normal') r.removeAttribute('data-text'); else r.setAttribute('data-text', textSize); r.toggleAttribute('data-narrow', uiNarrow()); setTextScale(uiK());
   for (const id of ['txt', 'shopText']){ $(id).setAttribute('aria-label', l); $(id).classList.toggle('on', textSize !== 'normal'); } $('textIntro').textContent = l; }
 function stepTextSize(){ textSize = nextTextSize(textSize); writeTextSize(deviceStore(), textSize); showTextSize(); audio(); sfx.click(); hud(); placeCharter(); placeChips(); placeToast(); if (mapOpen) drawMap(); if (started) toast(textSizeLabel(textSize), 1600, 1); }
 for (const id of ['txt', 'shopText', 'textIntro']) $(id).addEventListener('click', stepTextSize); showTextSize();
@@ -7356,9 +7358,9 @@ function drawKoiLine(){ const f = koiNow, at = koiSpotNow(), hx = px(walker.x, w
   ctx.fillStyle = 'rgba(18,48,58,.8)'; ctx.beginPath(); ctx.roundRect(x-w/2-3, y-h/2-3, w+6, h+6, 8); ctx.fill();
   ctx.fillStyle = t < .6 ? '#7BD389' : t < .85 ? C.coin : C.hull; ctx.beginPath(); ctx.roundRect(x-w/2, y-h/2, Math.max(h, w*t), h, 6); ctx.fill();
   const ease = f.running || f.telling, word = ease ? 'Let go' : 'Hold';
-  ctx.font = '800 15px Grandstander, ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.lineWidth = 5; ctx.strokeStyle = C.ink; ctx.strokeText(word, x, y-h/2-15);
-  ctx.fillStyle = ease ? C.coin : '#FFF6E5'; ctx.fillText(word, x, y-h/2-15); }
+  ctx.font = `800 ${Math.round(15*textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 5; ctx.strokeStyle = C.ink; ctx.strokeText(word, x, y-h/2-5-10*textScale());
+  ctx.fillStyle = ease ? C.coin : '#FFF6E5'; ctx.fillText(word, x, y-h/2-5-10*textScale()); }
 function drawTension(){
   if (!fight || fight.state !== 'fight') return;
   const x = px(boat.x, boat.y), y = py(boat.x, boat.y, 78*bk()), w = 84, h = 11, t = Math.min(1, fight.tension);
@@ -7367,9 +7369,9 @@ function drawTension(){
   ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(x-w/2 + w*.85, y-h/2-2, 2, h+4);
   // What the rod wants now, in the toast's words: the tell and the run both say let go.
   const ease = fight.running || fight.telling, word = ease ? 'Let go' : 'Hold';
-  ctx.font = '800 15px Grandstander, ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.lineWidth = 5; ctx.strokeStyle = C.ink; ctx.strokeText(word, x, y-h/2-15);
-  ctx.fillStyle = ease ? C.coin : '#FFF6E5'; ctx.fillText(word, x, y-h/2-15);
+  ctx.font = `800 ${Math.round(15*textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 5; ctx.strokeStyle = C.ink; ctx.strokeText(word, x, y-h/2-5-10*textScale());
+  ctx.fillStyle = ease ? C.coin : '#FFF6E5'; ctx.fillText(word, x, y-h/2-5-10*textScale());
 }
 // What has been landed hangs on the hut's front wall: a mount for the first keeper, a gilt photo for the giant.
 function drawTrophies(){
@@ -8403,7 +8405,7 @@ function drawTexts(){
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const t of texts){ const k = t.age/t.life;
     ctx.globalAlpha = k > .7 ? (1-k)/.3 : 1;
-    ctx.font = `800 ${Math.round(t.size*Math.max(.85,Z))}px Grandstander, ui-rounded, system-ui, sans-serif`;
+    ctx.font = `800 ${Math.round(t.size*Math.max(.85,Z)*textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
     const x = px(t.x,t.y), y = py(t.x,t.y,t.z) - k*34*Z;
     ctx.lineWidth = 5; ctx.strokeStyle = C.ink; ctx.strokeText(t.txt,x,y); ctx.fillStyle = t.color; ctx.fillText(t.txt,x,y); }
   ctx.globalAlpha = 1;
