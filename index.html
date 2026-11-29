@@ -64,6 +64,9 @@ button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
    row (--hud2). The play buttons that are pictures, not words, keep their size at every text size: grown, five of
    them cover the fight. */
 :root{--ts:1;--vw:100vw;--vh:100vh;--dvh:100dvh;--hud2:0px;--toast0:140px}
+/* A phone's notch and home bar: zoomed, an inset would be the zoom times too deep, so what is zoomed takes its insets
+   from these, the inset shrunk by the zoom. The play buttons that are not zoomed keep the insets themselves. */
+:root{--sat:calc(env(safe-area-inset-top) / var(--ts));--sar:calc(env(safe-area-inset-right) / var(--ts));--sab:calc(env(safe-area-inset-bottom) / var(--ts));--sal:calc(env(safe-area-inset-left) / var(--ts))}
 :root[data-text="big"]{--ts:1.25}
 :root[data-text="bigger"]{--ts:1.5}
 :root[data-text]{--vw:calc(100vw / var(--ts));--vh:calc(100vh / var(--ts));--dvh:calc(100dvh / var(--ts))}
@@ -106,7 +109,7 @@ body.cine .hud,body.cine #order,body.cine #charter,body.cine #rchips,body.cine #
 body.cine #mapBtn,body.cine #radioBtn{opacity:0;pointer-events:none;transition:opacity .4s}
 body.inside #order,body.inside #charter,body.inside #holdPill,body.inside #hull,body.inside #market,body.inside #wood,body.inside #junk{display:none}
 .hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;pointer-events:none;
-  padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
+  padding:calc(10px + var(--sat)) calc(12px + var(--sar)) 0 calc(12px + var(--sal))}
 .pill{pointer-events:auto;background:var(--pill-bg);color:var(--pill-fg);border-radius:999px;height:40px;padding:0 14px;
   display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;line-height:1;box-shadow:0 3px 0 var(--pill-shadow)}
 .pill span{padding-top:3px}
@@ -125,7 +128,7 @@ body.inside #order,body.inside #charter,body.inside #holdPill,body.inside #hull,
 .pill[hidden]{display:none}
 .icon.sure{width:auto;padding:0 12px;font-size:14px;background:var(--buoy);color:var(--buoy-fg)}
 
-#toast{position:fixed;left:50%;top:calc(var(--toast0) + env(safe-area-inset-top));transform:translate(-50%,-8px);opacity:0;
+#toast{position:fixed;left:50%;top:calc(var(--toast0) + var(--sat));transform:translate(-50%,-8px);opacity:0;
   transition:opacity .2s,transform .2s,translate .2s;pointer-events:none;background:var(--pill-bg);color:var(--pill-fg);
   border-radius:14px;padding:9px 14px 6px;font-weight:700;font-size:15px;line-height:1.25;text-align:center;
   max-width:min(calc(var(--vw) * .86),360px);box-shadow:0 3px 0 var(--pill-shadow)}
@@ -135,7 +138,7 @@ body.inside #order,body.inside #charter,body.inside #holdPill,body.inside #hull,
 #toast.drag{transition:none}
 body.cine #toast{pointer-events:none}
 /* Beside a tall right-hand column, on the left under the order (main.js placeToast). */
-#toast.side{left:calc(12px + env(safe-area-inset-left));transform:translate(0,-8px);text-align:left}
+#toast.side{left:calc(12px + var(--sal));transform:translate(0,-8px);text-align:left}
 #toast.side.show{transform:translate(0,0)}
 
 .planks{background:var(--plank) repeating-linear-gradient(0deg,transparent 0 21px,var(--plank-line) 21px 23px);
@@ -143,13 +146,13 @@ body.cine #toast{pointer-events:none}
 
 #shop{position:fixed;left:0;right:0;bottom:0;pointer-events:none;transform:translateY(115%);
   transition:transform .3s cubic-bezier(.2,.9,.3,1.08), opacity .15s;
-  padding:0 calc(10px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  padding:0 calc(10px + var(--sar)) calc(12px + var(--sab)) calc(10px + var(--sal))}
 #shop.open{transform:none;pointer-events:auto}
 #shop.steer{opacity:.25}
 #shop .planks{max-width:560px;margin:0 auto;padding:10px}
 /* A shop with much in it is taller than a phone: it stops short of the HUD and its pills, and scrolls. A drag on a card
    scrolls it; a drag on the wood still steers the boat (the game holds that touch from the browser). */
-#shop .planks{max-height:calc(var(--vh) - 130px - var(--hud2) - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(var(--dvh) - 130px - var(--hud2) - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#shop .planks{max-height:calc(var(--vh) - 130px - var(--hud2) - var(--sat) - var(--sab));max-height:calc(var(--dvh) - 130px - var(--hud2) - var(--sat) - var(--sab));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
 #shop .pills{position:relative;max-width:560px;height:0;margin:0 auto}
 #shop h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;align-items:center;gap:6px}
 /* The shop's close, big enough to find and hit (a friend of the owner's, legally blind, was stuck at the dock under it). */
@@ -206,13 +209,13 @@ body.cine #toast{pointer-events:none}
 .chip svg{margin-top:-3px}
 .chip.unk{opacity:.5}
 .chip.gold{box-shadow:inset 0 0 0 2px var(--coin)}
-#order{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(58px + var(--hud2) + env(safe-area-inset-top));pointer-events:none;
+#order{position:fixed;left:calc(12px + var(--sal));top:calc(58px + var(--hud2) + var(--sat));pointer-events:none;
   background:var(--pill-bg);color:var(--pill-fg);border-radius:12px;padding:7px 11px 4px;font-size:13.5px;font-weight:700;line-height:1;
   display:flex;gap:7px;align-items:center;box-shadow:0 2px 0 var(--pill-shadow);max-width:calc(var(--vw) - 24px)}
 #order svg{margin-top:-3px;flex:none}
 #order{max-width:calc(var(--vw) - 198px)}
 #order span{line-height:1.15}
-#rchips{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(58px + var(--hud2) + env(safe-area-inset-top));pointer-events:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:168px}
+#rchips{position:fixed;right:calc(12px + var(--sar));top:calc(58px + var(--hud2) + var(--sat));pointer-events:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:168px}
 #phase i{width:10px;height:10px;border-radius:50%;margin-top:-3px}
 #hull{display:flex}
 #hearts{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:168px;box-sizing:border-box;gap:5px 4px;pointer-events:none;background:var(--pill-bg);border-radius:12px;padding:7px 9px;box-shadow:0 2px 0 var(--pill-shadow)}
@@ -252,24 +255,24 @@ body.inside.tarsail #hull:not([hidden]){display:flex}
 .build[aria-disabled="true"]{cursor:default}
 .build:active:not([aria-disabled="true"]){transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
 #order b{font-weight:800;opacity:.7}
-#cast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+#cast{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);z-index:3;
   background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #cast:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
-#mend{position:fixed;left:50%;bottom:calc(160px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+#mend{position:fixed;left:50%;bottom:calc(160px + var(--sab));transform:translateX(-50%);z-index:3;
   background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
 #mend:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
-#radioBtn{position:fixed;left:50%;bottom:calc(216px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+#radioBtn{position:fixed;left:50%;bottom:calc(216px + var(--sab));transform:translateX(-50%);z-index:3;
   background:#1F4E8C;color:#FFF6E5;font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
 #radioBtn:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #radioBtn[hidden]{display:none}
 #mend[aria-disabled="true"]{opacity:.75}
-#rodcast,#pondcast,#lilycast,#tarcast,#droneDrop,#merSing{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+#rodcast,#pondcast,#lilycast,#tarcast,#droneDrop,#merSing{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);z-index:3;
   background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
 #rodcast:active,#pondcast:active,#lilycast:active,#tarcast:active,#droneDrop:active,#merSing:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #rodcast.bite,#pondcast.bite,#lilycast.bite,#tarcast.bite,#droneDrop.bite{background:#F0C544;color:#2A1E08;animation:rodpulse .35s ease-in-out infinite alternate}
 #merSing{background:#8A68D8;color:#FFF6E5}
 /* Singing with the mermaids: four shells in their notes' colours, low to high, on a cream card above the bottom edge. */
-#shells{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;width:min(360px,calc(var(--vw) - 24px));
+#shells{position:fixed;left:50%;bottom:calc(96px + var(--sab));transform:translateX(-50%);z-index:4;width:min(360px,calc(var(--vw) - 24px));
   background:var(--card);border-radius:22px;padding:10px 12px 12px;box-shadow:0 6px 0 rgba(0,0,0,.18);text-align:center}
 #shells[hidden]{display:none}
 body.singing #radar,body.singing #merSing{display:none}
@@ -281,29 +284,29 @@ body.singing #radar,body.singing #merSing{display:none}
 #shells.yours .shell{background:rgba(18,48,58,.14)}
 @keyframes shellshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes rodpulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.08)}}
-#aboard{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+#aboard{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);z-index:3;
   background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #aboard:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
-#climb{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+#climb{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);z-index:3;
   background:#3E9E5C;color:#FFF6E5;font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
 #climb:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
-#diveBtn{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+#diveBtn{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);z-index:3;
   background:#1F5F8A;color:#FFF6E5;font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
 #diveBtn:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 /* Out in the far far sea with a crow on the rail: let it go, and it flies for land. */
-#crowGo{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+#crowGo{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);z-index:3;
   background:#2B2F3A;color:#FFF6E5;font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
 #crowGo:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 /* At the dock with the shop shut: the way back into it, above the row of round buttons along the bottom (the map, the
    Battle Barge, the portal gun), not in among them. */
-#shopBtn{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+#shopBtn{position:fixed;left:50%;bottom:calc(78px + var(--sab));transform:translateX(-50%);z-index:3;
   background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:18px;height:48px;padding:3px 26px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
 #shopBtn:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #shopBtn[hidden]{display:none}
 /* How to sail, big, for a new player who has not moved yet: words large enough to read without lenses, and a gold
    fingertip sliding the way a drag goes. Low on the screen, clear of the boat and the messages up top; touches go
    straight through it to the water. */
-#steerHint{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;pointer-events:none;text-align:center;
+#steerHint{position:fixed;left:50%;bottom:calc(140px + var(--sab));transform:translateX(-50%);z-index:4;pointer-events:none;text-align:center;
   width:min(calc(var(--vw) - 32px),380px);background:rgba(18,48,58,.9);color:#FFF6E5;border-radius:18px;padding:14px 18px 16px;
   box-shadow:0 6px 0 rgba(0,0,0,.25)}
 #steerHint[hidden]{display:none}
@@ -314,23 +317,23 @@ body.singing #radar,body.singing #merSing{display:none}
   box-shadow:0 0 0 7px rgba(255,197,61,.35);animation:steerDrag 1.8s ease-in-out infinite}
 @keyframes steerDrag{0%{transform:translateX(0);opacity:0}15%{transform:translateX(0);opacity:1}80%{transform:translateX(170px);opacity:1}100%{transform:translateX(170px);opacity:0}}
 @media (prefers-reduced-motion: reduce){#steerHint .drag i{animation:none;left:50%}}
-#surfaceBtn{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));z-index:3;font-size:15px;height:40px;padding:3px 14px 0}
+#surfaceBtn{position:fixed;left:calc(14px + var(--sal));bottom:calc(30px + var(--sab));z-index:3;font-size:15px;height:40px;padding:3px 14px 0}
 /* Ice fishing: Ice fish by the floe and Drop the line under it where Dive is; Back to the boat where Swim back up is. */
-#iceBtn,#iceDrop{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+#iceBtn,#iceDrop{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);z-index:3;
   background:#3F8FB0;color:#FFF6E5;font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
 #iceBtn:active,#iceDrop:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
-#iglooBtn{position:fixed;left:50%;bottom:calc(162px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;font-size:15px;height:40px;padding:3px 16px 0;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#iglooBtn{position:fixed;left:50%;bottom:calc(162px + var(--sab));transform:translateX(-50%);z-index:3;font-size:15px;height:40px;padding:3px 16px 0;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #iglooBtn:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
-#iceLeave{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));z-index:3;font-size:15px;height:40px;padding:3px 14px 0}
+#iceLeave{position:fixed;left:calc(14px + var(--sal));bottom:calc(30px + var(--sab));z-index:3;font-size:15px;height:40px;padding:3px 14px 0}
 body.droning #rchips,body.droning #holdPill,body.droning #keys,body.droning #order,body.droning #charter,body.droning #hull,body.droning #market,body.droning #wood,body.droning #junk,body.droning #tarBucket,body.droning #muffinBtn,body.droning .snack,body.droning #mapBtn,body.droning #climb,body.droning #aboard,body.droning #throw,body.droning #hearts,body.droning #boatsBtn,body.droning #bargeBtn,body.droning #diveBtn,body.droning #sprayBtn,body.droning #honeyBtn,body.droning #scanBtn,body.droning #rodcast,body.droning #cast,body.icing #order,body.icing #charter,body.icing #hull,body.icing #market,body.icing #wood,body.icing #junk,body.icing #tarBucket,body.icing #muffinBtn,body.icing .snack,body.icing #mapBtn,body.icing #seineBtn,body.icing #potBtn,body.icing #mend,body.icing #rodcast,body.icing #cast,body.icing #throw,body.icing #iglooBtn,body.icing #diveBtn{display:none}
 /* Alongside the ice floe with scuba gear: Ice fish, then Dive under the ice, then the igloo's button, one over the other. */
-body.floedive #diveBtn{bottom:calc(162px + env(safe-area-inset-bottom))}
-body.floedive #iglooBtn{bottom:calc(220px + env(safe-area-inset-bottom))}
+body.floedive #diveBtn{bottom:calc(162px + var(--sab))}
+body.floedive #iglooBtn{bottom:calc(220px + var(--sab))}
 /* Diving, the sea's own buttons and bubbles stand down: the dive draws its own air and depth. The hold stays, for what is speared, and so does the throw button. */
 body.diving #aboard,body.diving #climb,body.diving #sprayBtn,body.diving #honeyBtn,body.diving #pondcast,body.diving #crowGo,body.diving #order,body.diving #charter,body.diving #hull,body.diving #market,body.diving #wood,body.diving #junk,body.diving #tarBucket,body.diving #muffinBtn,body.diving .snack,body.diving #mapBtn,body.diving #seineBtn,body.diving #potBtn,body.diving #mend,body.diving #rodcast,body.diving #cast,body.diving #iceBtn,body.diving #iglooBtn{display:none}
 /* The way out of a tower, a barge, the tunnels or the tar: up top, under the coins, out of the way of the thumb that walks
    (the owner, 2026-10-23: at the bottom left it sat right where she steers). A long label wraps rather than reach the hearts. */
-#leave{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(58px + var(--hud2) + env(safe-area-inset-top));z-index:3;font-size:14px;height:auto;min-height:38px;
+#leave{position:fixed;left:calc(12px + var(--sal));top:calc(58px + var(--hud2) + var(--sat));z-index:3;font-size:14px;height:auto;min-height:38px;
   max-width:calc(var(--vw) - 210px);padding:6px 14px 4px;line-height:1.2;text-align:left;white-space:normal}
 /* With a way out showing there is no fishing to be done: the order card and the charter make room. */
 body:has(#leave:not([hidden])) #order,body:has(#leave:not([hidden])) #charter{display:none}
@@ -355,7 +358,7 @@ body.droning #summonS,body.droning #summonV{visibility:hidden}
 #scanBtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #scanBtn.busy{opacity:.55}
 /* What it found, on the scanner's own blue screen, where the toasts go; a tap puts it away. */
-#scanOut{position:fixed;left:50%;top:calc(140px + var(--hud2) + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;width:min(360px,calc(100% - 32px));
+#scanOut{position:fixed;left:50%;top:calc(140px + var(--hud2) + var(--sat));transform:translateX(-50%);z-index:6;width:min(360px,calc(100% - 32px));
   background:rgba(8,30,48,.94);color:#E6FBFF;border:2px solid #7FE0FF;border-radius:14px;padding:10px 14px 8px;box-shadow:0 0 18px rgba(127,224,255,.35);
   font-size:14px;line-height:1.35;pointer-events:auto;cursor:pointer}
 #scanOut[hidden]{display:none}
@@ -400,7 +403,7 @@ body.cine #scanBtn,body.icing #scanBtn{display:none}
 body.seafight #mapBtn{visibility:hidden}
 body.seafight #radioBtn,body.seafight #seineBtn,body.seafight #potBtn,body.seafight #diveBtn,body.seafight #iceBtn,body.seafight #iglooBtn{display:none}
 body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw,body.scoping #scanBtn,body.scoping #honeyBtn,body.scoping #sprayBtn,body.scoping #bargeBtn,body.scoping #toast,body.scoping .snack{visibility:hidden}
-#scope .scopeCard{position:absolute;left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));
+#scope .scopeCard{position:absolute;left:calc(16px + var(--sal));right:calc(16px + var(--sar));bottom:calc(24px + var(--sab));
   max-width:420px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:10px;border-radius:16px;background:#FFF6E5;color:#143642;border:3px solid #B88E36;box-shadow:0 4px 0 rgba(0,0,0,.3)}
 #scope .scopeText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:center}
 #scope .scopeText b{font-size:16px}
@@ -428,14 +431,14 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #ashore{position:absolute;right:10px;top:-52px;background:var(--buoy);color:var(--buoy-fg);font-size:16px;height:42px;padding:3px 18px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #ashore:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #shop:not(.open) #ashore{visibility:hidden}
-#guide{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.45);touch-action:pan-y}
+#guide{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + var(--sat)) 10px calc(12px + var(--sab));background:rgba(8,30,40,.45);touch-action:pan-y}
 #guide[hidden]{display:none}
-#help{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;background:var(--abyss);padding:env(safe-area-inset-top) 0 0}
+#help{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;background:var(--abyss);padding:var(--sat) 0 0}
 #help[hidden]{display:none}
 #help .helpbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:var(--plank);color:var(--plank-fg);font-size:16px;font-weight:800}
 #help .helpbar .pill{height:32px;padding:0 10px}
 #help iframe{flex:1;width:100%;border:0;background:var(--card)}
-#tester,#boats,#orbCard,#bargeCard,#dimCard,#badges,#stayCard,#endlessCard,#treeCard,#skiCard,#ctfCard,#charCard,#store10,#store16,#hqCard,#droneCard,#crowCard,#carry,#carryAsk{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.55)}
+#tester,#boats,#orbCard,#bargeCard,#dimCard,#badges,#stayCard,#endlessCard,#treeCard,#skiCard,#ctfCard,#charCard,#store10,#store16,#hqCard,#droneCard,#crowCard,#carry,#carryAsk{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + var(--sat)) 10px calc(12px + var(--sab));background:rgba(8,30,40,.55)}
 #updateBtn[hidden],#tester[hidden],#testerBtn[hidden],#boats[hidden],#treeCard[hidden],#skiCard[hidden],#orbCard[hidden],#bargeCard[hidden],#dimCard[hidden],#bargeBtn[hidden],#bargeOpen[hidden],#boatsBtn[hidden],#badges[hidden],#stayCard[hidden],#endlessCard[hidden],#ctfCard[hidden],#badgesBtn[hidden],#charCard[hidden],#store10[hidden],#store16[hidden],#hqCard[hidden],#droneCard[hidden],#droneUpsWrap[hidden],#droneDrop[hidden],#droneCard .go[hidden],#crowCard[hidden],#carry[hidden],#carryAsk[hidden]{display:none}
 #tester .planks,#boats .planks,#treeCard .planks,#skiCard .planks,#orbCard .planks,#bargeCard .planks,#dimCard .planks,#badges .planks,#stayCard .planks,#endlessCard .planks,#ctfCard .planks,#charCard .planks,#store10 .planks,#store16 .planks,#hqCard .planks,#droneCard .planks,#crowCard .planks,#carry .planks,#carryAsk .planks{max-width:480px;margin:0 auto;padding:10px}
 #tester h2,#boats h2,#treeCard h2,#skiCard h2,#orbCard h2,#bargeCard h2,#dimCard h2,#badges h2,#stayCard h2,#endlessCard h2,#ctfCard h2,#charCard h2,#store10 h2,#store16 h2,#hqCard h2,#droneCard h2,#crowCard h2,#carry h2,#carryAsk h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;justify-content:space-between;align-items:center}
@@ -479,7 +482,7 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #droneUpsWrap .lbl{margin:14px 4px 6px}
 #store10 .item.added,#store16 .item.added,#hqCard .item.added{box-shadow:0 0 0 3px #3FB37A,0 3px 0 rgba(0,0,0,.22)}
 /* The Garden Isle's seed stall (data/garden.ts, ui/garden.ts): a card like the old man's store. */
-#gardenCard{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.55)}
+#gardenCard{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + var(--sat)) 10px calc(12px + var(--sab));background:rgba(8,30,40,.55)}
 #gardenCard[hidden],#seedTray[hidden]{display:none}
 #gardenCard .planks{max-width:480px;margin:0 auto;padding:10px}
 #gardenCard h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;justify-content:space-between;align-items:center}
@@ -505,7 +508,7 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #seedTray>*{flex-shrink:0}
 #seedTray .basket{order:-1;margin:0 2px 0 0;border-left:0;border-right:2px solid rgba(18,48,58,.15);padding:0 8px 0 4px}
 /* The seed tray: the seeds held, the one chosen ringed, and the basket, above the action button while ashore there. */
-#seedTray{position:fixed;left:50%;bottom:calc(160px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;gap:6px;align-items:center;padding:5px 8px;border-radius:999px;background:rgba(255,246,229,.92);box-shadow:0 3px 0 rgba(0,0,0,.2);max-width:calc(var(--vw) - 32px)}
+#seedTray{position:fixed;left:50%;bottom:calc(160px + var(--sab));transform:translateX(-50%);z-index:3;display:flex;gap:6px;align-items:center;padding:5px 8px;border-radius:999px;background:rgba(255,246,229,.92);box-shadow:0 3px 0 rgba(0,0,0,.2);max-width:calc(var(--vw) - 32px)}
 #seedTray .seed{display:flex;align-items:center;gap:2px;height:40px;padding:0 8px 0 4px;border:0;border-radius:999px;background:transparent;font:inherit;font-weight:800;font-size:14px;color:#12303A;cursor:pointer;touch-action:manipulation}
 #seedTray .seed.on{background:#3E9E5C;color:#FFF6E5}
 #seedTray .basket{display:flex;align-items:center;gap:3px;padding:0 6px 0 8px;margin-left:2px;border-left:2px solid rgba(18,48,58,.15);font-weight:800;font-size:14px;color:#12303A;white-space:nowrap}
@@ -521,7 +524,7 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #bargeCard .go,#dimCard .go,#droneCard .go{display:block;width:100%;height:50px;margin-top:6px;background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:19px;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #bargeCard .go:active,#dimCard .go:active,#droneCard .go:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #bargeCard .go:disabled{opacity:.45}
-#bargeCard .planks,#dimCard .planks{display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(var(--vh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(var(--dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#bargeCard .planks,#dimCard .planks{display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(var(--vh) - 24px - var(--sat) - var(--sab));max-height:calc(var(--dvh) - 24px - var(--sat) - var(--sab))}
 #bargeCard .planks > *{flex:none}
 #bargeCard #bargeList{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -10px;padding:0 10px}
 #seaMap{display:block;width:min(calc(var(--vw) * .66),240px);height:auto;margin:4px auto 8px;cursor:pointer;touch-action:manipulation}
@@ -578,10 +581,10 @@ body.scoping #portalBtn,body.droning #portalBtn{visibility:hidden}
 #ability3{right:calc(107px + env(safe-area-inset-right));bottom:calc(175px + env(safe-area-inset-bottom))}
 #ability4{right:calc(100px + env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom))}
 #ability5{right:calc(170px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom))}
-#dimSwitch{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:3}
+#dimSwitch{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + var(--sab));z-index:3}
 #dimSwitch[hidden]{display:none}
 .abBtn[hidden]{display:none}
-#skiTrick{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));z-index:3;width:78px;height:78px;border-radius:50%;
+#skiTrick{position:fixed;right:calc(18px + var(--sar));bottom:calc(150px + var(--sab));z-index:3;width:78px;height:78px;border-radius:50%;
   background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:17px;padding:3px 0 0;box-shadow:0 4px 0 rgba(0,0,0,.25);touch-action:none}
 #skiTrick[hidden]{display:none}
 #skiTrick:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
@@ -602,18 +605,18 @@ body.scoping #portalBtn,body.droning #portalBtn{visibility:hidden}
 #thPad i[data-d=r]::after{border-width:14px 0 14px 19px;border-left-color:#FFF7E6;margin-left:4px}
 #thPad i.on{background:#F0C544;transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #thPad i.on::after{filter:brightness(.25)}
-#thJump{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));z-index:3;width:100px;height:100px;border-radius:50%;
+#thJump{position:fixed;right:calc(16px + var(--sar));bottom:calc(26px + var(--sab));z-index:3;width:100px;height:100px;border-radius:50%;
   background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:20px;box-shadow:0 4px 0 rgba(0,0,0,.25);touch-action:none;user-select:none;-webkit-user-select:none}
 #thJump:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 /* The goat cave's grab button, beside the jump button: grab a goat, then throw it (walking) or set it down (still). */
-#gcGrab{position:fixed;right:calc(128px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));z-index:3;width:80px;height:80px;border-radius:50%;
+#gcGrab{position:fixed;right:calc(128px + var(--sar));bottom:calc(34px + var(--sab));z-index:3;width:80px;height:80px;border-radius:50%;
   background:#F0C544;color:#3A2614;font-weight:800;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.25);touch-action:none;user-select:none;-webkit-user-select:none}
 #gcGrab:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #ability .sweep,.abBtn .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(8,16,24,.66) calc(var(--cd,0) * 360deg),transparent 0);pointer-events:none}
 .abBtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 /* A battle's score along the top, where the order card was, and its result after. */
 body.ctf #order,body.ctf #charter,body.ctf #market,body.ctf #wood,body.ctf #junk,body.ctf #hull,body.ctf #muffinBtn,body.ctf #rchips .snack{display:none}
-#ctfBar{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(58px + var(--hud2) + env(safe-area-inset-top));pointer-events:none;
+#ctfBar{position:fixed;left:calc(12px + var(--sal));top:calc(58px + var(--hud2) + var(--sat));pointer-events:none;
   max-width:calc(var(--vw) - 198px);box-sizing:border-box;background:var(--pill-bg);color:var(--pill-fg);border-radius:12px;padding:7px 10px 6px;
   box-shadow:0 2px 0 var(--pill-shadow);font-weight:800;line-height:1.15}
 #ctfBar[hidden]{display:none}
@@ -666,7 +669,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #badges .boat b{display:flex;align-items:center;gap:8px}
 #badges .pin{width:22px;height:22px;flex:0 0 auto}
 #updateBtn{margin:0 0 10px;border:2px solid var(--fill)}
-#seamap,#aquarium{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.55)}
+#seamap,#aquarium{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:calc(12px + var(--sat)) 10px calc(12px + var(--sab));background:rgba(8,30,40,.55)}
 #seamap[hidden],#aquarium[hidden]{display:none}
 #seamap .planks,#aquarium .planks{width:min(560px,100%);padding:10px;box-sizing:border-box}
 #seamap h2,#aquarium h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;justify-content:space-between;align-items:center}
@@ -675,7 +678,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #mapNote,#tankNote{margin:8px 4px 2px;font-size:13px;font-weight:700;text-align:center}
 #tankCanvas{position:static;inset:auto;display:block;margin:0 auto;border-radius:10px;border:3px solid #3B4A4F;box-sizing:content-box;background:#3C9DB8;touch-action:none;cursor:pointer}
 #aquaBtn[hidden],#baseBtn[hidden],#charterBtn[hidden],#charter[hidden],#build[hidden],.yours[hidden]{display:none}
-#charter{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(104px + var(--hud2) + env(safe-area-inset-top));pointer-events:none;
+#charter{position:fixed;left:calc(12px + var(--sal));top:calc(104px + var(--hud2) + var(--sat));pointer-events:none;
   background:var(--pill-bg);color:var(--pill-fg);border-radius:12px;padding:6px 10px 4px;font-size:12.5px;font-weight:700;line-height:1.2;
   display:flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline;box-shadow:0 2px 0 var(--pill-shadow);max-width:calc(var(--vw) - 198px)}
 #charter b{font-weight:800;color:var(--buoy)}
@@ -688,7 +691,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #radar[hidden]{display:none}
 #mapPill{position:absolute;left:10px;top:-52px;font-size:16px;height:42px;padding:3px 16px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #shop:not(.open) #mapPill{visibility:hidden}
-#flagger{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.45);touch-action:pan-y}
+#flagger{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + var(--sat)) 10px calc(12px + var(--sab));background:rgba(8,30,40,.45);touch-action:pan-y}
 #flagger[hidden]{display:none}
 #flagger .planks{max-width:420px;margin:0 auto;padding:10px}
 #flagger h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;justify-content:space-between;align-items:center}
@@ -753,7 +756,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #intro .keys{font-size:13px;opacity:.75;margin:10px 0 0}
 @media (hover:none){#intro .keys{display:none}}
 /* The pet book (data/petsys.ts, ui/petbook.ts): its own lines, so other cards' long selector lists are left alone. */
-#petRing{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.55)}
+#petRing{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + var(--sat)) 10px calc(12px + var(--sab));background:rgba(8,30,40,.55)}
 #petRing[hidden],#petFightHud[hidden],.pfBtn[hidden]{display:none}
 #petRing .planks{max-width:480px;margin:0 auto;padding:10px}
 #petRing h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;justify-content:space-between;align-items:center}
@@ -775,7 +778,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #petRing .ribbon::before{content:'';position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:var(--rb);box-shadow:inset 0 0 0 3px rgba(255,255,255,.45)}
 #petRing .ribbon::after{content:'';position:absolute;left:4px;top:13px;width:10px;height:11px;background:var(--rb);clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
 #petRing .cup{display:inline-grid;place-items:center}
-#petFightHud{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:4;width:min(360px,calc(var(--vw) - 20px));padding:8px 10px;border-radius:12px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22);display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+#petFightHud{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + var(--sat));z-index:4;width:min(360px,calc(var(--vw) - 20px));padding:8px 10px;border-radius:12px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22);display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
 #petFightHud .pfRow{grid-column:1;display:flex;align-items:center;gap:8px;min-width:0}
 #petFightHud .pfRow b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
 #petFightHud .pfHearts{font-size:15px;letter-spacing:1px;color:#E4572E;white-space:nowrap}
@@ -785,9 +788,9 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #petFightHud #pfWord{grid-column:1 / span 2;margin:0;font-size:13px;font-weight:800;text-align:center;min-height:0}
 #petFightHud #pfWord:empty{display:none}
 .pfBtn span{font:800 13px var(--font);color:#fff;position:relative;z-index:1}
-#pfBite{--ab:#E4572E;width:72px;height:72px;right:calc(18px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom))}
-#pfSpecial{--ab:#2B8A99;right:calc(100px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))}
-#petBook{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.55)}
+#pfBite{--ab:#E4572E;width:72px;height:72px;right:calc(18px + var(--sar));bottom:calc(64px + var(--sab))}
+#pfSpecial{--ab:#2B8A99;right:calc(100px + var(--sar));bottom:calc(28px + var(--sab))}
+#petBook{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + var(--sat)) 10px calc(12px + var(--sab));background:rgba(8,30,40,.55)}
 #petBook[hidden],#petsBtn[hidden],#petHouseBtn[hidden]{display:none}
 #petBook .planks{max-width:480px;margin:0 auto;padding:10px}
 #petBook h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;justify-content:space-between;align-items:center}
@@ -823,7 +826,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #petBook .e-rare{background:radial-gradient(circle at 35% 30%,#fff 0 2px,transparent 3px),radial-gradient(circle at 62% 62%,#fff 0 2px,transparent 3px),#A9DDF2}
 #petBook .e-mythic{background:radial-gradient(circle at 35% 30%,#FFD24A 0 2px,transparent 3px),radial-gradient(circle at 62% 62%,#FFD24A 0 2px,transparent 3px),#9C7FD6}
 /* An egg hatching (data/eggs.ts): the egg shakes and cracks, out it pops, and it gets a name. */
-#hatchCard{position:fixed;inset:0;z-index:7;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.72);display:flex;align-items:center}
+#hatchCard{position:fixed;inset:0;z-index:7;overflow-y:auto;padding:calc(12px + var(--sat)) 10px calc(12px + var(--sab));background:rgba(8,30,40,.72);display:flex;align-items:center}
 #hatchCard[hidden],#hatchName[hidden]{display:none}
 #hatchCard .planks{max-width:380px;width:100%;margin:0 auto;padding:12px;text-align:center}
 #hatchCanvas{position:static;inset:auto;display:block;margin:0 auto;width:min(100%,300px);aspect-ratio:1;height:auto;border-radius:16px;background:radial-gradient(circle at 50% 70%,#F3E3B8 0,#E6CF94 40%,#7FC8C4 41%,#5FB3B0 100%);touch-action:manipulation}
@@ -831,7 +834,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #hatchCard input{display:block;width:min(100%,260px);margin:8px auto 0;height:42px;padding:0 12px;border-radius:10px;border:2px solid var(--muted);background:#fff;color:#12303A;font:800 18px var(--font);text-align:center}
 #hatchCard .go{margin-top:10px;height:46px;padding:0 28px;border-radius:12px;background:var(--buoy);color:var(--buoy-fg);font:800 18px var(--font);box-shadow:0 4px 0 rgba(0,0,0,.25)}
 /* The drawing pad (data/doodle.ts): a square to draw on with a finger, the colours, the ink pot, Undo, Clear and Done. */
-#petPad{position:fixed;inset:0;z-index:6;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.7)}
+#petPad{position:fixed;inset:0;z-index:6;overflow-y:auto;padding:calc(12px + var(--sat)) 10px calc(12px + var(--sab));background:rgba(8,30,40,.7)}
 #petPad[hidden],#padDraw[hidden],#padName[hidden]{display:none}
 #petPad .planks{max-width:420px;margin:0 auto;padding:10px}
 #petPad h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;justify-content:space-between;align-items:center}
@@ -858,7 +861,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #petPad input{display:block;width:min(100%,280px);margin:6px auto 0;height:42px;padding:0 12px;border-radius:10px;border:2px solid var(--muted);background:#fff;color:#12303A;font:800 18px var(--font);text-align:center}
 @media (prefers-reduced-motion: reduce){#petPad .ink .bar i{transition:none}}
 @media (prefers-reduced-motion: reduce){.hold.full{animation:none}#shop,#toast,.track i{transition:none}}
-#dimBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));z-index:3;pointer-events:none;background:var(--pill-bg);color:var(--pill-fg,inherit);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;box-shadow:0 2px 0 var(--pill-shadow);white-space:nowrap}
+#dimBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + var(--sab));z-index:3;pointer-events:none;background:var(--pill-bg);color:var(--pill-fg,inherit);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;box-shadow:0 2px 0 var(--pill-shadow);white-space:nowrap}
 #dimBar[hidden]{display:none}
 #dimCard .rchip small{display:block;font-size:10px;font-weight:700;opacity:.85;color:inherit;margin:0}
 #dimCard .bchips .rchip{height:auto;padding:5px 10px}
