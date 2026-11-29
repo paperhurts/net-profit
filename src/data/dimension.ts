@@ -46,7 +46,7 @@ export const ROUND_GAP = 3;
 
 /**
  * The enemies on foot a round can bring, and the round each first comes in. What they call up (the demons' monkeys,
- * the necromancers' skeletons) does not count toward the ten.
+ * the necromancers' skeletons) does not count toward the round's size (DIM_CALLERS keeps it in hand).
  */
 export const DIM_FOES: readonly (readonly [BargeFoe, number])[] = [
   ['monkey', 1],
