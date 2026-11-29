@@ -32,9 +32,11 @@ describe('the classes', () => {
       'witchdoctor',
       'mage',
       'healer',
+      'druid',
     ]);
     expect(parseClass('wizard')).toBe('wizard');
-    expect(parseClass('druid')).toBe('warrior');
+    expect(parseClass('druid')).toBe('druid');
+    expect(parseClass('warlock')).toBe('warrior');
   });
 });
 

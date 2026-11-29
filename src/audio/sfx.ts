@@ -397,6 +397,16 @@ export const cues = {
     tone(659, 0.7, 'sine', 0.04, 1.5, 0.1);
     tone(784, 0.6, 'sine', 0.03, 1.5, 0.15);
   },
+  /** The Druid's forest ball and Call of the Forest (data/druid.ts): a leafy rustle. */
+  rustle(): void {
+    tone(260, 0.16, 'sawtooth', 0.02, 0.6);
+    tone(340, 0.14, 'triangle', 0.03, 0.7, 0.05);
+  },
+  /** His Ground Golem coming up out of the floor: a low stony rumble. */
+  rumble(): void {
+    tone(70, 0.6, 'sawtooth', 0.06, 0.7);
+    tone(55, 0.7, 'triangle', 0.07, 0.8, 0.12);
+  },
   /** Polymorphed into a sheep: a wobbly little baa. */
   baa(): void {
     tone(330, 0.12, 'sawtooth', 0.03, 0.9);

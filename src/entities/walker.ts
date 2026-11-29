@@ -856,6 +856,8 @@ export class Walker implements Entity {
   throwT = 0;
   /** Whether it carries a spear, which shows over its shoulder while it walks. */
   armed = false;
+  /** The Druid's staff in New Dimensions (data/druid.ts), in its near hand; swung out ahead in a blow. */
+  staff = false;
   /** Whether it has the survival knife (it comes with the Honor Guard armour), at its belt; and whether the last blow
    * was a stab with it, the arm thrust forward with the knife in hand, not up in a throw. */
   knife = false;
@@ -1140,6 +1142,68 @@ export class Walker implements Entity {
     return [this.x + c * sw - s * 4.6 * side, this.y + s * sw + c * 4.6 * side];
   }
 
+  /** The Druid's staff: gnarled wood, lit from the left, a curl at the top round a green-glowing seed and two
+   * leaves. Upright in the near hand; in a blow, swung out ahead. */
+  private drawStaff(v: DrawView, z: number, c: number, s: number): void {
+    const { ctx, px, py } = v;
+    const Z = v.zoom;
+    let [hx, hy] = this.hand(1);
+    let bx = hx;
+    let by = hy;
+    let bz = z + 1;
+    let tz = z + 31;
+    if (this.throwT > 0) {
+      hx = this.x + c * 7 - s * 3;
+      hy = this.y + s * 7 + c * 3;
+      bx = hx - c * 5;
+      by = hy - s * 5;
+      bz = z + 24;
+      tz = z + 12;
+      hx += c * 15;
+      hy += s * 15;
+    }
+    const X0 = px(bx, by);
+    const Y0 = py(bx, by, bz);
+    const X1 = px(hx, hy);
+    const Y1 = py(hx, hy, tz);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#6E4522';
+    ctx.lineWidth = 2.2 * Z;
+    ctx.beginPath();
+    ctx.moveTo(X0, Y0);
+    ctx.quadraticCurveTo((X0 + X1) / 2 + 1.4 * Z, (Y0 + Y1) / 2, X1, Y1);
+    ctx.stroke();
+    ctx.strokeStyle = '#A8743E';
+    ctx.lineWidth = 0.8 * Z;
+    ctx.beginPath();
+    ctx.moveTo(X0 - 0.6 * Z, Y0);
+    ctx.quadraticCurveTo((X0 + X1) / 2 + 0.8 * Z, (Y0 + Y1) / 2, X1 - 0.6 * Z, Y1);
+    ctx.stroke();
+    // The curl at its top, round its seed.
+    ctx.strokeStyle = '#6E4522';
+    ctx.lineWidth = 1.8 * Z;
+    ctx.beginPath();
+    ctx.arc(X1, Y1 - 2.6 * Z, 2.8 * Z, Math.PI * 0.6, Math.PI * 2.3);
+    ctx.stroke();
+    const glow = 0.3 + 0.1 * Math.sin(this.now * 4);
+    ctx.fillStyle = `rgba(150,240,110,${glow.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(X1, Y1 - 2.6 * Z, 4.6 * Z, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#A6F07E';
+    ctx.beginPath();
+    ctx.arc(X1, Y1 - 2.6 * Z, 1.5 * Z, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#7CC44E';
+    ctx.beginPath();
+    ctx.ellipse(X1 - 3.2 * Z, Y1 + 1.2 * Z, 2.6 * Z, 1.2 * Z, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4F8A2E';
+    ctx.beginPath();
+    ctx.ellipse(X1 + 3 * Z, Y1 + 1.6 * Z, 2.4 * Z, 1.1 * Z, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   private drawPrints(v: DrawView): void {
     const { ctx, px, py } = v;
     const Z = v.zoom;
@@ -1366,6 +1430,7 @@ export class Walker implements Entity {
       ctx.strokeStyle = shirt;
       ctx.lineWidth = 2.2 * Z;
     }
+    if (this.staff) this.drawStaff(v, z, c, s);
     if (v.dark > 0.2 && !this.diving && crawl <= 0.5) {
       const [hx, hy] = this.hand(-1);
       ctx.fillStyle = '#FFE9A8';

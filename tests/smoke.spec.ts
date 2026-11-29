@@ -104,6 +104,9 @@ type Np = {
   mageBasic: () => void;
   healerBasic: () => void;
   healerLight: (slot: number) => void;
+  druidBasic: () => void;
+  druidPower: (slot: number) => void;
+  vines: unknown[];
   bolts: { kind: string }[];
   stars: number;
   sunUsed: boolean;
@@ -129,6 +132,7 @@ type Np = {
   phase: string;
   walker: {
     armour: unknown;
+    staff: boolean;
     speedK: number;
     state: string;
     x: number;
@@ -1005,7 +1009,7 @@ type Np = {
   CRYPT: number;
   SKULL_DOOR: { x: number; y: number };
   PORTAL11_FRONT: { x: number; y: number };
-  allies: { list: { kind: string; state: string }[] };
+  allies: { list: { kind: string; state: string; hp: number }[] };
   bonesPal: { shown: boolean; free: boolean };
   lancers: { list: { state: string }[] };
   oldOne: { state: string; up: boolean; hit(power: number): boolean };
@@ -17382,6 +17386,80 @@ test('New Dimensions: the Cosmedic (healer): Shooting Stars toward a heart, Moon
   ).toBe(0);
   // And the buttons are there: three of them.
   await expect(page.locator('#ability3')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Druid: his forest ball from range, his staff up close, Call of the Forest’s vines, and the Ground Golem', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, cls: 'druid', kills: 200 },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  await expect(page.locator('#rage')).toBeHidden();
+  await expect(page.locator('#ability3')).toBeHidden();
+  expect(await page.evaluate(() => window.__np.walker.staff)).toBe(true);
+  const gather = (d: number) =>
+    page.evaluate((d) => {
+      const n = window.__np;
+      n.setHearts(7);
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + d + i * 4;
+          m.y = n.walker.y + 6 - i * 4;
+        });
+    }, d);
+  const total = () => page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0));
+  // Level 6: from 90 away, a forest ball flies and takes 2 off one monkey.
+  await gather(90);
+  let before = await total();
+  await page.evaluate(() => window.__np.druidBasic());
+  expect(
+    await page.evaluate(() => window.__np.bolts.filter((b) => b.kind === 'forest').length),
+  ).toBe(1);
+  await page.waitForFunction(
+    (b) => window.__np.dimHps.reduce((a, c) => a + c, 0) === b - 2,
+    before,
+    {
+      timeout: 2000,
+    },
+  );
+  // Up close, after its wait, the staff: 2 at once, no ball.
+  await page.waitForTimeout(800);
+  await gather(24);
+  before = await total();
+  expect(
+    await page.evaluate(() => {
+      window.__np.druidBasic();
+      return window.__np.bolts.filter((b) => b.kind === 'forest').length;
+    }),
+  ).toBe(0);
+  expect(await total()).toBe(before - 2);
+  // Call of the Forest: vines hold what is round him.
+  await gather(40);
+  expect(
+    await page.evaluate(() => {
+      window.__np.druidPower(0);
+      return window.__np.vines.length;
+    }),
+  ).toBeGreaterThan(0);
+  // The Ground Golem: one, with 25 hits at level 6; not a second while he is up.
+  await page.locator('#ability2').click();
+  const golems = () =>
+    page.evaluate(() => window.__np.allies.list.filter((a) => a.kind === 'golem').map((a) => a.hp));
+  expect(await golems()).toEqual([25]);
+  expect(await page.evaluate(() => window.__np.fury.cd.golem)).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
