@@ -407,6 +407,20 @@ export const cues = {
     tone(70, 0.6, 'sawtooth', 0.06, 0.7);
     tone(55, 0.7, 'triangle', 0.07, 0.8, 0.12);
   },
+  /** The Druid turning into the owl: hoo-hoo. */
+  owlHoot(): void {
+    tone(440, 0.16, 'sine', 0.05, 0.92);
+    tone(392, 0.28, 'sine', 0.05, 0.88, 0.22);
+  },
+  /** Into the griffon, and the owl's and the griffon's swoops: a high screech. */
+  screech(): void {
+    tone(1700, 0.22, 'sawtooth', 0.02, 0.6);
+  },
+  /** Into the bear, and his Maul: a low growl. */
+  growl(): void {
+    tone(110, 0.45, 'sawtooth', 0.045, 0.8);
+    tone(85, 0.5, 'square', 0.025, 0.9, 0.05);
+  },
   /** Polymorphed into a sheep: a wobbly little baa. */
   baa(): void {
     tone(330, 0.12, 'sawtooth', 0.03, 0.9);

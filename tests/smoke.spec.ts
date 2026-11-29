@@ -107,6 +107,7 @@ type Np = {
   druidBasic: () => void;
   druidPower: (slot: number) => void;
   vines: unknown[];
+  druidForm: string | null;
   bolts: { kind: string }[];
   stars: number;
   sunUsed: boolean;
@@ -133,6 +134,7 @@ type Np = {
   walker: {
     armour: unknown;
     staff: boolean;
+    form: string | null;
     speedK: number;
     state: string;
     x: number;
@@ -17407,7 +17409,8 @@ test('New Dimensions: the Druid: his forest ball from range, his staff up close,
   await page.locator('#dimGo').click();
   await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
   await expect(page.locator('#rage')).toBeHidden();
-  await expect(page.locator('#ability3')).toBeHidden();
+  // Five buttons: his two powers, then an animal each.
+  await expect(page.locator('#ability5')).toBeVisible();
   expect(await page.evaluate(() => window.__np.walker.staff)).toBe(true);
   const gather = (d: number) =>
     page.evaluate((d) => {
@@ -17460,6 +17463,93 @@ test('New Dimensions: the Druid: his forest ball from range, his staff up close,
     page.evaluate(() => window.__np.allies.list.filter((a) => a.kind === 'golem').map((a) => a.hp));
   expect(await golems()).toEqual([25]);
   expect(await page.evaluate(() => window.__np.fury.cd.golem)).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Druid’s forms: the owl claws and swoops, the bear mauls, the griffon dives, and back to himself', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, cls: 'druid', kills: 200 },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  const gather = (d: number) =>
+    page.evaluate((d) => {
+      const n = window.__np;
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + d + i * 4;
+          m.y = n.walker.y + 6 - i * 4;
+        });
+    }, d);
+  const total = () => page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0));
+  // Level 6, 7 hearts. The owl (the third button): quick, a heart fewer, no staff.
+  expect(
+    await page.evaluate(() => {
+      window.__np.setHearts(7);
+      window.__np.druidPower(2);
+      return [window.__np.druidForm, window.__np.hearts];
+    }),
+  ).toEqual(['owl', 6]);
+  await page.waitForFunction(
+    () => window.__np.walker.form === 'owl' && window.__np.walker.speedK === 1.5,
+  );
+  expect(await page.evaluate(() => window.__np.walker.staff)).toBe(false);
+  // Its claws up close: 2 at level 6.
+  await gather(24);
+  let before = await total();
+  await page.evaluate(() => window.__np.druidBasic());
+  expect(await total()).toBe(before - 2);
+  // Swoop (its own button, where Call of the Forest was): down on one from afar, for 3.
+  await gather(140);
+  before = await total();
+  await page.locator('#ability').click();
+  await page.waitForFunction(
+    (b) => window.__np.dimHps.reduce((a, c) => a + c, 0) === b - 3,
+    before,
+    {
+      timeout: 2000,
+    },
+  );
+  // The bear, after the wait to change shape: 3 hearts more than his level’s, the hurts kept.
+  await page.waitForTimeout(1600);
+  expect(
+    await page.evaluate(() => {
+      window.__np.setHearts(5);
+      window.__np.druidPower(4);
+      return [window.__np.druidForm, window.__np.hearts];
+    }),
+  ).toEqual(['bear', 9]);
+  // Maul: everything round him.
+  await gather(30);
+  before = await total();
+  await page.locator('#ability').click();
+  expect(await total()).toBeLessThan(before);
+  expect(await page.evaluate(() => window.__np.fury.cd.maul)).toBeGreaterThan(0);
+  // The griffon, and its Dive onto them.
+  await page.waitForTimeout(1600);
+  await page.locator('#ability4').click();
+  expect(await page.evaluate(() => window.__np.druidForm)).toBe('griffon');
+  await gather(120);
+  await page.locator('#ability').click();
+  expect(await page.evaluate(() => window.__np.furyMove !== null)).toBe(true);
+  await page.waitForFunction(() => window.__np.furyMove === null, null, { timeout: 2000 });
+  // Back to himself (the second button), his staff in hand.
+  await page.waitForTimeout(1600);
+  await page.locator('#ability2').click();
+  expect(await page.evaluate(() => window.__np.druidForm)).toBe(null);
+  await page.waitForFunction(() => window.__np.walker.staff === true);
   expect(errors).toEqual([]);
 });
 
