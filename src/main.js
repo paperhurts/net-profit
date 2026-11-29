@@ -7065,8 +7065,10 @@ const elAshore = $('ashore'), elAboard = $('aboard'); let shopOpen = false, aboa
 // how to move). Shut, it stays shut while the boat stays at this dock; the Shop button opens it again, and sailing
 // out and back in opens it as ever.
 let shopShut = false, shopShutTold = false, shopBtnShown = false;
+// How to sail is said at once, over whatever the sea was saying: as a routine message it waited behind an otter's tip
+// and the turtles', which a new game off the dock sometimes has, and was dropped after four seconds unseen.
 function shutShop(){ if (!shopOpen) return; shopShut = true; steeredSinceShut = false; audio(); sfx.click();
-  if (!shopShutTold && newSailor()){ shopShutTold = true; toast('To sail, drag anywhere on the water the way you want to go. At the dock, the Shop button opens the shop again.', 5200); } }
+  if (!shopShutTold && newSailor()){ shopShutTold = true; toasts.clear(); toast('To sail, drag anywhere on the water the way you want to go. At the dock, the Shop button opens the shop again.', 5200, 1); } }
 $('shopClose').addEventListener('click', shutShop);
 $('shopBtn').addEventListener('click', () => { shopShut = false; audio(); sfx.click(); });
 // How to sail, big (the same friend, who had steered into the dock and then could not tell how to get out), for a new

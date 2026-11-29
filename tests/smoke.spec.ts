@@ -17596,7 +17596,13 @@ test('stuck at the dock: the shop shuts with its X, the Shop button opens it aga
   await expect(page.locator('#shop')).toHaveClass(/open/);
   await expect(page.locator('#steerHint')).toBeHidden();
   // Its X shuts it: the Shop button is there to open it again, and how to sail shows at once, big, with a word in the
-  // toast too.
+  // toast too. That word does not wait behind the sea's tips: with an otter's showing and the turtles' waiting, as a
+  // new game off the dock sometimes has them, it used to wait its four seconds and be dropped unseen.
+  await page.evaluate(() => {
+    window.__np.toast('A tip about an otter, showing.', 4200, 1);
+    window.__np.toast('A tip about sea turtles, waiting its turn.', 3800, 1);
+  });
+  await expect(page.locator('#toast')).toContainText('otter');
   await page.locator('#shopClose').click();
   await expect(page.locator('#shop')).not.toHaveClass(/open/);
   await expect(page.locator('#shopBtn')).toBeVisible();
