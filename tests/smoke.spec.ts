@@ -17596,7 +17596,13 @@ test('stuck at the dock: the shop shuts with its X, the Shop button opens it aga
   await expect(page.locator('#shop')).toHaveClass(/open/);
   await expect(page.locator('#steerHint')).toBeHidden();
   // Its X shuts it: the Shop button is there to open it again, and how to sail shows at once, big, with a word in the
-  // toast too.
+  // toast too. That word does not wait behind the sea's tips: with an otter's showing and the turtles' waiting, as a
+  // new game off the dock sometimes has them, it used to wait its four seconds and be dropped unseen.
+  await page.evaluate(() => {
+    window.__np.toast('A tip about an otter, showing.', 4200, 1);
+    window.__np.toast('A tip about sea turtles, waiting its turn.', 3800, 1);
+  });
+  await expect(page.locator('#toast')).toContainText('otter');
   await page.locator('#shopClose').click();
   await expect(page.locator('#shop')).not.toHaveClass(/open/);
   await expect(page.locator('#shopBtn')).toBeVisible();
@@ -17847,5 +17853,80 @@ test('text size: Big and Bigger from the title card, the shop and the top row; k
   expect(await kept()).toBeNull();
   await expect(page.locator('#txt')).toBeHidden();
   await expect(page.locator('#shopText')).toHaveAttribute('aria-label', 'Text size: Normal');
+  expect(errors).toEqual([]);
+});
+
+test('text size: the words drawn on the game grow too: a cutscene’s lines and Tap to skip, and the names on the map', async ({
+  context,
+  page,
+}) => {
+  // Every word a canvas writes, with the font it was written in: the newest for each word.
+  await context.addInitScript(() => {
+    const drawn = new Map<string, string>();
+    (window as unknown as { __drawn: Map<string, string> }).__drawn = drawn;
+    const write = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+      drawn.set(String(text), this.font);
+      return write.call(this, text, ...rest);
+    };
+    try {
+      localStorage.setItem('netprofit.textsize', 'bigger');
+    } catch {
+      // Storage can be unavailable in some contexts; the game copes.
+    }
+  });
+  const errors = await boot(context, page, {
+    muted: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    isle4Stage: 1,
+    crows: 1,
+    trip: { x: -3820, y: 2400, h: Math.PI, clock: 0.3, hold: [] },
+  });
+  /** The size, in pixels, of the font a word was last written in. */
+  const sizeOf = (word: string) =>
+    page.evaluate((word) => {
+      const d = (window as unknown as { __drawn: Map<string, string> }).__drawn;
+      const key = [...d.keys()].find((k) => k.includes(word));
+      return key ? Number(/(\d+(?:\.\d+)?)px/.exec(d.get(key) ?? '')?.[1]) : null;
+    }, word);
+  // West into the wall of fog, and its cutscene: at Bigger, Tap to skip is 18 where it was 12, and the line under it
+  // 27 where it was 18.
+  await page.waitForFunction(
+    () => {
+      const n = window.__np;
+      n.boat.v = 140;
+      n.boat.h = Math.PI;
+      return n.boat.x < -6000;
+    },
+    null,
+    { timeout: 12000, polling: 100 },
+  );
+  await page.waitForFunction(() => window.__np.cineKind === 'fog', null, { timeout: 6000 });
+  await page.waitForTimeout(1300);
+  expect(await sizeOf('Tap to skip')).toBe(18);
+  expect(await sizeOf('wall of fog')).toBe(27);
+  await tap(page, 200, 400);
+  await page.waitForFunction(() => window.__np.cineKind === null, null, { timeout: 6000 });
+  // The fog sea's map: its names are as big on the screen as the size says, set against the same map at Normal.
+  const onScreen = async (word: string) => {
+    const font = await sizeOf(word);
+    const k = await page.evaluate(() => {
+      const c = document.getElementById('mapCanvas') as HTMLCanvasElement;
+      return c.getBoundingClientRect().width / c.width;
+    });
+    return (font ?? 0) * k;
+  };
+  await page.locator('#mapBtn').click();
+  await expect(page.locator('#mapTitle')).toHaveText('Fog sea');
+  await page.waitForTimeout(400);
+  const bigger = await onScreen('Way out');
+  // The Aa in the top row steps on to Normal, behind the map; the map is drawn again at once.
+  await page.locator('#txt').evaluate((b: HTMLElement) => b.click());
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-text'))).toBeNull();
+  await page.waitForTimeout(400);
+  const normal = await onScreen('Way out');
+  expect(normal).toBeGreaterThan(6);
+  expect(bigger / normal).toBeGreaterThan(1.3);
+  expect(bigger / normal).toBeLessThan(1.7);
   expect(errors).toEqual([]);
 });

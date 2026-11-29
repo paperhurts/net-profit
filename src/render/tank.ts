@@ -8,12 +8,14 @@
  * and its name shows (and the pufferfish puffs up). Nothing here costs or pays:
  * it is somewhere to keep what you caught.
  */
+
 import { rgba, shade } from '../core/color';
 import { clamp, rng } from '../core/math';
 import type { Species } from '../data/tuning';
 import type { DeepKind } from '../world/trench';
 import { drawSideCrab } from './crab';
 import { DEEP_KINDS, drawDeepFish } from './deepfish';
+import { textScale } from './textscale';
 
 /** The tank's width in its own units; its height follows the screen. */
 export const TANK_W = 300;
@@ -650,18 +652,19 @@ export class Tank {
     ctx.closePath();
     ctx.fill();
     // Names over the fish that were tapped.
-    ctx.font = '800 10px system-ui, sans-serif';
+    const tk = textScale();
+    ctx.font = `800 ${Math.round(10 * tk)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const f of this.fish) {
       if (f.label <= 0) continue;
       const a = Math.min(1, f.label / 0.4);
-      const ly = Math.max(top + 9, f.y - f.look.len * f.look.fat * 0.5 * size(f) - 12);
-      const tw = ctx.measureText(f.look.name).width + 12;
+      const ly = Math.max(top + 9 * tk, f.y - f.look.len * f.look.fat * 0.5 * size(f) - 4 - 8 * tk);
+      const tw = ctx.measureText(f.look.name).width + 12 * tk;
       const lx = clamp(f.x, tw / 2 + 2, w - tw / 2 - 2);
       ctx.globalAlpha = a;
       ctx.fillStyle = 'rgba(255,246,229,.94)';
-      roundRect(ctx, lx - tw / 2, ly - 8, tw, 16, 8);
+      roundRect(ctx, lx - tw / 2, ly - 8 * tk, tw, 16 * tk, 8 * tk);
       ctx.fill();
       ctx.fillStyle = '#12303A';
       ctx.fillText(f.look.name, lx, ly + 0.5);
