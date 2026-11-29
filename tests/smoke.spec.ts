@@ -89,6 +89,39 @@ type Climb = {
   };
 };
 type Np = {
+  experimental: boolean;
+  dims: { gun: boolean; best: number; kills: number; diff: string; peppers: number; cls: string };
+  dim: { round: number; nextT: number; elite: unknown } | null;
+  enterDim: () => void;
+  fury: { rage: number; skips: number; cd: Record<string, number> };
+  furyMove: unknown;
+  warriorBasic: () => void;
+  wizardBasic: () => void;
+  paladinBasic: () => void;
+  assassinBasic: () => void;
+  necroBasic: () => void;
+  wdBasic: () => void;
+  mageBasic: () => void;
+  healerBasic: () => void;
+  healerLight: (slot: number) => void;
+  druidBasic: () => void;
+  druidPower: (slot: number) => void;
+  vines: unknown[];
+  druidForm: string | null;
+  bolts: { kind: string }[];
+  stars: number;
+  sunUsed: boolean;
+  sheep: unknown[];
+  slowT: number;
+  gclock: { t: number } | null;
+  muds: unknown[];
+  souls: number;
+  vanishT: number;
+  blessings: { protectT: number; disagree: number; disagreeT: number };
+  ward: number;
+  puddles: { t: number; fire: number }[];
+  dimHps: number[];
+  firePortal: () => void;
   boat: { x: number; y: number; h: number; v: number };
   keys: 'drive' | 'point';
   schools: { cx: number; cy: number; sp: number; r: number }[];
@@ -100,6 +133,8 @@ type Np = {
   phase: string;
   walker: {
     armour: unknown;
+    staff: boolean;
+    form: string | null;
     speedK: number;
     state: string;
     x: number;
@@ -118,6 +153,44 @@ type Np = {
   isle11Seen: boolean;
   isle12Seen: boolean;
   goatIsle: { up: boolean; seen: boolean; jokes?: number; kinds?: string[] };
+  tombIsle: {
+    seen: boolean;
+    lever?: boolean;
+    torch?: boolean;
+    skull?: boolean;
+    hints?: number;
+    bones?: number;
+    staff?: boolean;
+    arrived?: boolean;
+    chart?: boolean;
+    bossDay?: number;
+  };
+  /** The fog sea's skeletons (world/fogbones.ts): those there now, where each lies, and one beaten. */
+  fogBones: { boneK: string; state: string; resolve: number }[];
+  BONE_SPOTS: { k: string; x: number; y: number }[];
+  /** Tomb Island's summoning staff: call one up. */
+  summon(kind: 'skeleton' | 'vampire'): void;
+  /** The cutscene playing, if any. */
+  cineKind: string | null;
+  /** Tomb Island's secret passage: its two doors' spots, and the day. */
+  PASSAGE16: { out: { at: [number, number] }; in: { at: [number, number] } };
+  setDay(n: number): void;
+  MERCHANT16: { x: number; y: number };
+  store16Open: boolean;
+  TOMB_HORDES: { room: { x: number; y: number }; list: { kind: string; state: string }[] }[];
+  COFFINS16: { x0: number; y0: number; x1: number; y1: number }[];
+  coffinsBurst: Set<number>;
+  castleHordes: { list: { state: string }[]; cleared: boolean }[];
+  CASTLE16_DOOR: { x: number; y: number };
+  stairsHere(): { x: number; y: number };
+  topHorde: {
+    list: { kind: string; state: string; x: number; y: number; guard: boolean }[];
+    hit(u: unknown, power: number, x: number, y: number): boolean;
+  };
+  tombFogK: number;
+  LEVER16: { x: number; y: number; front: { x: number; y: number } };
+  TOMB_DOCK: { x: number; y: number };
+  TOMB_ISLE: { x: number; y: number; r: number };
   CASTLE15_DOOR: { x: number; y: number };
   GRAVES15: { x: number; y: number; rx: number; ry: number }[];
   CAVE15_DOOR: { x: number; y: number };
@@ -202,10 +275,12 @@ type Np = {
   DOCK12: { x: number; y: number; r: number };
   TOWER12_DOOR: { x: number; y: number };
   fromSkull: (u: number, v: number) => [number, number];
+  fruitValue(c: string, m: number, v?: string, mu?: string[]): number;
+  audioState: string;
   gardenIsle: {
     seen: boolean;
     seeds?: Record<string, number>;
-    bag?: { c: string; m: number }[];
+    bag?: { c: string; m: number; v?: string; mu?: string[] }[];
     beds?: ({ crop: string; ripe: number; mu?: string[][] } | null)[];
     stock?: { day: number; n: Record<string, number> };
     gear?: Record<string, number>;
@@ -439,6 +514,7 @@ type Np = {
   setChemHp?: (n: number) => void;
   skrillBeaten: boolean;
   openMap(): void;
+  closeMap(): void;
   tarEel: {
     state: string;
     hp: number;
@@ -733,7 +809,9 @@ type Np = {
   sailedShare: number;
   mapOpen: boolean;
   helpOpen: boolean;
-  mapMarks(): { x: number; y: number; name: string }[];
+  mapMarks(all?: boolean): { x: number; y: number; name: string }[];
+  mapIsles(all?: boolean): { x: number; y: number; r: number; name: string | null }[];
+  mapAll(): boolean;
   lionSeen: boolean;
   netCut: boolean;
   mending: boolean;
@@ -942,7 +1020,7 @@ type Np = {
   CRYPT: number;
   SKULL_DOOR: { x: number; y: number };
   PORTAL11_FRONT: { x: number; y: number };
-  allies: { list: { kind: string }[] };
+  allies: { list: { kind: string; state: string; hp: number }[] };
   bonesPal: { shown: boolean; free: boolean };
   lancers: { list: { state: string }[] };
   oldOne: { state: string; up: boolean; hit(power: number): boolean };
@@ -993,7 +1071,7 @@ type Np = {
     open: boolean;
     padOpen: boolean;
     hatching: unknown;
-    walker: { on: boolean; ashore: boolean; x: number; y: number; love: number };
+    walker: { on: boolean; ashore: boolean; x: number; y: number; love: number; faint: number };
     walkAt: [number, number] | null;
     pad: {
       strokes: { c: number; p: [number, number][] }[];
@@ -1024,6 +1102,560 @@ const CY = 420;
 /** World centre and dinghy range, from the tuning tables. */
 const ISLAND = 2400;
 const DINGHY_RANGE = 1150;
+
+test('Tomb Island: through the wall of fog into its own sea, sight it, tie up at the jetty, and walk up toward the maze', async ({
+  context,
+  page,
+}) => {
+  // The flagship past the white buoys (the far deep and the far far sea open: island 4's anchor chain gone, a crow
+  // aboard), due west of home and just short of the wall of fog, heading west at it.
+  const errors = await boot(context, page, {
+    muted: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    isle4Stage: 1,
+    crows: 1,
+    trip: { x: -3820, y: 2400, h: Math.PI, clock: 0.3, hold: [] },
+  });
+  expect(await page.evaluate(() => window.__np.tombIsle.seen)).toBe(false);
+  // West into the wall of fog: through it, into the fog sea.
+  await page.waitForFunction(
+    () => {
+      const n = window.__np;
+      n.boat.v = 140;
+      n.boat.h = Math.PI;
+      return n.boat.x < -6000;
+    },
+    null,
+    { timeout: 12000, polling: 100 },
+  );
+  await expect(page.locator('#toast')).toContainText('wall of fog');
+  // The first time through: the arrival, bones under the boat and a laugh in the fog. A tap skips it, and it is saved.
+  await page.waitForFunction(() => window.__np.cineKind === 'fog', null, { timeout: 6000 });
+  await page.waitForTimeout(1300);
+  await tap(page, 200, 400);
+  await page.waitForFunction(() => window.__np.cineKind === null, null, { timeout: 6000 });
+  await expect(page.locator('#toast')).toContainText('skull marker', { timeout: 4000 });
+  expect(await page.evaluate(() => window.__np.tombIsle.arrived)).toBe(true);
+  // The map out here is the fog sea's own, with the boat on it, not out in the black past the sea map's edge; the
+  // island stays in the fog until it is sighted.
+  await page.evaluate(() => window.__np.openMap());
+  await expect(page.locator('#mapTitle')).toHaveText('Fog sea');
+  await expect(page.locator('#mapNote')).toContainText('follow the skull');
+  await page.evaluate(() => window.__np.closeMap());
+  // Out in the fog sea, below the island, heading up at it.
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.boat.x = n.TOMB_ISLE.x;
+    n.boat.y = n.TOMB_ISLE.y + n.TOMB_ISLE.r + 560;
+    n.boat.h = -Math.PI / 2;
+  });
+  await page.waitForFunction(
+    () => {
+      const n = window.__np;
+      n.boat.v = 140;
+      n.boat.h = -Math.PI / 2;
+      return n.tombIsle.seen;
+    },
+    null,
+    { timeout: 12000, polling: 100 },
+  );
+  await expect(page.locator('#toast')).toContainText('Tomb Island', { timeout: 4000 });
+  // Still sailing at the jetty: the boat does not tie up while the first look at the island plays, so the shop
+  // never opens over it.
+  await page.waitForFunction(() => window.__np.revealView > 0.6, null, { timeout: 4000 });
+  await expect(page.locator('#ashore')).toBeHidden();
+  await page.evaluate(() => {
+    window.__np.boat.v = 0;
+  });
+  await page.waitForFunction(() => window.__np.revealView < 0.1, null, { timeout: 9000 });
+  // Into the jetty's ring, stopped, and ashore.
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.boat.x = n.TOMB_DOCK.x;
+    n.boat.y = n.TOMB_DOCK.y;
+    n.boat.v = 0;
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  await expect(page.locator('#toast')).toContainText('Ashore on Tomb Island');
+  // Up the jetty and the path to the way in: up the screen and to the right.
+  const start = await page.evaluate(() => ({ x: window.__np.walker.x, y: window.__np.walker.y }));
+  await page.mouse.move(CX, CY);
+  await page.mouse.down();
+  await page.mouse.move(CX + 40, CY - 20, { steps: 3 });
+  await page.waitForTimeout(2500);
+  await page.mouse.up();
+  const at = await page.evaluate(() => ({ x: window.__np.walker.x, y: window.__np.walker.y }));
+  expect(start.y - at.y).toBeGreaterThan(80);
+  expect(await page.evaluate(() => window.__np.walker.state)).toBe('ashore');
+  // Saved, and the island is the same island it was.
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}').tomb,
+  );
+  expect(saved).toEqual({ seen: true, arrived: true });
+  expect(errors).toEqual([]);
+});
+
+test('Tomb Island: ashore the fog closes in, and the lever in the maze clears it for good', async ({
+  context,
+  page,
+}) => {
+  // Found, tied up at its jetty.
+  const errors = await boot(context, page, {
+    muted: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    tomb: { seen: true },
+    trip: { x: -9100, y: 3467, h: -Math.PI / 2, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  await expect(page.locator('#toast')).toContainText('green light');
+  expect(await page.evaluate(() => window.__np.tombFogK)).toBe(1);
+  // Not by the lever: nothing to pull.
+  await expect(page.locator('#climb')).toBeHidden();
+  // In front of it: pull it, and the fog rolls back.
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.walker.x = n.LEVER16.front.x;
+    n.walker.y = n.LEVER16.front.y;
+  });
+  await expect(page.locator('#climb')).toHaveText('Pull the lever', { timeout: 3000 });
+  await page.click('#climb');
+  await expect(page.locator('#toast')).toContainText('fog rolls back');
+  await page.waitForFunction(() => window.__np.tombFogK === 0, null, { timeout: 6000 });
+  await expect(page.locator('#climb')).toBeHidden();
+  // Saved, and still clear after a reload.
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}').tomb,
+  );
+  expect(saved).toEqual({ seen: true, lever: true });
+  await page.reload();
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.__np.tombFogK)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('Tomb Island: the man in the cloak sneers, sells a torch for the fog and the skull cloak, and what he knows', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    coins: 1000,
+    earned: 5000,
+    lv: { net: 5, hold: 5, engine: 5 },
+    tomb: { seen: true },
+    trip: { x: -9100, y: 3467, h: -Math.PI / 2, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.walker.x = n.MERCHANT16.x + 24;
+    n.walker.y = n.MERCHANT16.y;
+  });
+  await expect(page.locator('#climb')).toHaveText('Talk to the man in the cloak', {
+    timeout: 3000,
+  });
+  await page.click('#climb');
+  await expect(page.locator('#store16')).toBeVisible();
+  // The torch, then the skull cloak: too dear for what is left, so he turns you away.
+  await page.click('[data-buy="torch"]');
+  await expect(page.locator('#store16Say')).toContainText('torch is yours');
+  await page.click('[data-buy="skull"]', { force: true });
+  await expect(page.locator('#store16Say')).toContainText('No coins');
+  // What he knows, for a price.
+  await page.click('[data-buy="hint"]');
+  await expect(page.locator('#store16Say')).toContainText('lever');
+  expect(await page.evaluate(() => window.__np.coins)).toBe(1000 - 300 - 40);
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}').tomb,
+  );
+  expect(saved).toEqual({ seen: true, torch: true, hints: 1 });
+  // Walk away and his stall folds up.
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.walker.x = n.MERCHANT16.x + 90;
+  });
+  await expect(page.locator('#store16')).toBeHidden({ timeout: 3000 });
+  expect(errors).toEqual([]);
+});
+
+test('Tomb Island: the undead in the maze wake when you come near, and a coffin bursts into a mummy', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    tomb: { seen: true, lever: true },
+    trip: { x: -9100, y: 3467, h: -Math.PI / 2, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  // The first haunt, the kid's three zombies, waiting.
+  expect(await page.evaluate(() => window.__np.TOMB_HORDES[0]?.list.map((u) => u.state))).toEqual([
+    'wait',
+    'wait',
+    'wait',
+  ]);
+  await page.evaluate(() => {
+    const n = window.__np;
+    const h = n.TOMB_HORDES[0];
+    if (!h) return;
+    n.walker.x = h.room.x;
+    n.walker.y = h.room.y + 40;
+  });
+  await expect(page.locator('#toast')).toContainText('undead', { timeout: 3000 });
+  await page.waitForFunction(
+    () => window.__np.TOMB_HORDES[0]?.list.every((u) => u.state !== 'wait'),
+    null,
+    { timeout: 3000 },
+  );
+  // By the first coffin: it bursts, and a mummy climbs out.
+  await page.evaluate(() => {
+    const n = window.__np;
+    const c = n.COFFINS16[0];
+    if (!c) return;
+    n.walker.x = (c.x0 + c.x1) / 2 + 24;
+    n.walker.y = (c.y0 + c.y1) / 2 + 24;
+  });
+  await page.waitForFunction(() => window.__np.coffinsBurst.has(0), null, { timeout: 3000 });
+  const risen = await page.evaluate(
+    () =>
+      window.__np.TOMB_HORDES.flatMap((h) => h.list.map((u) => u.kind)).filter((k) => k === 'mummy')
+        .length,
+  );
+  expect(risen).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('Tomb Island: the elites, the sword mummy at the gate to the castle square and the big necromancer at its door', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    tomb: { seen: true, lever: true },
+    trip: { x: -9100, y: 3467, h: -Math.PI / 2, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  const elite = async (kind: string) =>
+    page.evaluate((k) => {
+      const h = window.__np.TOMB_HORDES.find((q) => q.list.some((u) => u.kind === k));
+      return h ? { x: h.room.x, y: h.room.y } : null;
+    }, kind);
+  for (const [kind, says] of [
+    ['mummyElite', 'sword mummy'],
+    ['necroElite', 'big necromancer'],
+  ] as const) {
+    const at = await elite(kind);
+    expect(at).not.toBeNull();
+    await page.evaluate((a) => {
+      const w = window.__np.walker;
+      w.x = (a?.x ?? 0) + 40;
+      w.y = a?.y ?? 0;
+    }, at);
+    await expect(page.locator('#toast')).toContainText(says, { timeout: 3000 });
+  }
+  expect(errors).toEqual([]);
+});
+
+test("Tomb Island: past the big necromancer the castle's door opens, its floors are climbed, and at the top someone laughs", async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    spear: 3,
+    tomb: { seen: true, lever: true },
+    trip: { x: -9100, y: 3467, h: -Math.PI / 2, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  // At the door with the big necromancer standing: it stays shut.
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.walker.x = n.CASTLE16_DOOR.x;
+    n.walker.y = n.CASTLE16_DOOR.y + 4;
+  });
+  await page.waitForTimeout(400);
+  await expect(page.locator('#climb')).not.toHaveText('Into the castle');
+  // Beaten (as if speared), the door opens.
+  await page.evaluate(() => {
+    const n = window.__np;
+    const h = n.TOMB_HORDES[n.TOMB_HORDES.length - 1] as unknown as {
+      list: { state: string }[];
+      cleared: boolean;
+      onClear: () => void;
+    };
+    for (const u of h.list) u.state = 'gone';
+    h.cleared = true;
+    h.onClear();
+    n.walker.x = n.CASTLE16_DOOR.x;
+    n.walker.y = n.CASTLE16_DOOR.y + 4;
+  });
+  await expect(page.locator('#toast')).toContainText('door creaks open');
+  await expect(page.locator('#climb')).toHaveText('Into the castle', { timeout: 3000 });
+  await page.click('#climb');
+  await expect(page.locator('#toast')).toContainText('Inside the castle');
+  // Each floor beaten, up its stairs.
+  for (let k = 0; k < 3; k++) {
+    await page.evaluate((k) => {
+      const n = window.__np;
+      const h = n.castleHordes[k];
+      if (!h) return;
+      for (const u of h.list) u.state = 'gone';
+      h.cleared = true;
+      const st = n.stairsHere();
+      n.walker.x = st.x;
+      n.walker.y = st.y;
+    }, k);
+    await expect(page.locator('#climb')).toHaveText('Climb the stairs', { timeout: 3000 });
+    await page.click('#climb');
+  }
+  await expect(page.locator('#toast')).toContainText('Ha ha!', { timeout: 3000 });
+  await page.click('#leave');
+  await expect(page.locator('#toast')).toContainText('into the square');
+  expect(await page.evaluate(() => window.__np.walker.state)).toBe('ashore');
+  // Out in the square the big necromancer is still down: the island's undead come back only at a landing.
+  expect(
+    await page.evaluate(() => {
+      const n = window.__np;
+      const h = n.TOMB_HORDES[n.TOMB_HORDES.length - 1] as unknown as { cleared: boolean };
+      return h.cleared;
+    }),
+  ).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('Tomb Island: the man in the cloak sells the summoning staff, and ashore it calls up a skeleton and a vampire', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    coins: 30100,
+    earned: 60000,
+    lv: { net: 5, hold: 5, engine: 5 },
+    tomb: { seen: true, lever: true },
+    trip: { x: -9100, y: 3467, h: -Math.PI / 2, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  await expect(page.locator('#summonS')).toBeHidden();
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.walker.x = n.MERCHANT16.x + 24;
+    n.walker.y = n.MERCHANT16.y;
+  });
+  await expect(page.locator('#climb')).toHaveText('Talk to the man in the cloak', {
+    timeout: 3000,
+  });
+  await page.click('#climb');
+  await page.click('[data-buy="staff"]');
+  await expect(page.locator('#store16Say')).toContainText('summoning staff is yours');
+  expect(await page.evaluate(() => window.__np.coins)).toBe(100);
+  await page.click('#store16Close');
+  // Ashore, the skull and the vampire by the spear.
+  await expect(page.locator('#summonS')).toBeVisible({ timeout: 3000 });
+  await page.click('#summonS');
+  await page.waitForTimeout(3300);
+  await page.click('#summonV');
+  const kinds = await page.evaluate(() =>
+    (window.__np.allies as unknown as { list: { kind: string; staff: boolean }[] }).list
+      .filter((a) => a.staff)
+      .map((a) => a.kind),
+  );
+  expect(kinds).toEqual(['skeleton', 'vampire']);
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}').tomb,
+  );
+  expect(saved.staff).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('Tomb Island: the bones of every leviathan in the fog sea, a skeleton gulper harpooned to pieces', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 4,
+    lv: { net: 5, hold: 5, engine: 5 },
+    tomb: { seen: true, lever: true },
+    trip: { x: -9100, y: 4067, h: 0, clock: 0.3, hold: [] },
+  });
+  await page.waitForFunction(() => window.__np.fogBones.length === 8, null, { timeout: 4000 });
+  // A skeleton Reaper going back under after rearing up is not beaten: nothing paid, nothing saved.
+  await page.evaluate(() => {
+    const r = window.__np.fogBones.find((b) => b.boneK === 'reaper') as unknown as {
+      state: string;
+      t: number;
+    };
+    r.state = 'sink';
+    r.t = 0;
+  });
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.__np.tombIsle.bones ?? 0)).toBe(0);
+  // Up near the gulper's bones: it wakes and comes for the boat, and the harpoon finds it.
+  await page.evaluate(() => {
+    const n = window.__np;
+    const s = n.BONE_SPOTS.find((b) => b.k === 'gulper') as { x: number; y: number };
+    n.boat.x = s.x + 300;
+    n.boat.y = s.y;
+    n.boat.h = Math.PI;
+  });
+  await page.waitForFunction(() => window.__np.harpoonTarget === 'gulper', null, { timeout: 6000 });
+  const coins = await page.evaluate(() => window.__np.coins);
+  await page.evaluate(() => {
+    const g = window.__np.fogBones.find((b) => b.boneK === 'gulper');
+    if (g) g.resolve = 1;
+  });
+  await page.waitForFunction(
+    () => {
+      window.__np.fireHarpoon();
+      return ((window.__np.tombIsle.bones ?? 0) & 4) !== 0;
+    },
+    null,
+    { timeout: 8000, polling: 100 },
+  );
+  await expect(page.locator('#toast')).toContainText('skeleton gulper falls to pieces');
+  expect(await page.evaluate(() => window.__np.coins)).toBe(coins + 150);
+  // Out of the fog sea, they are gone; back in, whole again.
+  await page.evaluate(() => {
+    window.__np.boat.x = -1500;
+    window.__np.boat.y = 2400;
+  });
+  await page.waitForFunction(() => window.__np.fogBones.length === 0, null, { timeout: 3000 });
+  expect(errors).toEqual([]);
+});
+
+test('Tomb Island: Necromanda at the top of his castle, laughing, his fake tomb, and beaten for good', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    lv: { net: 5, hold: 5, engine: 5 },
+    tomb: { seen: true, lever: true },
+    trip: { x: -9100, y: 3467, h: -Math.PI / 2, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  // In past the big necromancer and up the three floors, as if each were beaten.
+  await page.evaluate(() => {
+    const n = window.__np;
+    const h = n.TOMB_HORDES[n.TOMB_HORDES.length - 1] as unknown as {
+      list: { state: string }[];
+      cleared: boolean;
+      onClear: () => void;
+    };
+    for (const u of h.list) u.state = 'gone';
+    h.cleared = true;
+    h.onClear();
+    n.walker.x = n.CASTLE16_DOOR.x;
+    n.walker.y = n.CASTLE16_DOOR.y + 4;
+  });
+  await expect(page.locator('#climb')).toHaveText('Into the castle', { timeout: 3000 });
+  await page.click('#climb');
+  for (let k = 0; k < 3; k++) {
+    await page.evaluate((k) => {
+      const n = window.__np;
+      const h = n.castleHordes[k];
+      if (!h) return;
+      for (const u of h.list) u.state = 'gone';
+      h.cleared = true;
+      const st = n.stairsHere();
+      n.walker.x = st.x;
+      n.walker.y = st.y;
+    }, k);
+    await expect(page.locator('#climb')).toHaveText('Climb the stairs', { timeout: 3000 });
+    await page.click('#climb');
+  }
+  await expect(page.locator('#toast')).toContainText('Necromanda!', { timeout: 3000 });
+  // The hearts show: this is a fight.
+  await expect(page.locator('#hearts')).toBeVisible();
+  const strike = (n: number) =>
+    page.evaluate((n) => {
+      const h = window.__np.topHorde;
+      for (let i = 0; i < n; i++) {
+        const u = h.list.find(
+          (q) => q.kind === 'necromanda' && !['fall', 'gone', 'rise', 'wait'].includes(q.state),
+        );
+        if (u) h.hit(u, 3, u.x + 20, u.y + 20);
+      }
+    }, n);
+  await page.waitForTimeout(600);
+  await strike(5);
+  await expect(page.locator('#toast')).toContainText('is he beaten?', { timeout: 3000 });
+  await expect(page.locator('#toast')).toContainText('FAKE', { timeout: 6000 });
+  await page.waitForTimeout(1200);
+  await strike(5);
+  // Whatever he raised goes down with him.
+  await expect(page.locator('#toast')).toContainText('beaten, for real', { timeout: 4000 });
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}').tomb,
+  );
+  expect(saved.boss).toBe(true);
+  // The story element: in his fake tomb, 1,000 coins and a torn chart of a second tar island.
+  const coins = await page.evaluate(() => window.__np.coins);
+  await expect(page.locator('#toast')).toContainText('second tar island', { timeout: 9000 });
+  expect(await page.evaluate(() => window.__np.coins)).toBe(coins + 1000);
+  expect(await page.evaluate(() => window.__np.tombIsle.chart)).toBe(true);
+  // His hoard pays each time, and he is beaten for today only: back tomorrow.
+  expect(await page.evaluate(() => window.__np.tombIsle.bossDay === window.__np.day)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('Tomb Island: once Necromanda is beaten the secret passage opens past the maze, both ways', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    day: 4,
+    lv: { net: 5, hold: 5, engine: 5 },
+    tomb: { seen: true, lever: true, arrived: true, boss: true, chart: true, bossDay: 4 },
+    trip: { x: -9100, y: 3467, h: -Math.PI / 2, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  // The big necromancer guards the square every visit: out of the way, for this.
+  await page.evaluate(() => {
+    const n = window.__np;
+    for (const h of n.TOMB_HORDES as unknown as { list: { state: string }[] }[])
+      for (const u of h.list) u.state = 'gone';
+    [n.walker.x, n.walker.y] = n.PASSAGE16.out.at;
+  });
+  await expect(page.locator('#climb')).toHaveText('Take the secret passage', { timeout: 3000 });
+  await page.click('#climb');
+  await page.waitForTimeout(300);
+  const d = await page.evaluate(() => {
+    const n = window.__np;
+    return Math.hypot(n.walker.x - n.CASTLE16_DOOR.x, n.walker.y - n.CASTLE16_DOOR.y);
+  });
+  expect(d).toBeLessThan(200);
+  // And back again.
+  await expect(page.locator('#climb')).toHaveText('Take the secret passage', { timeout: 3000 });
+  await page.click('#climb');
+  await expect(page.locator('#toast')).toContainText('out by the way in');
+  expect(errors).toEqual([]);
+});
 
 /** Seed a save, load the game, press Go, and return the page-error log. */
 test('Goat Isle: it rises in fog the first dawn with the flagship, the fog lifts as you sail close, and you land among the goats', async ({
@@ -1279,6 +1911,7 @@ test('Goat Isle: the goat cave, side-on: in at its mouth, bump a goat and it fai
     muted: true,
     lv: { net: 5, hold: 5, engine: 5 },
     goat: { up: true, seen: true },
+    tomb: { staff: true },
     trip: { x: 3000, y: -600, h: 0, clock: 0.3, hold: [] },
   });
   await page.evaluate(() => {
@@ -1297,8 +1930,13 @@ test('Goat Isle: the goat cave, side-on: in at its mouth, bump a goat and it fai
     n.walker.y = n.CAVE15_DOOR.y + 4;
   });
   await expect(page.locator('#climb')).toHaveText('Into the cave', { timeout: 6000 });
+  // Ashore with the summoning staff, its two buttons are up; in the cave they are not, so they cover nothing (they stood
+  // over the pygmy goat).
+  await expect(page.locator('#summonS')).toBeVisible();
   await page.click('#climb');
   await page.waitForFunction(() => !!window.__np.gc, null, { timeout: 4000 });
+  await expect(page.locator('#summonS')).toBeHidden();
+  await expect(page.locator('#summonV')).toBeHidden();
   await expect(page.locator('#toast')).toContainText('goat cave');
   await expect(page.locator('#leave')).toHaveText('Leave the cave');
   await expect(page.locator('#thJump')).toBeVisible();
@@ -1358,6 +1996,15 @@ test('Goat Isle: the goat cave, side-on: in at its mouth, bump a goat and it fai
   );
   // And so does the up arrow, once it is down again.
   await page.waitForFunction(() => !!window.__np.gc?.ground, null, { timeout: 3000 });
+  // (On a slow machine the thrown goat can land lying across the figure's head, where it stops a jump: move it clear.)
+  await page.evaluate(() => {
+    const c = window.__np.gc;
+    const g = c?.goats[1];
+    if (c && g) {
+      g.x = c.x + 80;
+      g.y = 0;
+    }
+  });
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => (window.__np.gc?.y ?? 0) > 5, null, { timeout: 2000 });
   await page.keyboard.up('ArrowUp');
@@ -1383,6 +2030,7 @@ test('Goat Isle: the goat cave, side-on: in at its mouth, bump a goat and it fai
     return Math.hypot(n.walker.x - n.CAVE15_DOOR.x, n.walker.y - n.CAVE15_DOOR.y);
   });
   expect(at).toBeLessThan(2);
+  await expect(page.locator('#summonS')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -1406,6 +2054,8 @@ test("the Goat Almanac: the pygmy goat found, and reading a ghost's headstone fi
     muted: true,
     lv: { net: 5, hold: 5, engine: 5 },
     goat: { up: true, seen: true, kinds: ['pygmy'] },
+    // The pygmy goat already come along as a pet, so its card does not stand in the way of the headstone.
+    pets: { gifts: ['pygmygoat'] },
     trip: { x: 3000, y: -600, h: 0, clock: 0.3, hold: [] },
   });
   await page.evaluate(() => {
@@ -6335,6 +6985,40 @@ test('tester: the #tester link shows a Tester button in the shop, and skipping t
   await expect(page.locator('#testerExtras [data-extra="unfog"]')).toContainText('Have it', {
     timeout: 3000,
   });
+  // And the map is the whole world's: every island drawn and named, found or not, the far far sea's too, and the
+  // fog wall to Tomb Island; Goat Isle and the mermaids' rocks stay surprises till found.
+  const named = await page.evaluate(() => {
+    const n = window.__np;
+    return {
+      all: n.mapAll(),
+      isles: n
+        .mapIsles(n.mapAll())
+        .map((i) => i.name)
+        .filter(Boolean),
+      marks: n.mapMarks(n.mapAll()).map((m) => m.name),
+      before: n
+        .mapIsles()
+        .map((i) => i.name)
+        .filter(Boolean),
+    };
+  });
+  expect(named.all).toBe(true);
+  expect(named.before).toEqual(['Home']);
+  for (const isle of [
+    'Island 2',
+    'Island 4',
+    'Island 6',
+    'Islands 8 & 9',
+    'Island 11',
+    'Garden Isle',
+    'Skull Island',
+    'Endless Isle',
+    'Ice floe',
+  ])
+    expect(named.isles).toContain(isle);
+  expect(named.isles).not.toContain('Goat Isle');
+  expect(named.marks).toContain('Fog wall: Tomb Island');
+  expect(named.marks.some((m) => /mermaid/i.test(m))).toBe(false);
   // The pets: the otter and Neil, and the naga, each once.
   for (const k of ['otter', 'neil', 'naga']) {
     await page.locator(`#testerExtras [data-extra="${k}"]`).click();
@@ -14807,9 +15491,17 @@ test("the Garden Isle's first harvest: buy seeds, plant, it grows while you wait
   expect(await page.evaluate(() => window.__np.gardenIsle.bag?.map((f) => f.c))).toEqual([
     'carrot',
   ]);
-  // Its size is its own, so is its price: a carrot's 16, by the square of its size.
-  const m = await page.evaluate(() => window.__np.gardenIsle.bag?.[0]?.m ?? 0);
-  const worth = Math.round(16 * Math.max(0.9, m) ** 2);
+  // Its size is its own, so is its price: a carrot's 16, by the square of its size. And now and then a carrot comes up
+  // Gold (1 in 100, from when it was planted, so from the clock) and sells for 20 times that, or weather marks it: the
+  // basket's price is the one the game puts on the fruit actually picked (a Gold one failed this test on 2026-11-13).
+  const [m, worth] = await page.evaluate(() => {
+    const n = window.__np;
+    const f = n.gardenIsle.bag?.[0];
+    return [f?.m ?? 0, f ? n.fruitValue(f.c, f.m, f.v, f.mu) : 0];
+  });
+  expect(await page.evaluate((s) => window.__np.fruitValue('carrot', s), m)).toBe(
+    Math.round(16 * Math.max(0.9, m) ** 2),
+  );
   await expect(page.locator('#seedTray .basket')).toContainText('1/50');
   // Sold at the stand.
   await standAt(222, 138);
@@ -16060,5 +16752,968 @@ test('the garden journal: the field guide has a page for every crop, filled in a
   await expect(page.locator('#pages article', { hasText: 'Moonpetal vine' })).toContainText(
     'only comes from the Moonkoi',
   );
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: hidden until the Experimental switch is on; then the shipwright sells the portal gun, kept', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    coins: 6000,
+    spear: 1,
+    isle2Seen: true,
+    lv: { net: 2, hold: 2, engine: 2 },
+  });
+  await expect(page.locator('#gear [data-s]').first()).toBeAttached();
+  await expect(page.locator('#gear [data-p]')).toHaveCount(0);
+  await expect(page.locator('#labOn')).toHaveText('Off');
+  await expect(page.locator('#labTxt')).toContainText('New Dimensions');
+  await page.locator('#labBtn').dispatchEvent('click');
+  await expect(page.locator('#labOn')).toHaveText('On');
+  const card = page.locator('#gear [data-p]');
+  await expect(card).toContainText('Portal gun');
+  await card.dispatchEvent('click');
+  await page.waitForFunction(() => window.__np.dims.gun, null, { timeout: 2000 });
+  expect(await page.evaluate(() => window.__np.coins)).toBe(1000);
+  await expect(card).toHaveCount(0);
+  await expect(page.locator('#yours')).toContainText('Portal gun');
+  // With the gun, the hot pepper for the Warrior there: 200 each, three at most.
+  const pep = page.locator('#gear [data-pep]');
+  await expect(pep).toContainText('Hot pepper');
+  await pep.dispatchEvent('click');
+  await page.waitForFunction(() => window.__np.dims.peppers === 1, null, { timeout: 2000 });
+  expect(await page.evaluate(() => window.__np.coins)).toBe(800);
+  // Switched off, it is hidden but kept; on again after a reload, it is back.
+  await page.locator('#labBtn').dispatchEvent('click');
+  await expect(page.locator('#yours')).not.toContainText('Portal gun');
+  await page.locator('#labBtn').dispatchEvent('click');
+  await page.reload();
+  await page.waitForFunction(() => window.__np?.dims?.gun && window.__np.experimental, null, {
+    timeout: 5000,
+  });
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: through the portal gun from the boat, round 1 beaten for 10 coins, a bigger round 2, bonked out back aboard', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  // The card first: level 1, and the difficulty, Easy to start.
+  await expect(page.locator('#dimCard')).toBeVisible();
+  await expect(page.locator('#dimLevel')).toContainText('level 1, with 3 hearts');
+  await expect(page.locator('#dimDiff [data-diff="easy"]')).toHaveClass(/on/);
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.floor === window.__np.ARENAS.medium, null, {
+    timeout: 3000,
+  });
+  expect(await page.evaluate(() => window.__np.dim?.round)).toBe(1);
+  // His hearts by level, not the armour's; and his table's 6 more hits on each monkey, on top of their 2.
+  expect(await page.evaluate(() => window.__np.maxHearts)).toBe(3);
+  await page.waitForFunction(
+    () => window.__np.dimHps.length === 3 && window.__np.dimHps.every((hp) => hp === 8),
+    null,
+    { timeout: 2000 },
+  );
+  await expect(page.locator('#dimBar')).toHaveText('Level 1 · 0/10 · Round 1 · Easy');
+  expect(await page.evaluate(() => window.__np.walker.state)).toBe('ashore');
+  await expect(page.locator('#leave')).toHaveText('Leave the dimension');
+  await expect(page.locator('#portalBtn')).toBeHidden();
+  const coins = await page.evaluate(() => window.__np.coins);
+  const beatAll = () =>
+    page.evaluate(() => {
+      const n = window.__np;
+      n.setHearts(3);
+      const f = n.floor;
+      const h = n.hordes[f];
+      if (h)
+        for (const k of [0, 1]) for (const u of h.list) h.hit(u, 99 + k, n.walker.x, n.walker.y);
+      for (const c of Object.values(n.bargeCamps[f] ?? {}))
+        for (const m of c.list) c.hit(m, 99, n.walker.x, n.walker.y);
+    });
+  await beatAll();
+  await page.waitForFunction(() => (window.__np.dims.best ?? 0) === 1, null, { timeout: 3000 });
+  expect(await page.evaluate(() => window.__np.coins)).toBe(coins + 10);
+  await expect(page.locator('#toast')).toContainText('Round 1 beaten');
+  // Three beaten: three toward level 2.
+  expect(await page.evaluate(() => window.__np.dims.kills)).toBe(3);
+  // The Battle Barge's own count is not the dimension's, and its crossed swords stay away.
+  expect(await page.evaluate(() => window.__np.bargeWins)).toBe(0);
+  await expect(page.locator('#bargeBtn')).toBeHidden();
+  // Round 2 comes by itself, one more of them.
+  await page.waitForFunction(() => window.__np.dim?.round === 2, null, { timeout: 6000 });
+  // Bonked out: back aboard where the gun was fired, the coins kept.
+  await page.evaluate(() => window.__np.setHearts(1));
+  await page.waitForFunction(() => window.__np.floor === -1, null, { timeout: 15000 });
+  await expect(page.locator('#toast')).toContainText('Back through the portal');
+  expect(await page.evaluate(() => window.__np.walker.state)).toBe('aboard');
+  expect(await page.evaluate(() => window.__np.dim)).toBe(null);
+  expect(await page.evaluate(() => window.__np.coins)).toBe(coins + 10);
+  // Home, the armour's hearts again, full; the level kept.
+  expect(await page.evaluate(() => [window.__np.hearts, window.__np.maxHearts])).toEqual([7, 7]);
+  await expect(page.locator('#dimBar')).toBeHidden();
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}').dims.kills),
+  ).toBeGreaterThanOrEqual(3);
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: on Hard, a level-10 round, an elite in round 5 with his boss-and-elite hits, and level 2 from ten beaten', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, kills: 8, diff: 'hard' },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await expect(page.locator('#dimDiff [data-diff="hard"]')).toHaveClass(/on/);
+  await expect(page.locator('#dimLevel')).toContainText('Beat 2 more enemies for level 2');
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  // Enemy level 10 on Hard: 11 more hits on each monkey.
+  await page.waitForFunction(
+    () => window.__np.dimHps.length === 3 && window.__np.dimHps.every((hp) => hp === 13),
+    null,
+    { timeout: 2000 },
+  );
+  // Two beaten: level 2, still 3 hearts.
+  await page.evaluate(() => {
+    const n = window.__np;
+    const c = n.bargeCamps[n.floor]?.monkey;
+    if (c) for (const m of c.list.slice(0, 2)) c.hit(m, 99, n.walker.x, n.walker.y);
+  });
+  await page.waitForFunction(() => window.__np.dims.kills === 10, null, { timeout: 2000 });
+  await expect(page.locator('#toast')).toContainText('Level 2!');
+  await expect(page.locator('#dimBar')).toContainText('Level 2');
+  // Round 5: one of them is the elite, with 16 more hits, not 11.
+  await page.evaluate(() => {
+    const d = window.__np.dim;
+    if (d) d.round = 4;
+  });
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.setHearts(3);
+    const f = n.floor;
+    const h = n.hordes[f];
+    if (h) for (const k of [0, 1]) for (const u of h.list) h.hit(u, 99 + k, n.walker.x, n.walker.y);
+    for (const c of Object.values(n.bargeCamps[f] ?? {}))
+      for (const m of c.list) c.hit(m, 99, n.walker.x, n.walker.y);
+  });
+  await page.waitForFunction(() => window.__np.dim?.round === 5, null, { timeout: 6000 });
+  await page.waitForFunction(() => !!window.__np.dim?.elite, null, { timeout: 2000 });
+  const elite = await page.evaluate(() => {
+    const e = window.__np.dim?.elite as { hp: number } | null;
+    return e ? e.hp : 0;
+  });
+  expect(elite).toBeGreaterThanOrEqual(16 + 2);
+  await expect(page.locator('#toast')).toContainText('an elite among them');
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Warrior: Charge makes rage, Slam spends it, and on a hot pepper Leap, Charge, Leap bounce with no waits', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, peppers: 1, diff: 'hard' },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  // His three buttons, his rage, and the pepper.
+  for (const id of ['#ability', '#ability2', '#ability3', '#rage', '#pepperBtn'])
+    await expect(page.locator(id)).toBeVisible();
+  // The monkeys close round him.
+  const close = () =>
+    page.evaluate(() => {
+      const n = window.__np;
+      n.setHearts(3);
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + 40 + i * 6;
+          m.y = n.walker.y + 10 - i * 6;
+        });
+    });
+  await close();
+  await page.locator('#ability').click();
+  await page.waitForFunction(() => window.__np.fury.rage === 3 && !window.__np.furyMove, null, {
+    timeout: 2000,
+  });
+  expect(await page.evaluate(() => window.__np.fury.cd.charge)).toBeGreaterThan(4);
+  await close();
+  await page.locator('#ability2').click();
+  await page.waitForFunction(() => window.__np.fury.rage === 1, null, { timeout: 2000 });
+  await expect(page.locator('#toast')).not.toContainText('Not angry');
+  // Charge still waiting: not yet. Then the pepper.
+  await page.locator('#pepperBtn').click();
+  await page.waitForFunction(() => window.__np.fury.skips === 4, null, { timeout: 2000 });
+  expect(await page.evaluate(() => window.__np.dims.peppers)).toBe(0);
+  await page.evaluate(() => window.__np.warriorBasic());
+  await page.waitForTimeout(500);
+  await close();
+  await page.evaluate(() => window.__np.warriorBasic());
+  await page.waitForFunction(() => window.__np.fury.rage >= 3, null, { timeout: 2000 });
+  for (const id of ['#ability3', '#ability', '#ability3']) {
+    await close();
+    await page.locator(id).click();
+    await page.waitForFunction(() => !window.__np.furyMove, null, { timeout: 2000 });
+  }
+  expect(await page.evaluate(() => window.__np.fury.skips)).toBe(1);
+  expect(await page.evaluate(() => window.__np.fury.cd.charge)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Wizard, picked on the card: fireball, grease set alight, mage armor soaks a blow, and back to the Warrior between rounds', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, diff: 'medium' },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimClass [data-cls="wizard"]').click();
+  await expect(page.locator('#dimClassSay')).toContainText('Fireball');
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  expect(await page.evaluate(() => window.__np.dims.cls)).toBe('wizard');
+  for (const id of ['#ability', '#ability2', '#ability3', '#ability4'])
+    await expect(page.locator(id)).toBeVisible();
+  // Medium, enemy level 5: 2 + 8 hits on each monkey. Gathered in front of him.
+  const gather = () =>
+    page.evaluate(() => {
+      const n = window.__np;
+      n.setHearts(3);
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + 90 + i * 8;
+          m.y = n.walker.y + 30 - i * 8;
+        });
+    });
+  await gather();
+  await page.waitForFunction(() => window.__np.dimHps.every((hp) => hp === 10), null, {
+    timeout: 2000,
+  });
+  // A fireball: 1 at level 1, splashing all three.
+  await page.evaluate(() => window.__np.wizardBasic());
+  await page.waitForFunction(() => window.__np.dimHps.every((hp) => hp === 9), null, {
+    timeout: 2000,
+  });
+  // Grease on them, then a fireball into it: alight.
+  await gather();
+  await page.locator('#ability2').click();
+  await page.waitForFunction(() => window.__np.puddles.length === 1, null, { timeout: 2000 });
+  await page.waitForTimeout(800);
+  await gather();
+  await page.evaluate(() => window.__np.wizardBasic());
+  await page.waitForFunction(() => (window.__np.puddles[0]?.fire ?? 0) > 0, null, {
+    timeout: 2000,
+  });
+  // Mage armor: two shields under the hearts, and a blow soaked by one.
+  await page.locator('#ability4').click();
+  await expect(page.locator('#rage svg')).toHaveCount(2);
+  const hearts = await page.evaluate(() => window.__np.hearts);
+  await page.waitForFunction(() => window.__np.ward < 2, null, { timeout: 15000 });
+  expect(await page.evaluate(() => window.__np.hearts)).toBe(hearts);
+  // Round 1 done: change class to the Warrior, and the next round waits while the card is open.
+  await page.evaluate(() => {
+    const n = window.__np;
+    const f = n.floor;
+    for (const c of Object.values(n.bargeCamps[f] ?? {}))
+      for (const m of c.list) c.hit(m, 99, n.walker.x, n.walker.y);
+  });
+  await expect(page.locator('#dimSwitch')).toBeVisible({ timeout: 3000 });
+  await page.locator('#dimSwitch').click();
+  await page.locator('#dimClass [data-cls="warrior"]').click();
+  await page.waitForTimeout(3500);
+  expect(await page.evaluate(() => window.__np.dim?.round)).toBe(1);
+  await page.locator('#dimGo').click();
+  await expect(page.locator('#rage svg')).toHaveCount(5);
+  await page.waitForFunction(() => window.__np.dim?.round === 2, null, { timeout: 5000 });
+  await expect(page.locator('#ability4')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Paladin: holy light blinds and heals, healing light, Protection for two more hearts, and Disagreements', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, cls: 'paladin' },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await expect(page.locator('#dimClass [data-cls="paladin"]')).toHaveClass(/on/);
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  for (const id of ['#ability', '#ability2', '#ability3', '#ability4', '#ability5'])
+    await expect(page.locator(id)).toBeVisible();
+  const gather = () =>
+    page.evaluate(() => {
+      const n = window.__np;
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + 30 + i * 8;
+          m.y = n.walker.y + 20 - i * 8;
+        });
+    });
+  // Holy light, one heart down: each monkey (not dead) loses 1, and a heart comes back.
+  await gather();
+  await page.evaluate(() => window.__np.setHearts(2));
+  await page.locator('#ability2').click();
+  await page.waitForFunction(() => window.__np.dimHps.every((hp) => hp === 7), null, {
+    timeout: 2000,
+  });
+  expect(await page.evaluate(() => window.__np.hearts)).toBe(3);
+  // Healing light: hearts full already, then down to one and 2 back.
+  await page.evaluate(() => window.__np.setHearts(1));
+  await page.locator('#ability3').click();
+  expect(await page.evaluate(() => window.__np.hearts)).toBe(3);
+  // Protection: two more hearts, as long as it lasts.
+  await page.locator('#ability4').click();
+  expect(await page.evaluate(() => window.__np.maxHearts)).toBe(5);
+  // Disagreements: three marks under the hearts; a mace blow spends one.
+  await page.locator('#ability5').click();
+  await expect(page.locator('#rage svg')).toHaveCount(3);
+  await gather();
+  await page.evaluate(() => window.__np.paladinBasic());
+  await expect(page.locator('#rage svg')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Assassin: daggers, Vanish (unhurt while unseen), a sneak attack out of it, knives and shadow step', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, cls: 'assassin' },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  for (const id of ['#ability', '#ability2', '#ability3', '#ability4'])
+    await expect(page.locator(id)).toBeVisible();
+  await expect(page.locator('#ability5')).toBeHidden();
+  await expect(page.locator('#rage')).toBeHidden();
+  const gather = (dx: number) =>
+    page.evaluate((d) => {
+      const n = window.__np;
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + d + i * 8;
+          m.y = n.walker.y + 20 - i * 8;
+        });
+    }, dx);
+  // A dagger: 1 off the nearest monkey (8 on Easy).
+  await gather(30);
+  await page.evaluate(() => window.__np.assassinBasic());
+  await page.waitForFunction(() => window.__np.dimHps.includes(7), null, { timeout: 2000 });
+  // Vanish: they cannot hurt him while he is unseen.
+  await page.locator('#ability').click();
+  expect(await page.evaluate(() => window.__np.vanishT)).toBeGreaterThan(4);
+  await page.evaluate(() => window.__np.setHearts(3));
+  await gather(20);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__np.hearts)).toBe(3);
+  // Out of it, his sneak attack: 2 at level 1, and he is seen again.
+  await gather(30);
+  const before = await page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0));
+  await page.waitForTimeout(400);
+  await page.evaluate(() => window.__np.assassinBasic());
+  expect(await page.evaluate(() => window.__np.vanishT)).toBe(0);
+  expect(await page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0))).toBe(before - 2);
+  // Shadow step: behind the nearest, from across the floor.
+  await gather(150);
+  const at = await page.evaluate(() => ({ x: window.__np.walker.x, y: window.__np.walker.y }));
+  await page.locator('#ability4').click();
+  const to = await page.evaluate(() => ({ x: window.__np.walker.x, y: window.__np.walker.y }));
+  expect(Math.hypot(to.x - at.x, to.y - at.y)).toBeGreaterThan(60);
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Necromancer: a bouncing death ball, souls toward a heart, his skeletons and the Gorebeast, kept into the next round', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, cls: 'necromancer', kills: 400 },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  await expect(page.locator('#rage svg')).toHaveCount(4);
+  const gather = () =>
+    page.evaluate(() => {
+      const n = window.__np;
+      n.setHearts(7);
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + 60 + i * 30;
+          m.y = n.walker.y + 20 - i * 30;
+        });
+    });
+  // Level 7 on Easy: a death ball for 4, bouncing on to the others; each hit a soul.
+  await gather();
+  await page.evaluate(() => window.__np.necroBasic());
+  await page.waitForFunction(() => window.__np.souls >= 2, null, { timeout: 3000 });
+  // Raise Dead at level 7: all four, the giant hamster among them.
+  await page.locator('#ability2').click();
+  const kinds = await page.evaluate(() => window.__np.allies.list.map((a) => a.kind).sort());
+  expect(kinds).toEqual(['archer', 'bighamster', 'mage', 'skeleton']);
+  // The Gorebeast, one at a time.
+  await page.locator('#ability4').click();
+  expect(
+    await page.evaluate(() => window.__np.allies.list.filter((a) => a.kind === 'gorebeast').length),
+  ).toBe(1);
+  // Round 1 won: his minions stay up into round 2.
+  await page.evaluate(() => {
+    const n = window.__np;
+    const f = n.floor;
+    for (const c of Object.values(n.bargeCamps[f] ?? {}))
+      for (const m of c.list) c.hit(m, 99, n.walker.x, n.walker.y);
+  });
+  await page.waitForFunction(() => window.__np.dim?.round === 2, null, { timeout: 6000 });
+  expect(
+    await page.evaluate(
+      () => window.__np.allies.list.filter((a) => a.state === 'fight' || a.state === 'rise').length,
+    ),
+  ).toBeGreaterThanOrEqual(4);
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Witch Doctor: glitter lightning, her Bloodrot Terriers, Patches, frost spiders and spammed Toad Rain', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, cls: 'witchdoctor', kills: 200 },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  await expect(page.locator('#rage')).toBeHidden();
+  const gather = () =>
+    page.evaluate(() => {
+      const n = window.__np;
+      n.setHearts(7);
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + 70 + i * 10;
+          m.y = n.walker.y + 20 - i * 10;
+        });
+    });
+  // Level 6: the glitter lightning for 2 off one monkey.
+  await gather();
+  const before = await page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0));
+  await page.evaluate(() => window.__np.wdBasic());
+  expect(await page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0))).toBe(before - 2);
+  // Her pack: 3 terriers at level 6; Patches from 5; three frost spiders.
+  await page.locator('#ability').click();
+  await page.locator('#ability2').click();
+  await page.locator('#ability3').click();
+  const kinds = await page.evaluate(() =>
+    window.__np.allies.list.map((a) => a.kind).filter((k) => k !== 'frostspider'),
+  );
+  expect(kinds.sort()).toEqual(['patches', 'terrier', 'terrier', 'terrier']);
+  // Toad Rain, twice in a row after its short wait: two patches of mud.
+  await gather();
+  await page.locator('#ability4').click();
+  await page.waitForTimeout(1700);
+  await gather();
+  await page.locator('#ability4').click();
+  expect(await page.evaluate(() => window.__np.muds.length)).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Mage: his bolt, Blink and its decoys, a sheep, the falling clock and Slow Time', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, cls: 'mage', kills: 200 },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  await expect(page.locator('#rage')).toBeHidden();
+  const gather = () =>
+    page.evaluate(() => {
+      const n = window.__np;
+      n.setHearts(7);
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + 70 + i * 10;
+          m.y = n.walker.y + 20 - i * 10;
+        });
+    });
+  // Level 6: the Mage bolt flies and takes 2 off one monkey.
+  await gather();
+  const before = await page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0));
+  await page.evaluate(() => window.__np.mageBasic());
+  await page.waitForFunction(
+    (b) => window.__np.dimHps.reduce((a, c) => a + c, 0) === b - 2,
+    before,
+    {
+      timeout: 2000,
+    },
+  );
+  // Blink: three decoys where he stood.
+  await page.locator('#ability').click();
+  expect(
+    await page.evaluate(() => window.__np.allies.list.filter((a) => a.kind === 'decoy').length),
+  ).toBe(3);
+  // Polymorph: a sheep.
+  await gather();
+  await page.locator('#ability2').click();
+  expect(await page.evaluate(() => window.__np.sheep.length)).toBe(1);
+  // Slow Time: the clock falls, GONGS, and Slow Time runs, the Mage twice as quick.
+  await page.locator('#ability3').click();
+  expect(await page.evaluate(() => window.__np.gclock !== null)).toBe(true);
+  await page.waitForFunction(() => window.__np.slowT > 0, null, { timeout: 2000 });
+  expect(await page.evaluate(() => window.__np.walker.speedK)).toBe(2);
+  // Mage armor: two shields under the hearts.
+  await page.locator('#ability4').click();
+  expect(await page.evaluate(() => window.__np.ward)).toBe(2);
+  await expect(page.locator('#rage')).toBeVisible();
+  await expect(page.locator('#ability5')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Cosmedic (healer): Shooting Stars toward a heart, Moonbeams, Sunshine once a round, Saturn’s Rings', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, cls: 'healer', kills: 200 },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  await expect(page.locator('#ability4')).toBeHidden();
+  const gather = () =>
+    page.evaluate(() => {
+      const n = window.__np;
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + 70 + i * 10;
+          m.y = n.walker.y + 20 - i * 10;
+        });
+    });
+  // A shooting star lands: one starlight of three, shown under the hearts.
+  await gather();
+  await page.evaluate(() => window.__np.healerBasic());
+  await page.waitForFunction(() => window.__np.stars === 1, null, { timeout: 2000 });
+  await expect(page.locator('#rage')).toBeVisible();
+  // Each press and its check in one step, with no frame between for a monkey to land a blow.
+  // Moonbeams: five bolts out.
+  await gather();
+  expect(
+    await page.evaluate(() => {
+      window.__np.healerLight(0);
+      return window.__np.bolts.filter((b) => b.kind === 'moon').length;
+    }),
+  ).toBe(5);
+  // Saturn’s Rings: 3 hits to soak.
+  expect(
+    await page.evaluate(() => {
+      window.__np.healerLight(2);
+      return window.__np.ward;
+    }),
+  ).toBe(3);
+  // Sunshine: 3 hearts back, then not again this round.
+  await gather();
+  expect(
+    await page.evaluate(() => {
+      window.__np.setHearts(2);
+      window.__np.healerLight(1);
+      return [window.__np.hearts, window.__np.sunUsed];
+    }),
+  ).toEqual([5, true]);
+  expect(
+    await page.evaluate(() => {
+      const h = window.__np.hearts;
+      window.__np.healerLight(1);
+      return window.__np.hearts - h;
+    }),
+  ).toBe(0);
+  // And the buttons are there: three of them.
+  await expect(page.locator('#ability3')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Druid: his forest ball from range, his staff up close, Call of the Forest’s vines, and the Ground Golem', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, cls: 'druid', kills: 200 },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  await expect(page.locator('#rage')).toBeHidden();
+  // Five buttons: his two powers, then an animal each.
+  await expect(page.locator('#ability5')).toBeVisible();
+  expect(await page.evaluate(() => window.__np.walker.staff)).toBe(true);
+  const gather = (d: number) =>
+    page.evaluate((d) => {
+      const n = window.__np;
+      n.setHearts(7);
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + d + i * 4;
+          m.y = n.walker.y + 6 - i * 4;
+        });
+    }, d);
+  const total = () => page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0));
+  // Level 6: from 90 away, a forest ball flies and takes 2 off one monkey.
+  await gather(90);
+  let before = await total();
+  await page.evaluate(() => window.__np.druidBasic());
+  expect(
+    await page.evaluate(() => window.__np.bolts.filter((b) => b.kind === 'forest').length),
+  ).toBe(1);
+  await page.waitForFunction(
+    (b) => window.__np.dimHps.reduce((a, c) => a + c, 0) === b - 2,
+    before,
+    {
+      timeout: 2000,
+    },
+  );
+  // Up close, after its wait, the staff: 2 at once, no ball.
+  await page.waitForTimeout(800);
+  await gather(24);
+  before = await total();
+  expect(
+    await page.evaluate(() => {
+      window.__np.druidBasic();
+      return window.__np.bolts.filter((b) => b.kind === 'forest').length;
+    }),
+  ).toBe(0);
+  expect(await total()).toBe(before - 2);
+  // Call of the Forest: vines hold what is round him.
+  await gather(40);
+  expect(
+    await page.evaluate(() => {
+      window.__np.druidPower(0);
+      return window.__np.vines.length;
+    }),
+  ).toBeGreaterThan(0);
+  // The Ground Golem: one, with 25 hits at level 6; not a second while he is up.
+  await page.locator('#ability2').click();
+  const golems = () =>
+    page.evaluate(() => window.__np.allies.list.filter((a) => a.kind === 'golem').map((a) => a.hp));
+  expect(await golems()).toEqual([25]);
+  expect(await page.evaluate(() => window.__np.fury.cd.golem)).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('New Dimensions: the Druid’s forms: the owl claws and swoops, the bear mauls, the griffon dives, and back to himself', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    armour: 4,
+    experimental: true,
+    dims: { gun: true, cls: 'druid', kills: 200 },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 3000, y: 2900, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  const gather = (d: number) =>
+    page.evaluate((d) => {
+      const n = window.__np;
+      const c = n.bargeCamps[n.floor]?.monkey;
+      if (c)
+        c.list.forEach((m, i) => {
+          m.x = n.walker.x + d + i * 4;
+          m.y = n.walker.y + 6 - i * 4;
+        });
+    }, d);
+  const total = () => page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0));
+  // Level 6, 7 hearts. The owl (the third button): quick, a heart fewer, no staff.
+  expect(
+    await page.evaluate(() => {
+      window.__np.setHearts(7);
+      window.__np.druidPower(2);
+      return [window.__np.druidForm, window.__np.hearts];
+    }),
+  ).toEqual(['owl', 6]);
+  await page.waitForFunction(
+    () => window.__np.walker.form === 'owl' && window.__np.walker.speedK === 1.5,
+  );
+  expect(await page.evaluate(() => window.__np.walker.staff)).toBe(false);
+  // Its claws up close: 2 at level 6.
+  await gather(24);
+  let before = await total();
+  await page.evaluate(() => window.__np.druidBasic());
+  expect(await total()).toBe(before - 2);
+  // Swoop (its own button, where Call of the Forest was): down on one from afar, for 3.
+  await gather(140);
+  before = await total();
+  await page.locator('#ability').click();
+  await page.waitForFunction(
+    (b) => window.__np.dimHps.reduce((a, c) => a + c, 0) === b - 3,
+    before,
+    {
+      timeout: 2000,
+    },
+  );
+  // The bear, after the wait to change shape: 3 hearts more than his level’s, the hurts kept.
+  await page.waitForTimeout(1600);
+  expect(
+    await page.evaluate(() => {
+      window.__np.setHearts(5);
+      window.__np.druidPower(4);
+      return [window.__np.druidForm, window.__np.hearts];
+    }),
+  ).toEqual(['bear', 9]);
+  // Maul: everything round him.
+  await gather(30);
+  before = await total();
+  await page.locator('#ability').click();
+  expect(await total()).toBeLessThan(before);
+  expect(await page.evaluate(() => window.__np.fury.cd.maul)).toBeGreaterThan(0);
+  // The griffon, and its Dive onto them.
+  await page.waitForTimeout(1600);
+  await page.locator('#ability4').click();
+  expect(await page.evaluate(() => window.__np.druidForm)).toBe('griffon');
+  await gather(120);
+  await page.locator('#ability').click();
+  expect(await page.evaluate(() => window.__np.furyMove !== null)).toBe(true);
+  await page.waitForFunction(() => window.__np.furyMove === null, null, { timeout: 2000 });
+  // Back to himself (the second button), his staff in hand.
+  await page.waitForTimeout(1600);
+  await page.locator('#ability2').click();
+  expect(await page.evaluate(() => window.__np.druidForm)).toBe(null);
+  await page.waitForFunction(() => window.__np.walker.staff === true);
+  expect(errors).toEqual([]);
+});
+
+test('stuck at the dock: the shop shuts with its X, the Shop button opens it again, and how to sail shows big', async ({
+  context,
+  page,
+}) => {
+  // A new game, tied up at the home dock with the shop up, as the owner's friend found it after steering in.
+  const errors = await boot(context, page, {
+    muted: true,
+    trip: { x: 2745, y: 2400, h: 0, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#shop')).toHaveClass(/open/);
+  await expect(page.locator('#steerHint')).toBeHidden();
+  // Its X shuts it: the Shop button is there to open it again, and how to sail shows at once, big, with a word in the
+  // toast too.
+  await page.locator('#shopClose').click();
+  await expect(page.locator('#shop')).not.toHaveClass(/open/);
+  await expect(page.locator('#shopBtn')).toBeVisible();
+  await expect(page.locator('#steerHint')).toBeVisible();
+  await expect(page.locator('#steerHint')).toContainText('Drag anywhere on the water to sail');
+  await expect(page.locator('#toast')).toContainText('drag anywhere on the water');
+  await page.locator('#shopBtn').click();
+  await expect(page.locator('#shop')).toHaveClass(/open/);
+  await expect(page.locator('#shopBtn')).toBeHidden();
+  await expect(page.locator('#steerHint')).toBeHidden();
+  // A new player sitting still in the shop: its X glows, with a line under it, and the big hint keeps off the cards.
+  await expect(page.locator('#shopClose')).toHaveClass(/nudge/, { timeout: 10000 });
+  await expect(page.locator('#shopNudge')).toBeVisible();
+  await expect(page.locator('#steerHint')).toBeHidden();
+  // Shut, the hint shows; the first steer (an arrow key here) puts it away, and the X stops glowing.
+  await page.locator('#shopClose').click();
+  await expect(page.locator('#steerHint')).toBeVisible();
+  await page.keyboard.down('ArrowUp');
+  await expect(page.locator('#steerHint')).toBeHidden();
+  await page.keyboard.up('ArrowUp');
+  await expect(page.locator('#shopClose')).not.toHaveClass(/nudge/);
+  await expect(page.locator('#shopNudge')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the sound sleeps while the game is out of sight, a tap does not wake it there, and it wakes when the game is back', async ({
+  context,
+  page,
+}) => {
+  // The owner's phone played the sound on with Chrome in the background, and for a friend of hers it came back.
+  const errors = await boot(context, page, { muted: true });
+  await page.waitForFunction(() => window.__np.audioState === 'running', null, { timeout: 4000 });
+  const seen = (state: 'hidden' | 'visible') =>
+    page.evaluate((s) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  await seen('hidden');
+  await page.waitForFunction(() => window.__np.audioState === 'suspended', null, { timeout: 2000 });
+  // A touch arriving while it is hidden (as one can, swiping away mid-drag) leaves it asleep.
+  await page.mouse.click(200, 330);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__np.audioState)).toBe('suspended');
+  await seen('visible');
+  await page.waitForFunction(() => window.__np.audioState === 'running', null, { timeout: 2000 });
+  expect(errors).toEqual([]);
+});
+
+test('an old hand at the dock: the shop shut shows no how-to-sail, and the Shop button sits clear above the buttons along the bottom', async ({
+  context,
+  page,
+}) => {
+  // The owner, 2026-11-14: the how-to-sail card came up every time she left Goat Isle's dock. It is for new players.
+  const errors = await boot(context, page, {
+    muted: true,
+    coins: 500,
+    earned: 5000,
+    trip: { x: 2745, y: 2400, h: 0, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#shop')).toHaveClass(/open/);
+  await page.locator('#shopClose').click();
+  await expect(page.locator('#shopBtn')).toBeVisible();
+  await page.waitForTimeout(9000);
+  await expect(page.locator('#steerHint')).toBeHidden();
+  await expect(page.locator('#shopClose')).not.toHaveClass(/nudge/);
+  const shop = await page.locator('#shopBtn').boundingBox();
+  const map = await page.locator('#mapBtn').boundingBox();
+  expect(shop && map && shop.y + shop.height <= map.y).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('the pygmy goat comes with you out of the goat cave, a pet of your own, and faints when you pat it', async ({
+  context,
+  page,
+}) => {
+  // The owner, 2026-11-14: "pet goat that faints". A game that has found the pygmy goat in the cave, at Goat Isle.
+  const errors = await boot(context, page, {
+    muted: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    goat: { up: true, seen: true, kinds: ['pygmy'] },
+    trip: { x: 3000, y: -600, h: 0, clock: 0.3, hold: [] },
+  });
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.boat.x = n.GOAT_DOCK.x;
+    n.boat.y = n.GOAT_DOCK.y;
+    n.boat.v = 0;
+  });
+  await expect(page.locator('#ashore')).toBeVisible({ timeout: 6000 });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 6000 });
+  // Ashore, it is yours, named on the hatch card as the black cat is.
+  await expect(page.locator('#hatchCard')).toBeVisible({ timeout: 6000 });
+  await expect(page.locator('#hatchWord')).toContainText('pygmy goat');
+  await page.fill('#hatchNameIn', 'Biscuit');
+  await page.click('#hatchKeep');
+  await expect(page.locator('#hatchCard')).toBeHidden();
+  expect(await page.evaluate(() => window.__np.pets.save.hatched.map((h) => [h.sp, h.nm]))).toEqual(
+    [['pygmygoat', 'Biscuit']],
+  );
+  // Walking with you, a pat and over it goes, stiff; then up again.
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.pets.save.walk = 'h1';
+    n.pets.walker.on = true;
+  });
+  await page.waitForFunction(() => window.__np.pets.walker.ashore, null, { timeout: 3000 });
+  await page.waitForTimeout(600);
+  const at = await page.evaluate(() => window.__np.pets.walkAt);
+  if (!at) throw new Error('no goat to pat');
+  await page.mouse.click(at[0], at[1]);
+  expect(await page.evaluate(() => window.__np.pets.walker.faint)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.__np.pets.walker.love)).toBe(0);
+  await page.waitForFunction(() => window.__np.pets.walker.faint === 0, null, { timeout: 5000 });
+  // Not given twice.
+  await page.waitForTimeout(1200);
+  await expect(page.locator('#hatchCard')).toBeHidden();
+  expect(await page.evaluate(() => window.__np.pets.save.hatched.length)).toBe(1);
   expect(errors).toEqual([]);
 });

@@ -107,7 +107,15 @@ body.cine #toast{pointer-events:none}
    scrolls it; a drag on the wood still steers the boat (the game holds that touch from the browser). */
 #shop .planks{max-height:calc(100vh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
 #shop .pills{position:relative;max-width:560px;height:0;margin:0 auto}
-#shop h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1}
+#shop h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;align-items:center;gap:6px}
+/* The shop's close, big enough to find and hit (a friend of the owner's, legally blind, was stuck at the dock under it). */
+#shopClose{margin-left:auto;flex:none;height:38px;min-width:46px;padding:0 12px;font-size:19px}
+/* A new player sitting still with the shop up: the way out of it glows. */
+#shopClose.nudge{background:var(--buoy);color:var(--buoy-fg);animation:xNudge 1.3s ease-in-out infinite}
+@keyframes xNudge{0%,100%{box-shadow:0 0 0 0 rgba(255,197,61,.95)}60%{box-shadow:0 0 0 12px rgba(255,197,61,0)}}
+@media (prefers-reduced-motion: reduce){#shopClose.nudge{animation:none;box-shadow:0 0 0 5px #FFC53D}}
+#shopNudge{margin:0 4px 10px;padding:8px 12px;border-radius:10px;background:#12303A;color:#FFF6E5;font-size:18px;font-weight:800;line-height:1.25}
+#shopNudge[hidden]{display:none}
 .row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .row[hidden]{display:none}
 .up{background:var(--card);color:var(--card-fg);border-radius:11px;padding:9px 8px 8px;text-align:left;
@@ -162,6 +170,12 @@ body.cine #toast{pointer-events:none}
 #hull{display:flex}
 #hearts{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:168px;box-sizing:border-box;gap:5px 4px;pointer-events:none;background:var(--pill-bg);border-radius:12px;padding:7px 9px;box-shadow:0 2px 0 var(--pill-shadow)}
 #hearts[hidden]{display:none}
+#rage{display:flex;gap:3px;pointer-events:none;background:var(--pill-bg);border-radius:12px;padding:6px 8px;box-shadow:0 2px 0 var(--pill-shadow)}
+#rage[hidden]{display:none}
+#rage svg{display:block}
+#pepperBtn{--snack:#E0332A}
+body.peppered .abBtn{box-shadow:0 0 0 3px #FF5A3A,0 0 14px 3px rgba(255,90,58,.7)}
+.abBtn.low{filter:saturate(.35) brightness(.8)}
 #hearts svg{display:block}
 #hull[hidden]{display:none}
 /* Out on the tar, the chemistry boat's health shows though the walker is inside the bridge. */
@@ -233,6 +247,26 @@ body.singing #radar,body.singing #merSing{display:none}
 #crowGo{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
   background:#2B2F3A;color:#FFF6E5;font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
 #crowGo:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+/* At the dock with the shop shut: the way back into it, above the row of round buttons along the bottom (the map, the
+   Battle Barge, the portal gun), not in among them. */
+#shopBtn{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
+  background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:18px;height:48px;padding:3px 26px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
+#shopBtn:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#shopBtn[hidden]{display:none}
+/* How to sail, big, for a new player who has not moved yet: words large enough to read without lenses, and a gold
+   fingertip sliding the way a drag goes. Low on the screen, clear of the boat and the messages up top; touches go
+   straight through it to the water. */
+#steerHint{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;pointer-events:none;text-align:center;
+  width:min(calc(100vw - 32px),380px);background:rgba(18,48,58,.9);color:#FFF6E5;border-radius:18px;padding:14px 18px 16px;
+  box-shadow:0 6px 0 rgba(0,0,0,.25)}
+#steerHint[hidden]{display:none}
+#steerHint p{margin:6px 0 6px;font-size:27px;font-weight:800;line-height:1.15}
+#steerHint small{display:block;font-size:18px;font-weight:600;line-height:1.3}
+#steerHint .drag{position:relative;height:52px}
+#steerHint .drag i{position:absolute;left:22%;top:50%;width:36px;height:36px;margin:-18px;border-radius:50%;background:#FFC53D;
+  box-shadow:0 0 0 7px rgba(255,197,61,.35);animation:steerDrag 1.8s ease-in-out infinite}
+@keyframes steerDrag{0%{transform:translateX(0);opacity:0}15%{transform:translateX(0);opacity:1}80%{transform:translateX(170px);opacity:1}100%{transform:translateX(170px);opacity:0}}
+@media (prefers-reduced-motion: reduce){#steerHint .drag i{animation:none;left:50%}}
 #surfaceBtn{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));z-index:3;font-size:15px;height:40px;padding:3px 14px 0}
 /* Ice fishing: Ice fish by the floe and Drop the line under it where Dive is; Back to the boat where Swim back up is. */
 #iceBtn,#iceDrop{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;
@@ -257,6 +291,16 @@ body:has(#leave:not([hidden])) #order,body:has(#leave:not([hidden])) #charter{di
 #throw{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(170px + env(safe-area-inset-bottom));z-index:3;width:68px;height:68px;border-radius:50%;
   background:var(--buoy);display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #throw[hidden]{display:none}
+#summonS,#summonV{position:fixed;right:calc(26px + env(safe-area-inset-right));z-index:3;width:52px;height:52px;border-radius:50%;border:0;padding:0;cursor:pointer;
+  background:#2A2230;display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.3);outline:2px solid #7CF0A8;outline-offset:-3px}
+#summonS{bottom:calc(252px + env(safe-area-inset-bottom))}
+#summonV{bottom:calc(314px + env(safe-area-inset-bottom))}
+#summonS[hidden],#summonV[hidden]{display:none}
+/* Not in the side-on games (the goat cave, the climb, the ski runs), where the figure is ashore but nothing is summoned:
+   in the goat cave they stood over the pygmy goat (the owner, 2026-11-14). */
+body.droning #summonS,body.droning #summonV{visibility:hidden}
+#summonS:active,#summonV:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+#summonS[aria-disabled="true"],#summonV[aria-disabled="true"]{opacity:.45}
 /* The portable scanner, under the throw button: it scans what the spear or the harpoon would aim at. */
 #scanBtn{position:fixed;right:calc(24px + env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));z-index:3;width:56px;height:56px;border-radius:50%;
   background:#2E6FA8;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.25)}
@@ -344,12 +388,12 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #help .helpbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:var(--plank);color:var(--plank-fg);font-size:16px;font-weight:800}
 #help .helpbar .pill{height:32px;padding:0 10px}
 #help iframe{flex:1;width:100%;border:0;background:var(--card)}
-#tester,#boats,#orbCard,#bargeCard,#badges,#stayCard,#endlessCard,#treeCard,#skiCard,#ctfCard,#charCard,#store10,#hqCard,#droneCard,#crowCard,#carry,#carryAsk{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.55)}
-#updateBtn[hidden],#tester[hidden],#testerBtn[hidden],#boats[hidden],#treeCard[hidden],#skiCard[hidden],#orbCard[hidden],#bargeCard[hidden],#bargeBtn[hidden],#bargeOpen[hidden],#boatsBtn[hidden],#badges[hidden],#stayCard[hidden],#endlessCard[hidden],#ctfCard[hidden],#badgesBtn[hidden],#charCard[hidden],#store10[hidden],#hqCard[hidden],#droneCard[hidden],#droneUpsWrap[hidden],#droneDrop[hidden],#droneCard .go[hidden],#crowCard[hidden],#carry[hidden],#carryAsk[hidden]{display:none}
-#tester .planks,#boats .planks,#treeCard .planks,#skiCard .planks,#orbCard .planks,#bargeCard .planks,#badges .planks,#stayCard .planks,#endlessCard .planks,#ctfCard .planks,#charCard .planks,#store10 .planks,#hqCard .planks,#droneCard .planks,#crowCard .planks,#carry .planks,#carryAsk .planks{max-width:480px;margin:0 auto;padding:10px}
-#tester h2,#boats h2,#treeCard h2,#skiCard h2,#orbCard h2,#bargeCard h2,#badges h2,#stayCard h2,#endlessCard h2,#ctfCard h2,#charCard h2,#store10 h2,#hqCard h2,#droneCard h2,#crowCard h2,#carry h2,#carryAsk h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;justify-content:space-between;align-items:center}
-#tester h2 .pill,#boats h2 .pill,#treeCard h2 .pill,#skiCard h2 .pill,#orbCard h2 .pill,#bargeCard h2 .pill,#badges h2 .pill,#stayCard h2 .pill,#endlessCard h2 .pill,#charCard h2 .pill,#store10 h2 .pill,#hqCard h2 .pill,#droneCard h2 .pill,#crowCard h2 .pill,#carry h2 .pill{height:32px;padding:0 10px}
-#tester .tnote,#boats .tnote,#orbCard .tnote,#bargeCard .tnote,#badges .tnote,#stayCard .tnote,#charCard .tnote,#store10 .tnote,#hqCard .tnote,#droneCard .tnote,#crowCard .tnote,#carry .tnote,#carryAsk .tnote{margin:4px 4px 8px;font-size:13px;font-weight:700}
+#tester,#boats,#orbCard,#bargeCard,#dimCard,#badges,#stayCard,#endlessCard,#treeCard,#skiCard,#ctfCard,#charCard,#store10,#store16,#hqCard,#droneCard,#crowCard,#carry,#carryAsk{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.55)}
+#updateBtn[hidden],#tester[hidden],#testerBtn[hidden],#boats[hidden],#treeCard[hidden],#skiCard[hidden],#orbCard[hidden],#bargeCard[hidden],#dimCard[hidden],#bargeBtn[hidden],#bargeOpen[hidden],#boatsBtn[hidden],#badges[hidden],#stayCard[hidden],#endlessCard[hidden],#ctfCard[hidden],#badgesBtn[hidden],#charCard[hidden],#store10[hidden],#store16[hidden],#hqCard[hidden],#droneCard[hidden],#droneUpsWrap[hidden],#droneDrop[hidden],#droneCard .go[hidden],#crowCard[hidden],#carry[hidden],#carryAsk[hidden]{display:none}
+#tester .planks,#boats .planks,#treeCard .planks,#skiCard .planks,#orbCard .planks,#bargeCard .planks,#dimCard .planks,#badges .planks,#stayCard .planks,#endlessCard .planks,#ctfCard .planks,#charCard .planks,#store10 .planks,#store16 .planks,#hqCard .planks,#droneCard .planks,#crowCard .planks,#carry .planks,#carryAsk .planks{max-width:480px;margin:0 auto;padding:10px}
+#tester h2,#boats h2,#treeCard h2,#skiCard h2,#orbCard h2,#bargeCard h2,#dimCard h2,#badges h2,#stayCard h2,#endlessCard h2,#ctfCard h2,#charCard h2,#store10 h2,#store16 h2,#hqCard h2,#droneCard h2,#crowCard h2,#carry h2,#carryAsk h2{font-size:16px;font-weight:800;margin:2px 4px 8px;line-height:1;display:flex;justify-content:space-between;align-items:center}
+#tester h2 .pill,#boats h2 .pill,#treeCard h2 .pill,#skiCard h2 .pill,#orbCard h2 .pill,#bargeCard h2 .pill,#dimCard h2 .pill,#badges h2 .pill,#stayCard h2 .pill,#endlessCard h2 .pill,#charCard h2 .pill,#store10 h2 .pill,#store16 h2 .pill,#hqCard h2 .pill,#droneCard h2 .pill,#crowCard h2 .pill,#carry h2 .pill{height:32px;padding:0 10px}
+#tester .tnote,#boats .tnote,#orbCard .tnote,#bargeCard .tnote,#dimCard .tnote,#badges .tnote,#stayCard .tnote,#charCard .tnote,#store10 .tnote,#store16 .tnote,#hqCard .tnote,#droneCard .tnote,#crowCard .tnote,#carry .tnote,#carryAsk .tnote{margin:4px 4px 8px;font-size:13px;font-weight:700}
 #carryAsk{z-index:6;display:grid;place-items:center}
 #carry .crow,#carryAsk .crow{display:flex;gap:8px;align-items:center;margin:0 0 10px}
 #carry input{flex:1;min-width:0;height:40px;padding:0 10px;border:0;border-radius:11px;background:var(--card);color:var(--card-fg);font:700 14px var(--font);box-shadow:inset 0 2px 0 rgba(0,0,0,.12)}
@@ -365,28 +409,28 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #tester .tstep.added{background:#3FB37A;color:#fff;opacity:1}
 #tester .tstep .tk{flex:none;font-size:13px}
 #testerBtn{border:2px dashed rgba(0,0,0,.35)}
-#boats .boat,#orbCard .boat,#bargeCard .boat,#badges .boat,#stayCard .boat{margin:0 0 8px;padding:10px;border-radius:11px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22)}
-#boats .boat b,#orbCard .boat b,#bargeCard .boat b,#badges .boat b,#stayCard .boat b{display:block;font-size:15px;font-weight:800}
-#boats .boat small,#bargeCard .boat small,#badges .boat small,#stayCard .boat small{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 8px}
+#boats .boat,#orbCard .boat,#bargeCard .boat,#dimCard .boat,#badges .boat,#stayCard .boat{margin:0 0 8px;padding:10px;border-radius:11px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22)}
+#boats .boat b,#orbCard .boat b,#bargeCard .boat b,#dimCard .boat b,#badges .boat b,#stayCard .boat b{display:block;font-size:15px;font-weight:800}
+#boats .boat small,#bargeCard .boat small,#dimCard .boat small,#badges .boat small,#stayCard .boat small{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 8px}
 #orbCard ul{margin:6px 0 0;padding-left:18px;font-size:13px;font-weight:700;line-height:1.35}#orbCard li{margin:0 0 5px}#orbCard .boat p{margin:6px 0 0;font-size:13px;font-weight:700;line-height:1.35}#orbCard .boat b{color:#7A4CC2}
 #boats .boat small.seat{margin:10px 0 5px;color:var(--card-fg)}
-#boats .bchips,#bargeCard .bchips,#badges .bchips,#stayCard .bchips,#charCard .bchips{display:flex;flex-wrap:wrap;gap:6px}
-#boats .rchip,#bargeCard .rchip,#badges .rchip,#stayCard .rchip,#charCard .rchip{height:34px;padding:0 12px;border-radius:999px;border:2px solid var(--muted);background:transparent;color:var(--card-fg);font:800 13px var(--font)}
-#store10 .joke,#droneCard .joke{margin:4px 4px 10px;padding:10px 12px;border-radius:11px;background:#FFF6DC;color:#4A2E1A;font-size:15px;font-weight:800;line-height:1.3}
-#store10 .joke small,#droneCard .joke small{display:block;margin-top:4px;font-size:12px;color:#8A5A34}
-#store10 .shelf,#hqCard .shelf,#droneCard .shelf{display:grid;gap:8px}
-#store10 .item,#hqCard .item,#droneCard .item{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px;border:0;border-radius:11px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22);font:inherit;cursor:pointer}
-#store10 .item b,#hqCard .item b,#droneCard .item b{display:block;font-size:15px;font-weight:800}
-#store10 .item small,#hqCard .item small,#droneCard .item small{display:block;font-size:12px;font-weight:700;color:var(--muted)}
-#store10 .item .buy,#hqCard .item .buy,#droneCard .item .buy{font-weight:800;font-size:14px;padding:6px 10px;border-radius:999px;background:var(--coin);color:#2A1E08;white-space:nowrap}
-#store10 .item[aria-disabled="true"],#hqCard .item[aria-disabled="true"],#droneCard .item[aria-disabled="true"]{opacity:.55}
+#boats .bchips,#bargeCard .bchips,#dimCard .bchips,#badges .bchips,#stayCard .bchips,#charCard .bchips{display:flex;flex-wrap:wrap;gap:6px}
+#boats .rchip,#bargeCard .rchip,#dimCard .rchip,#badges .rchip,#stayCard .rchip,#charCard .rchip{height:34px;padding:0 12px;border-radius:999px;border:2px solid var(--muted);background:transparent;color:var(--card-fg);font:800 13px var(--font)}
+#store10 .joke,#store16 .joke,#droneCard .joke{margin:4px 4px 10px;padding:10px 12px;border-radius:11px;background:#FFF6DC;color:#4A2E1A;font-size:15px;font-weight:800;line-height:1.3}
+#store10 .joke small,#store16 .joke small,#droneCard .joke small{display:block;margin-top:4px;font-size:12px;color:#8A5A34}
+#store10 .shelf,#store16 .shelf,#hqCard .shelf,#droneCard .shelf{display:grid;gap:8px}
+#store10 .item,#store16 .item,#hqCard .item,#droneCard .item{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px;border:0;border-radius:11px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22);font:inherit;cursor:pointer}
+#store10 .item b,#store16 .item b,#hqCard .item b,#droneCard .item b{display:block;font-size:15px;font-weight:800}
+#store10 .item small,#store16 .item small,#hqCard .item small,#droneCard .item small{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+#store10 .item .buy,#store16 .item .buy,#hqCard .item .buy,#droneCard .item .buy{font-weight:800;font-size:14px;padding:6px 10px;border-radius:999px;background:var(--coin);color:#2A1E08;white-space:nowrap}
+#store10 .item[aria-disabled="true"],#store16 .item[aria-disabled="true"],#hqCard .item[aria-disabled="true"],#droneCard .item[aria-disabled="true"]{opacity:.55}
 #droneCard canvas{position:static;display:block;width:220px;height:96px;max-width:100%;margin:0 auto 6px;touch-action:auto;cursor:default}
 #droneCard #droneFish{margin-top:8px;background:#2E6B5A}
 #droneCard #droneFish[aria-disabled="true"]{opacity:.55}
 #droneCard .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 4px 6px}
 #droneCard .lbl{margin:10px 4px 0;font-size:13px;font-weight:800}
 #droneUpsWrap .lbl{margin:14px 4px 6px}
-#store10 .item.added,#hqCard .item.added{box-shadow:0 0 0 3px #3FB37A,0 3px 0 rgba(0,0,0,.22)}
+#store10 .item.added,#store16 .item.added,#hqCard .item.added{box-shadow:0 0 0 3px #3FB37A,0 3px 0 rgba(0,0,0,.22)}
 /* The Garden Isle's seed stall (data/garden.ts, ui/garden.ts): a card like the old man's store. */
 #gardenCard{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));background:rgba(8,30,40,.55)}
 #gardenCard[hidden],#seedTray[hidden]{display:none}
@@ -427,10 +471,10 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #crowCard .fact{margin:10px 4px 4px;padding:10px 12px;border-radius:11px;background:#FFF6DC;color:#4A2E1A;font-size:15px;font-weight:700;line-height:1.35}
 #crowCard .fact b{display:block;font-size:16px;font-weight:800;margin-bottom:2px}
 #crowCard .go{display:block;width:100%;height:48px;margin-top:10px;font-size:16px}
-#bargeCard .go,#droneCard .go{display:block;width:100%;height:50px;margin-top:6px;background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:19px;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-#bargeCard .go:active,#droneCard .go:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#bargeCard .go,#dimCard .go,#droneCard .go{display:block;width:100%;height:50px;margin-top:6px;background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:19px;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#bargeCard .go:active,#dimCard .go:active,#droneCard .go:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #bargeCard .go:disabled{opacity:.45}
-#bargeCard .planks{display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#bargeCard .planks,#dimCard .planks{display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 #bargeCard .planks > *{flex:none}
 #bargeCard #bargeList{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -10px;padding:0 10px}
 #seaMap{display:block;width:min(66vw,240px);height:auto;margin:4px auto 8px;cursor:pointer;touch-action:manipulation}
@@ -441,6 +485,10 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #bargeCard .count .rchip{width:38px;padding:0;font-size:18px}
 #bargeCard .count span{min-width:20px;text-align:center;font-weight:800;font-size:18px}
 #bargeCard #bargeTotal{text-align:center}
+#portalBtn{position:fixed;left:calc(130px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));z-index:3;width:48px;height:48px;padding:0;display:grid;place-items:center;color:#B98CFF}
+#portalBtn[hidden]{display:none}
+body.scoping #portalBtn,body.droning #portalBtn{visibility:hidden}
+#labBtn.on .buy{background:#3FB37A;color:#fff}
 #bargeBtn{position:fixed;left:calc(72px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));z-index:3;width:48px;height:48px;padding:0;display:grid;place-items:center}
 #crowCard [hidden]{display:none}
 #endlessCard .say{margin:4px 4px 10px;padding:12px;border-radius:11px;font-size:16px;font-weight:800;line-height:1.35;background:#FFF6DC;color:#4A2E1A;border-left:6px solid #B5342B}
@@ -481,6 +529,10 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
   background:var(--ab,#2F2A24);display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.25);overflow:hidden}
 #ability2{right:calc(82px + env(safe-area-inset-right));bottom:calc(234px + env(safe-area-inset-bottom))}
 #ability3{right:calc(107px + env(safe-area-inset-right));bottom:calc(175px + env(safe-area-inset-bottom))}
+#ability4{right:calc(100px + env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom))}
+#ability5{right:calc(170px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom))}
+#dimSwitch{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:3}
+#dimSwitch[hidden]{display:none}
 .abBtn[hidden]{display:none}
 #skiTrick{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));z-index:3;width:78px;height:78px;border-radius:50%;
   background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:17px;padding:3px 0 0;box-shadow:0 4px 0 rgba(0,0,0,.25);touch-action:none}
@@ -563,7 +615,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #ctfCard .squawk .bleep{background:#1A2630;color:#fff;border-radius:4px;padding:0 4px}
 #ctfCard .squawk .swear{background:#D8352E;color:#fff;border-radius:4px;padding:0 4px}
 #endlessCard .answer.role small.next{opacity:.7;font-weight:700}
-#boats .rchip.on,#bargeCard .rchip.on,#badges .rchip.on,#stayCard .rchip.on,#charCard .rchip.on{background:#3FB37A;border-color:#3FB37A;color:#fff}
+#boats .rchip.on,#bargeCard .rchip.on,#dimCard .rchip.on,#badges .rchip.on,#stayCard .rchip.on,#charCard .rchip.on{background:#3FB37A;border-color:#3FB37A;color:#fff}
 #badges .boat b{display:flex;align-items:center;gap:8px}
 #badges .pin{width:22px;height:22px;flex:0 0 auto}
 #updateBtn{margin:0 0 10px;border:2px solid var(--fill)}
@@ -638,6 +690,12 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #charCard .crow{margin:0 4px 10px}
 #charCard .crow>small{display:block;font-size:12px;font-weight:800;margin:0 0 4px;opacity:.8}
 #charCard .rchip.locked{border-style:dashed;opacity:.5}
+#dimClass .rchip.cls{height:auto;min-height:34px;padding:5px 10px;display:inline-flex;flex-direction:column;align-items:center;gap:3px;line-height:1.1}
+#dimClass .roles{display:flex;gap:3px}
+#dimClass .role{font:800 10px/1 var(--font);font-style:normal;padding:2px 6px;border-radius:999px;color:#fff;letter-spacing:.02em}
+#dimClass .r-fighter{background:#B8432F}#dimClass .r-caster{background:#5A4FCF}#dimClass .r-healer{background:#2E8B57}
+#dimClass .r-sneak{background:#3A3550}#dimClass .r-summoner{background:#3F6B3A}#dimClass .r-trickster{background:#7A4FC9}#dimClass .r-shapeshifter{background:#8A5A2B}
+#dimClass .rchip.on .role{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
 #charName small.title{display:block;font-size:13px;font-weight:800;color:#B8862A;margin-top:2px}
 #charCard .crow small.how{display:block;font-size:12px;font-weight:700;margin:4px 0 0;opacity:.75}
 #ctfReward,#endlessRoles .reward{margin:8px 4px;padding:8px 10px;border-radius:10px;background:rgba(242,201,76,.22);font-size:14px;font-weight:800;line-height:1.3}
@@ -753,6 +811,10 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #petPad input{display:block;width:min(100%,280px);margin:6px auto 0;height:42px;padding:0 12px;border-radius:10px;border:2px solid var(--muted);background:#fff;color:#12303A;font:800 18px var(--font);text-align:center}
 @media (prefers-reduced-motion: reduce){#petPad .ink .bar i{transition:none}}
 @media (prefers-reduced-motion: reduce){.hold.full{animation:none}#shop,#toast,.track i{transition:none}}
+#dimBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));z-index:3;pointer-events:none;background:var(--pill-bg);color:var(--pill-fg,inherit);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;box-shadow:0 2px 0 var(--pill-shadow);white-space:nowrap}
+#dimBar[hidden]{display:none}
+#dimCard .rchip small{display:block;font-size:10px;font-weight:700;opacity:.85;color:inherit;margin:0}
+#dimCard .bchips .rchip{height:auto;padding:5px 10px}
 </style>
 </head>
 <body>
@@ -774,10 +836,13 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 <div id="order" aria-live="polite"></div>
 <div id="ctfBar" hidden><div class="score"><span class="side pirate" id="ctfBarP">0</span><span class="clock" id="ctfClock">7:00</span><span class="side ninja" id="ctfBarN">0</span></div><div class="holds" id="ctfHolds" hidden><span data-k="battery">Cannon</span><span data-k="wreck">Wreck</span><span data-k="bell">Bell</span></div><div class="what" id="ctfWhat"></div><button id="ctfLeave">Leave the battle</button></div>
 <div id="charter" aria-live="polite" hidden></div>
-<div id="rchips"><div id="hearts" title="Your hearts" hidden></div><button id="muffinBtn" title="Fish muffins: eat one for a heart back" aria-label="Eat a fish muffin" hidden></button><button class="snack" id="snackApple" data-snack="apple" title="An apple: walk faster for a while" aria-label="Eat an apple" hidden></button><button class="snack" id="snackCarrot" data-snack="carrot" title="A carrot: your spear hits harder for a while" aria-label="Eat a carrot" hidden></button><button class="snack" id="snackBanana" data-snack="banana" title="A banana: two hearts back" aria-label="Eat a banana" hidden></button><div id="hull" title="Your boat's health" hidden></div><div id="market" title="The fishmonger's pick today" hidden></div><div id="phase"></div><div id="wood" title="Driftwood"></div><div id="junk" title="Junk for the muffin man" hidden></div><div id="tarBucket" title="Tar fish for the scientist" hidden></div></div>
+<div id="rchips"><div id="hearts" title="Your hearts" hidden></div><div id="rage" title="Your rage" hidden></div><button class="snack" id="pepperBtn" title="A hot pepper: skip your next 4 cooldowns" aria-label="Eat a hot pepper" hidden><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M14 4c-1-2-3-2-4-1" fill="none" stroke="#3C8A3A" stroke-width="2" stroke-linecap="round"/><path d="M10 4c-3 0-5 3-5 7s-2 6-3 7c5 0 12-3 12-10 0-2-1-4-4-4z" fill="#E0332A"/><path d="M8 7c-1 1-1.5 3-1.5 5" stroke="#FF9A8A" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg><span class="n"></span></button><button id="muffinBtn" title="Fish muffins: eat one for a heart back" aria-label="Eat a fish muffin" hidden></button><button class="snack" id="snackApple" data-snack="apple" title="An apple: walk faster for a while" aria-label="Eat an apple" hidden></button><button class="snack" id="snackCarrot" data-snack="carrot" title="A carrot: your spear hits harder for a while" aria-label="Eat a carrot" hidden></button><button class="snack" id="snackBanana" data-snack="banana" title="A banana: two hearts back" aria-label="Eat a banana" hidden></button><div id="hull" title="Your boat's health" hidden></div><div id="market" title="The fishmonger's pick today" hidden></div><div id="phase"></div><div id="wood" title="Driftwood"></div><div id="junk" title="Junk for the muffin man" hidden></div><div id="tarBucket" title="Tar fish for the scientist" hidden></div></div>
 <div id="toast" role="status"></div>
+<div id="dimBar" hidden aria-live="polite"></div>
+<button class="pill" id="dimSwitch" hidden>Change class</button>
 <canvas id="radar" hidden aria-hidden="true"></canvas>
 <button class="pill icon" id="bargeBtn" hidden aria-label="Battle Barge" title="Battle Barge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 16.5L20 4v3.2L9.5 17.7M5 14l5 5M3.6 20.4l3-3M16.5 16.5L4 4v3.2l10.5 10.5M19 14l-5 5M20.4 20.4l-3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="pill icon" id="portalBtn" hidden aria-label="Fire the portal gun" title="Fire the portal gun"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="7" ry="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5c2.6 0 3.6 2.4 2.2 4.2-1.2 1.5-3.6 1.3-4-.6-.3-1.4 1.2-2.4 2.2-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
 <button class="pill icon" id="mapBtn" aria-label="Sea map" title="Sea map"><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M2 4l6-2 8 3 6-2v15l-6 2-8-3-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 2v15M16 5v15" stroke="currentColor" stroke-width="2"/></svg></button>
 <button class="pill" id="cast" hidden>Cast · 10</button>
 <button class="pill" id="mend" hidden>Mend the net</button>
@@ -788,8 +853,12 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 <button class="pill" id="tarcast" hidden>Cast for tar fish</button>
 <button class="pill" id="aboard" hidden>Back aboard</button>
 <button class="pill" id="climb" hidden>Climb the tower</button>
+<button id="summonS" hidden aria-label="Summon a skeleton"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="15" cy="12.5" rx="8" ry="8.5" fill="#ECE5D3"/><rect x="10.5" y="18" width="9" height="6" rx="1.5" fill="#ECE5D3"/><circle cx="12" cy="12" r="2.4" fill="#1A1714"/><circle cx="18" cy="12" r="2.4" fill="#1A1714"/><path d="M15 15l-1.3 2.4h2.6z" fill="#1A1714"/><path d="M12.5 20v4M15 20v4M17.5 20v4" stroke="#8F887A" stroke-width=".9"/></svg></button>
+<button id="summonV" hidden aria-label="Summon a vampire"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 26L9 10l6 4 6-4 4 16z" fill="#8E1626"/><path d="M8 11l7 5 7-5-2 8H10z" fill="#100D14"/><ellipse cx="15" cy="12" rx="5.5" ry="6" fill="#E6E1EA"/><path d="M9.5 11c0-4 2.5-6 5.5-6s5.5 2 5.5 6c-2-1.5-3.6-2-5.5 1-1.9-3-3.5-2.5-5.5-1z" fill="#15121A"/><circle cx="13" cy="12.6" r="1" fill="#D21E2A"/><circle cx="17" cy="12.6" r="1" fill="#D21E2A"/><path d="M13.6 15.6l.6 1.6.6-1.6M15.2 15.6l.6 1.6.6-1.6" fill="#fff"/></svg></button>
 <button class="pill" id="diveBtn" hidden>Dive into the trench</button>
 <button class="pill" id="crowGo" hidden>Let a crow go</button>
+<button class="pill" id="shopBtn" hidden>Shop</button>
+<div id="steerHint" hidden><div class="drag" aria-hidden="true"><i></i></div><p>Drag anywhere on the water to sail</p><small>Put your finger down and drag the way you want to go. Arrow keys work too.</small></div>
 <button class="pill" id="surfaceBtn" hidden>Swim back up</button>
 <button class="pill" id="iceBtn" hidden>Ice fish</button>
 <button class="pill" id="iglooBtn" hidden>Build an igloo</button>
@@ -815,6 +884,8 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 <button id="ability" class="abBtn" hidden aria-label="Ability"><span class="abIcon" id="abilityIcon"></span><i class="sweep"></i></button>
 <button id="ability2" class="abBtn" hidden aria-label="Ability"><span class="abIcon"></span><i class="sweep"></i></button>
 <button id="ability3" class="abBtn" hidden aria-label="Ability"><span class="abIcon"></span><i class="sweep"></i></button>
+<button id="ability4" class="abBtn" hidden aria-label="Ability"><span class="abIcon"></span><i class="sweep"></i></button>
+<button id="ability5" class="abBtn" hidden aria-label="Ability"><span class="abIcon"></span><i class="sweep"></i></button>
 
 <section id="shop" aria-hidden="true" aria-label="Upgrades">
   <div class="pills">
@@ -823,7 +894,8 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
   </div>
   <div class="planks">
     <button class="build" id="updateBtn" hidden><span><b>A new version is ready</b><small>Tap to update. Your game is saved first.</small></span><span class="buy">Update</span></button>
-    <h2>Upgrades <span id="tierTxt"></span></h2>
+    <h2>Upgrades <span id="tierTxt"></span><button class="pill icon" id="shopClose" aria-label="Close the shop">✕</button></h2>
+    <p id="shopNudge" hidden>Tap the ✕ to close the shop and get back on the water.</p>
     <div class="row">
       <button class="up" data-k="net"><b>Wider net</b><div class="pips"></div><small></small><div class="buy"></div></button>
       <button class="up" data-k="hold"><b>Bigger hold</b><div class="pips"></div><small></small><div class="buy"></div></button>
@@ -848,6 +920,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
     <button class="build" id="charBtn"><span><b>Your character</b><small>Who you are, and how you look.</small></span><span class="buy">Open</span></button>
     <button class="build" id="petsBtn"><span><b>Your pets</b><small>Everyone who is yours, their names, and pets you draw.</small></span><span class="buy">Open</span></button>
     <button class="build" id="badgesBtn" hidden><span><b>Badges</b><small>Who wears which badge.</small></span><span class="buy">Open</span></button>
+    <button class="build" id="labBtn" aria-pressed="false"><span><b>Experimental</b><small id="labTxt"></small></span><span class="buy" id="labOn">Off</span></button>
     <button class="build" id="carryBtn"><span><b>Play on another device</b><small>A link to this game, to open there.</small></span><span class="buy">Open</span></button>
     <button class="build" id="testerBtn" hidden><span><b>Tester</b><small>Skip ahead past a boss, or add coins.</small></span><span class="buy">Open</span></button>
   </div>
@@ -904,6 +977,15 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
       <p class="tnote" id="bargeTotal"></p>
       <button class="go" id="bargeGo">Fight!</button>
     </div>
+  </div>
+</section>
+<section id="dimCard" hidden aria-label="New dimension">
+  <div class="planks">
+    <h2>New dimension <button class="pill icon" id="dimClose" aria-label="Close">✕</button></h2>
+    <p class="tnote" id="dimLevel"></p>
+    <div class="boat"><b>Class</b><small id="dimClassSay"></small><div class="bchips" id="dimClass"></div></div>
+    <div class="boat" id="dimDiffRow"><b>Difficulty</b><small>How strong the enemies are. They get stronger every 5 rounds, up to the top of their range.</small><div class="bchips" id="dimDiff"></div></div>
+    <button class="go" id="dimGo">Through the portal!</button>
   </div>
 </section>
 <section id="orbCard" hidden aria-label="The orb">
@@ -1061,6 +1143,14 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
     <p class="joke" id="store10Joke"></p>
     <p class="tnote">Snacks go in your bag. Tap one by your hearts to eat it, ashore.</p>
     <div class="shelf" id="store10Shelf"></div>
+  </div>
+</section>
+
+<section id="store16" hidden aria-label="The man in the cloak">
+  <div class="planks">
+    <h2>The man in the cloak <button class="pill icon" id="store16Close" aria-label="Close his stall">✕</button></h2>
+    <p class="joke" id="store16Say"></p>
+    <div class="shelf" id="store16Shelf"></div>
   </div>
 </section>
 

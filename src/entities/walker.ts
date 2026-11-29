@@ -25,6 +25,7 @@
 import { dirToWorld } from '../core/iso';
 import { angDiff, clamp } from '../core/math';
 import type { ArmourLook } from '../data/armour';
+import type { Form } from '../data/druid';
 import {
   HAIR_COLOURS,
   HAT_COLOURS,
@@ -35,6 +36,7 @@ import {
   SKIPPER,
   TRICORN,
 } from '../data/look';
+import { drawDruidForm } from '../render/druidforms';
 import { AQUARIUM, AQUARIUM_FROM, AQUARIUM_MID } from '../world/aquarium';
 import { BASES, polePoint } from '../world/bases';
 import {
@@ -154,6 +156,7 @@ import {
 import { berth12, CRATES12, DOCK12, groundZ12, LANDING12, onIsle12 } from '../world/isle12';
 import { PET_HOUSE, PET_HOUSE_FROM, PET_HOUSE_MID } from '../world/pethouse';
 import { inTunnelBounds, tunnelWalkable } from '../world/stealth';
+import { berth16, boxesNear16, DOCK16, groundZ16, LANDING16, onIsle16 } from '../world/tombisle';
 import { CAGE, onFloor } from '../world/tower';
 import type { DrawView, Entity, Layer, World } from './entity';
 import { BAKERY, DRURY_LANE } from './muffinman';
@@ -317,6 +320,14 @@ export const GOAT_DOCK: Dock = {
   berth: berth15,
   landing: LANDING15,
 };
+/** Tomb Island's jetty, out from the beach below the maze's way in. */
+export const TOMB_DOCK: Dock = {
+  x: DOCK16.x,
+  y: DOCK16.y,
+  r: DOCK16.r,
+  berth: berth16,
+  landing: LANDING16,
+};
 export const DOCKS: readonly Dock[] = [
   HOME_DOCK,
   ISLE2_DOCK,
@@ -331,6 +342,7 @@ export const DOCKS: readonly Dock[] = [
   ENDLESS_N_DOCK,
   GARDEN_DOCK,
   GOAT_DOCK,
+  TOMB_DOCK,
 ];
 
 /** Into the tar round island 4 at an angle round it: wherever the boat meets the black water. */
@@ -422,6 +434,7 @@ export function onLand(x: number, y: number): boolean {
   if (onEndless(x, y)) return true;
   if (onIsle14(x, y)) return true;
   if (onIsle15(x, y)) return true;
+  if (onIsle16(x, y)) return true;
   if (Math.hypot(x - ISLE2.x, y - ISLE2.y) <= ISLE2.r - 12) return true;
   if (onIsle3(x, y)) return true;
   // Room floors, all but the black pool in the ruins behind the throne.
@@ -442,6 +455,7 @@ export function groundZ(x: number, y: number): number {
   if (onIsle12(x, y)) return groundZ12(x, y);
   if (onEndless(x, y)) return groundZ13(x, y);
   if (onIsle14(x, y)) return groundZ14(x, y);
+  if (onIsle16(x, y)) return groundZ16(x, y);
   if (inBox(x, y, PIER_BOX)) return PIER_TOP * clamp((x - PX0) / 6, 0, 1);
   const [t, o] = bridgeFrame(x, y);
   if (t >= 0 && t <= SPAN && Math.abs(o) <= HALF)
@@ -724,6 +738,7 @@ export function walkStep(
   dx: number,
   dy: number,
   build: number,
+  over = false,
 ): number {
   if (dx === 0 && dy === 0) return 0;
   for (const a of SLIDES) {
@@ -735,7 +750,10 @@ export function walkStep(
       mx = (dx * c - dy * s) * c;
       my = (dx * s + dy * c) * c;
     }
-    if ((mx !== 0 || my !== 0) && walkable(p.x + mx, p.y + my, build)) {
+    if (
+      (mx !== 0 || my !== 0) &&
+      (over ? onLand(p.x + mx, p.y + my) : walkable(p.x + mx, p.y + my, build))
+    ) {
       p.x += mx;
       p.y += my;
       return Math.hypot(mx, my);
@@ -794,6 +812,8 @@ export function walkerDepth(
   for (const p of PROPS) if (p.sort && build >= p.from) box(p.x0, p.y0, p.x1, p.y1, p.d);
   box(PIER_BOX.x0, PIER_BOX.y0, PIER_BOX.x1, PIER_BOX.y1, pierD);
   if (dog) box(dog.x - 9, dog.y - 9, dog.x + 9, dog.y + 9, dog.d);
+  // Tomb Island's maze: its walls, posts, coffins and castle.
+  for (const b of boxesNear16(x, y, SORT_REACH)) box(b.x0, b.y0, b.x1, b.y1, b.d);
   // The bridge's parts: their south sides and island ends look at the viewer.
   for (let i = 0; i < BRIDGE_PARTS; i++) {
     const t0 = i * seg;
@@ -825,6 +845,10 @@ export class Walker implements Entity {
   /** Where the boat is tied up while the figure is ashore. */
   dock: Dock = HOME_DOCK;
   z = 0;
+  /** Held by something moving it (the Warrior's Charge and Leap in New Dimensions): the stick does nothing, and it
+   * stands this high off the ground. */
+  held = false;
+  lift = 0;
   /** Facing, in world radians. */
   h = Math.PI;
   vx = 0;
@@ -838,6 +862,11 @@ export class Walker implements Entity {
   throwT = 0;
   /** Whether it carries a spear, which shows over its shoulder while it walks. */
   armed = false;
+  /** The Druid's staff in New Dimensions (data/druid.ts), in its near hand; swung out ahead in a blow. */
+  staff = false;
+  /** The Druid turned into an animal (render/druidforms.ts draws it in the figure's place): it gets over what stands
+   * in the way, keeping to the ground under it. */
+  form: Form | null = null;
   /** Whether it has the survival knife (it comes with the Honor Guard armour), at its belt; and whether the last blow
    * was a stab with it, the arm thrust forward with the knife in hand, not up in a throw. */
   knife = false;
@@ -1052,6 +1081,12 @@ export class Walker implements Entity {
       return;
     }
     if (this.state !== 'ashore') return;
+    if (this.held) {
+      this.vx = 0;
+      this.vy = 0;
+      this.z = groundZ(this.x, this.y) + this.lift;
+      return;
+    }
     // The stick points where to walk; how far it is pushed is how fast, up to full at half a push, the same in every direction.
     const mag = walkPace(Math.hypot(this.ix, this.iy));
     let tx = 0;
@@ -1069,12 +1104,12 @@ export class Walker implements Entity {
     const e = Math.min(1, dt * WALK_EASE);
     this.vx += (tx - this.vx) * e;
     this.vy += (ty - this.vy) * e;
-    const moved = walkStep(this, this.vx * dt, this.vy * dt, w.build);
+    const moved = walkStep(this, this.vx * dt, this.vy * dt, w.build, this.form !== null);
     if (Math.hypot(this.vx, this.vy) > 8) this.h = Math.atan2(this.vy, this.vx);
     const speed = dt > 0 ? moved / dt : 0;
     this.gait += (Math.min(1, speed / (WALK_SPEED * 0.6)) - this.gait) * Math.min(1, dt * 10);
     this.ph += moved * 0.42;
-    this.z = groundZ(this.x, this.y);
+    this.z = groundZ(this.x, this.y) + this.lift;
     const home = this.dock.landing;
     if (Math.hypot(this.x - home.x, this.y - home.y) > BOARD_REACH + 10) this.wandered = true;
     this.stride += moved;
@@ -1114,6 +1149,68 @@ export class Walker implements Entity {
     const s = Math.sin(this.h);
     const sw = -Math.sin(this.ph) * this.gait * side * 3;
     return [this.x + c * sw - s * 4.6 * side, this.y + s * sw + c * 4.6 * side];
+  }
+
+  /** The Druid's staff: gnarled wood, lit from the left, a curl at the top round a green-glowing seed and two
+   * leaves. Upright in the near hand; in a blow, swung out ahead. */
+  private drawStaff(v: DrawView, z: number, c: number, s: number): void {
+    const { ctx, px, py } = v;
+    const Z = v.zoom;
+    let [hx, hy] = this.hand(1);
+    let bx = hx;
+    let by = hy;
+    let bz = z + 1;
+    let tz = z + 31;
+    if (this.throwT > 0) {
+      hx = this.x + c * 7 - s * 3;
+      hy = this.y + s * 7 + c * 3;
+      bx = hx - c * 5;
+      by = hy - s * 5;
+      bz = z + 24;
+      tz = z + 12;
+      hx += c * 15;
+      hy += s * 15;
+    }
+    const X0 = px(bx, by);
+    const Y0 = py(bx, by, bz);
+    const X1 = px(hx, hy);
+    const Y1 = py(hx, hy, tz);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#6E4522';
+    ctx.lineWidth = 2.2 * Z;
+    ctx.beginPath();
+    ctx.moveTo(X0, Y0);
+    ctx.quadraticCurveTo((X0 + X1) / 2 + 1.4 * Z, (Y0 + Y1) / 2, X1, Y1);
+    ctx.stroke();
+    ctx.strokeStyle = '#A8743E';
+    ctx.lineWidth = 0.8 * Z;
+    ctx.beginPath();
+    ctx.moveTo(X0 - 0.6 * Z, Y0);
+    ctx.quadraticCurveTo((X0 + X1) / 2 + 0.8 * Z, (Y0 + Y1) / 2, X1 - 0.6 * Z, Y1);
+    ctx.stroke();
+    // The curl at its top, round its seed.
+    ctx.strokeStyle = '#6E4522';
+    ctx.lineWidth = 1.8 * Z;
+    ctx.beginPath();
+    ctx.arc(X1, Y1 - 2.6 * Z, 2.8 * Z, Math.PI * 0.6, Math.PI * 2.3);
+    ctx.stroke();
+    const glow = 0.3 + 0.1 * Math.sin(this.now * 4);
+    ctx.fillStyle = `rgba(150,240,110,${glow.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(X1, Y1 - 2.6 * Z, 4.6 * Z, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#A6F07E';
+    ctx.beginPath();
+    ctx.arc(X1, Y1 - 2.6 * Z, 1.5 * Z, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#7CC44E';
+    ctx.beginPath();
+    ctx.ellipse(X1 - 3.2 * Z, Y1 + 1.2 * Z, 2.6 * Z, 1.2 * Z, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4F8A2E';
+    ctx.beginPath();
+    ctx.ellipse(X1 + 3 * Z, Y1 + 1.6 * Z, 2.4 * Z, 1.1 * Z, -0.5, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   private drawPrints(v: DrawView): void {
@@ -1202,7 +1299,19 @@ export class Walker implements Entity {
       ctx.rect(px(x, y) - 40 * Z, py(x, y, 0) - 90 * Z, 80 * Z, 90 * Z);
       ctx.clip();
     }
-    this.drawParts(v);
+    if (this.form) {
+      const p = {
+        x: this.x,
+        y: this.y,
+        z: this.z,
+        h: this.h,
+        ph: this.ph,
+        gait: this.gait,
+        now: this.now,
+        ground: Math.min(this.z, groundZ(this.x, this.y)),
+      };
+      drawDruidForm(v, this.form, { ...p, claw: this.throwT });
+    } else this.drawParts(v);
     if (sunk) ctx.restore();
   }
 
@@ -1342,6 +1451,7 @@ export class Walker implements Entity {
       ctx.strokeStyle = shirt;
       ctx.lineWidth = 2.2 * Z;
     }
+    if (this.staff) this.drawStaff(v, z, c, s);
     if (v.dark > 0.2 && !this.diving && crawl <= 0.5) {
       const [hx, hy] = this.hand(-1);
       ctx.fillStyle = '#FFE9A8';
@@ -1550,6 +1660,38 @@ export class Walker implements Entity {
     const { ctx } = v;
     const Z = v.zoom;
     const hood = out.hood ?? out.coat;
+    // The skull cloak: a black hood, and in it a bone-white skull mask, its eye sockets and nose dark, its teeth drawn.
+    if (out.skull) {
+      ctx.fillStyle = hood;
+      ctx.beginPath();
+      ctx.arc(hx, hy - 0.6 * Z, 4.6 * Z, 0, Math.PI * 2);
+      ctx.fill();
+      if (fy > -0.1) {
+        const mx = hx + fx * 1.2 * Z;
+        ctx.fillStyle = '#ECE5D3';
+        ctx.beginPath();
+        ctx.ellipse(mx, hy + 0.2 * Z, 3.1 * Z, 3.3 * Z, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1A1714';
+        for (const e of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(mx + e * 1.3 * Z, hy - 0.2 * Z, 0.9 * Z, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillRect(mx - 0.35 * Z, hy + 0.9 * Z, 0.7 * Z, 0.8 * Z);
+        ctx.strokeStyle = '#8F887A';
+        ctx.lineWidth = 0.4 * Z;
+        ctx.beginPath();
+        ctx.moveTo(mx - 1.4 * Z, hy + 2.4 * Z);
+        ctx.lineTo(mx + 1.4 * Z, hy + 2.4 * Z);
+        for (const t of [-0.7, 0, 0.7]) {
+          ctx.moveTo(mx + t * Z, hy + 2 * Z);
+          ctx.lineTo(mx + t * Z, hy + 2.8 * Z);
+        }
+        ctx.stroke();
+      }
+      return;
+    }
     // The tails behind the head first, when it faces us; in front of it when it faces away.
     const tails = () => {
       const sw = Math.sin(this.now * 9) * 0.7 * Z;

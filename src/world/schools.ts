@@ -124,6 +124,8 @@ export function createSchools(
 
 /** The schools past the buoys, out where only the flagship goes. */
 export function createDeepSchools(R: () => number = rng(DEEP_SEED)): School[] {
+  // The fog wall to Tomb Island's sea stood in the deep's west for an evening and moved this one up out of it; it
+  // stands past the white buoys now (world/fogsea.ts), so the deep's west school swims where it always did.
   return createSchools(R, DEEP_RINGS, MARGIN - DEEP, WS - MARGIN + DEEP);
 }
 

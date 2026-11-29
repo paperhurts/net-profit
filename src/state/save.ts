@@ -10,6 +10,7 @@ import { type Badges, noBadges, parseBadges } from '../data/badges';
 import { type BargeSetup, defaultBarge, parseBarge } from '../data/barge';
 import { type Battles, parseBattles } from '../data/battle';
 import { type Crew, DEFAULT_CREW, parseCrew } from '../data/crew';
+import { type DimSave, noDims, parseDims, untouchedDims } from '../data/dimension';
 import {
   BEETLES_MAX,
   DRONE_COLOURS,
@@ -413,6 +414,32 @@ export type SaveData = {
    * (data/goatcave.ts), for the Goat Almanac, there once one is found.
    */
   goat: { up: boolean; seen: boolean; jokes?: number; kinds?: string[] };
+  /**
+   * Tomb Island (world/tombisle.ts): whether the boat has sailed into its fog bank and sighted it, and whether the lever
+   * in its maze has been pulled, clearing the fog off it for good (there once it has). Missing in old saves and read
+   * as neither; left out of the save until it is sighted. From its merchant: the torch and the skull cloak, there once
+   * bought, and how many of his hints have been bought, there once one has.
+   */
+  tomb: {
+    seen: boolean;
+    lever?: boolean;
+    torch?: boolean;
+    skull?: boolean;
+    hints?: number;
+    /** Necromanda beaten (part seven), there once he is. */
+    boss?: boolean;
+    /** The fog sea's skeletons (part eight) beaten at least once, a bit each in world/fogbones.ts BONE_KINDS's order,
+     * there once one is. */
+    bones?: number;
+    /** The summoning staff from its merchant, there once bought. */
+    staff?: boolean;
+    /** The story (part nine): the arrival scene seen, the first time through the wall of fog; and the story element
+     * won off Necromanda, a torn chart of a second tar island. Each there once true. */
+    arrived?: boolean;
+    chart?: boolean;
+    /** The day Necromanda was last beaten: his hall stands empty that day, and he is back the next. */
+    bossDay?: number;
+  };
   /** The snook: casts made, fish landed, kept, giants, the best in inches, and the day of the first. */
   snook: {
     casts: number;
@@ -425,6 +452,11 @@ export type SaveData = {
   trip: Trip | null;
   /** How the keyboard steers: drive the boat (A/D turn, W throttle) or point it like the stick. */
   keys: KeyMode;
+  /** The Experimental switch in the shop (data/experimental.ts), off by default; missing in old saves, read as off. */
+  experimental: boolean;
+  /** New Dimensions (data/dimension.ts): the portal gun bought, and the best round beaten; missing in old saves, read
+   * as neither, and left out of the save until there is one. */
+  dims: DimSave;
 };
 
 export type KeyMode = 'drive' | 'point';
@@ -438,6 +470,11 @@ export type Bounds = {
   worldSize: number;
   /** How far past the buoys a boat can be; a flagship saved out in the deep stays there. */
   deep?: number;
+  /**
+   * Seas of their own, off past the rest (the fog sea, world/fogsea.ts): a boat saved inside one stays there rather than
+   * being pulled back to the edge of the sea it is not in.
+   */
+  pockets?: readonly { x0: number; x1: number; y0: number; y1: number }[];
   /** Hold capacity per hold level, to trim a restored hold that no longer fits. */
   holdCaps: readonly number[];
 };
@@ -600,9 +637,12 @@ export function defaultSave(b: Bounds): SaveData {
     pets: noPets(),
     garden: noGarden(),
     goat: { up: false, seen: false },
+    tomb: { seen: false },
     snook: { casts: 0, landed: 0, kept: 0, giant: 0, best: 0, firstDay: 0 },
     trip: null,
     keys: 'drive',
+    experimental: false,
+    dims: noDims(),
   };
 }
 
@@ -666,8 +706,13 @@ function parseTrip(raw: unknown, b: Bounds, holdLevel: number): Trip | null {
   const y = Number(t.y);
   if (Number.isFinite(x) && Number.isFinite(y)) {
     const deep = b.deep ?? 0;
-    trip.x = between(x, 160 - deep, b.worldSize - 160 + deep);
-    trip.y = between(y, 160 - deep, b.worldSize - 160 + deep);
+    const pocket = b.pockets?.find((p) => x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1);
+    trip.x = pocket
+      ? between(x, pocket.x0 + 40, pocket.x1 - 40)
+      : between(x, 160 - deep, b.worldSize - 160 + deep);
+    trip.y = pocket
+      ? between(y, pocket.y0 + 40, pocket.y1 - 40)
+      : between(y, 160 - deep, b.worldSize - 160 + deep);
   }
   const h = Number(t.h);
   if (Number.isFinite(h)) trip.h = h;
@@ -897,6 +942,24 @@ export function parseSave(raw: string | null, b: Bounds): SaveData {
   }
   d.pets = parsePets(o.pets);
   d.garden = parseGarden(o.garden);
+  if (o.tomb && typeof o.tomb === 'object') {
+    const t = o.tomb as Record<string, unknown>;
+    // Pulled means found, whatever the save says.
+    d.tomb = { seen: t.seen === true || t.lever === true };
+    if (t.lever === true) d.tomb.lever = true;
+    if (t.torch === true) d.tomb.torch = true;
+    if (t.skull === true) d.tomb.skull = true;
+    if (t.boss === true) d.tomb.boss = true;
+    if (t.staff === true) d.tomb.staff = true;
+    if (t.arrived === true) d.tomb.arrived = true;
+    if (t.chart === true) d.tomb.chart = true;
+    const bossDay = Math.floor(Number(t.bossDay));
+    if (bossDay > 0 && bossDay < 1e6) d.tomb.bossDay = bossDay;
+    const hints = Math.floor(Number(t.hints));
+    if (hints > 0 && hints <= 9999) d.tomb.hints = hints;
+    const bones = Math.floor(Number(t.bones));
+    if (bones > 0 && bones <= 255) d.tomb.bones = bones;
+  }
   if (o.goat && typeof o.goat === 'object') {
     const g = o.goat as Record<string, unknown>;
     // Seen means it is up, whatever the save says.
@@ -939,6 +1002,8 @@ export function parseSave(raw: string | null, b: Bounds): SaveData {
   }
   d.trip = parseTrip(o.trip, b, d.lv.hold);
   d.keys = o.keys === 'point' ? 'point' : 'drive';
+  d.experimental = o.experimental === true;
+  d.dims = parseDims(o.dims);
   return d;
 }
 
@@ -1080,8 +1145,11 @@ export function serializeSave(d: SaveData): string {
     pets: petsForSave(d.pets),
     garden: untouchedGarden(d.garden) ? undefined : d.garden,
     goat: d.goat.up ? d.goat : undefined,
+    tomb: d.tomb.seen || d.tomb.arrived ? d.tomb : undefined,
     snook: d.snook,
     trip: d.trip ?? undefined,
     keys: d.keys,
+    experimental: d.experimental || undefined,
+    dims: untouchedDims(d.dims) ? undefined : d.dims,
   });
 }

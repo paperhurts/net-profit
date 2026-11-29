@@ -1475,3 +1475,139 @@ describe('Goat Isle', () => {
     }
   });
 });
+
+describe('Tomb Island', () => {
+  it('an old save has not found it; found, and its lever pulled, it keeps both, and it is left out until found', () => {
+    const s = parseSave(legacy, bounds);
+    expect(s.tomb).toEqual({ seen: false });
+    expect(JSON.parse(serializeSave(s))).not.toHaveProperty('tomb');
+    s.tomb = { seen: true };
+    expect(parseSave(serializeSave(s), bounds).tomb).toEqual({ seen: true });
+    s.tomb = { seen: true, lever: true };
+    expect(parseSave(serializeSave(s), bounds).tomb).toEqual({ seen: true, lever: true });
+    // Pulled means found; anything odd reads as neither, and the rest loads as before.
+    expect(parseSave(JSON.stringify({ ...s, tomb: { lever: true } }), bounds).tomb).toEqual({
+      seen: true,
+      lever: true,
+    });
+    const odd = parseSave(JSON.stringify({ ...s, tomb: 'doom' }), bounds);
+    expect(odd.tomb).toEqual({ seen: false });
+    expect(odd.coins).toBe(s.coins);
+  });
+});
+
+describe("Tomb Island's story", () => {
+  it('keeps the arrival seen and the chart won, and saves the arrival before the island is sighted', () => {
+    const s = parseSave(legacy, bounds);
+    s.tomb = { seen: false, arrived: true };
+    expect(parseSave(serializeSave(s), bounds).tomb).toEqual({ seen: false, arrived: true });
+    s.tomb = { seen: true, boss: true, chart: true };
+    expect(parseSave(serializeSave(s), bounds).tomb).toEqual({
+      seen: true,
+      boss: true,
+      chart: true,
+    });
+  });
+});
+
+describe("Tomb Island's summoning staff", () => {
+  it('keeps the staff once bought, and only a true', () => {
+    const s = parseSave(legacy, bounds);
+    s.tomb = { seen: true, staff: true };
+    expect(parseSave(serializeSave(s), bounds).tomb).toEqual({ seen: true, staff: true });
+    expect(
+      parseSave(JSON.stringify({ ...s, tomb: { seen: true, staff: 'yes' } }), bounds).tomb,
+    ).toEqual({
+      seen: true,
+    });
+  });
+});
+
+describe("the fog sea's skeletons", () => {
+  it('keeps which have been beaten, a bit each, and drops anything odd', () => {
+    const s = parseSave(legacy, bounds);
+    s.tomb = { seen: true, bones: 0b101 };
+    expect(parseSave(serializeSave(s), bounds).tomb).toEqual({ seen: true, bones: 5 });
+    for (const bones of [0, -3, 'x', null])
+      expect(parseSave(JSON.stringify({ ...s, tomb: { seen: true, bones } }), bounds).tomb).toEqual(
+        {
+          seen: true,
+        },
+      );
+  });
+});
+
+describe("Tomb Island's merchant", () => {
+  it('keeps the torch, the skull cloak and the hints bought, and drops anything odd', () => {
+    const s = parseSave(legacy, bounds);
+    s.tomb = { seen: true, torch: true, skull: true, hints: 3 };
+    expect(parseSave(serializeSave(s), bounds).tomb).toEqual({
+      seen: true,
+      torch: true,
+      skull: true,
+      hints: 3,
+    });
+    const odd = parseSave(
+      JSON.stringify({ ...s, tomb: { seen: true, torch: 'yes', hints: -4 } }),
+      bounds,
+    );
+    expect(odd.tomb).toEqual({ seen: true });
+  });
+});
+
+describe('the fog sea', () => {
+  it('keeps a boat saved out in the fog sea there, and still pulls back one saved past the sea it is in', async () => {
+    const { FOG_SEA, FOG_MID } = await import('../../src/world/fogsea');
+    const b = { ...bounds, deep: 5400, pockets: [FOG_SEA] };
+    const s = parseSave(legacy, b);
+    s.trip = { x: FOG_MID.x, y: FOG_MID.y + 1000, h: 0, clock: 0.3, hold: [] };
+    expect(parseSave(serializeSave(s), b).trip?.x).toBe(FOG_MID.x);
+    s.trip = { x: -20000, y: 2400, h: 0, clock: 0.3, hold: [] };
+    expect(parseSave(serializeSave(s), b).trip?.x).toBe(160 - 5400);
+  });
+});
+
+describe('New Dimensions and the Experimental switch', () => {
+  it('an old save has the switch off and no portal gun, and leaves both out until touched', () => {
+    const s = parseSave(legacy, bounds);
+    expect(s.experimental).toBe(false);
+    expect(s.dims).toEqual({
+      gun: false,
+      best: 0,
+      kills: 0,
+      diff: 'easy',
+      peppers: 0,
+      cls: 'warrior',
+    });
+    const out = JSON.parse(serializeSave(s));
+    expect(out).not.toHaveProperty('experimental');
+    expect(out).not.toHaveProperty('dims');
+  });
+  it('keeps the switch on, the gun and the best round', () => {
+    const s = parseSave(legacy, bounds);
+    s.experimental = true;
+    s.dims = { gun: true, best: 7, kills: 120, diff: 'hard', peppers: 2, cls: 'wizard' };
+    const back = parseSave(serializeSave(s), bounds);
+    expect(back.experimental).toBe(true);
+    expect(back.dims).toEqual({
+      gun: true,
+      best: 7,
+      kills: 120,
+      diff: 'hard',
+      peppers: 2,
+      cls: 'wizard',
+    });
+    // Anything odd reads as off and neither, and the rest loads as before.
+    const odd = parseSave(JSON.stringify({ ...s, experimental: 'yes', dims: 'doom' }), bounds);
+    expect(odd.experimental).toBe(false);
+    expect(odd.dims).toEqual({
+      gun: false,
+      best: 0,
+      kills: 0,
+      diff: 'easy',
+      peppers: 0,
+      cls: 'warrior',
+    });
+    expect(odd.coins).toBe(s.coins);
+  });
+});

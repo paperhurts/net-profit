@@ -25,7 +25,18 @@ import { angDiff, clamp } from '../core/math';
 import type { DrawView, Entity, Layer, World } from './entity';
 import { walkStep } from './walker';
 
-export type UndeadKind = 'skeleton' | 'archer' | 'zombie' | 'ghost' | 'necro' | 'lagoon';
+export type UndeadKind =
+  | 'skeleton'
+  | 'archer'
+  | 'zombie'
+  | 'ghost'
+  | 'necro'
+  | 'lagoon'
+  | 'mummy'
+  | 'vampire'
+  | 'mummyElite'
+  | 'necroElite'
+  | 'necromanda';
 
 export type UndeadSpec = {
   hp: number;
@@ -122,6 +133,106 @@ export const UNDEAD: Readonly<Record<UndeadKind, UndeadSpec>> = {
     damage: 1,
     scale: 1.05,
   },
+  // Tomb Island's, out of its coffins (the kid's "Coffins hold mummies and vampires"), at a zombie's toughness to start:
+  // the mummy slow and wrapped, the vampire quick, its swing sooner.
+  mummy: {
+    hp: 8,
+    speed: 30,
+    reach: 22,
+    windup: 0.7,
+    keep: 0,
+    shoot: 0,
+    block: false,
+    summon: 0,
+    damage: 1,
+    scale: 1.1,
+  },
+  vampire: {
+    hp: 8,
+    speed: 64,
+    reach: 20,
+    windup: 0.45,
+    keep: 0,
+    shoot: 0,
+    block: false,
+    summon: 0,
+    damage: 1,
+    scale: 1.05,
+  },
+  // Tomb Island's elites (part five), the kid's: "a mummy elite with a sword", twice a mummy's hits, its sword reaching
+  // further and taking three hearts ("they are elite soldiers", his word through the owner, 2026-11-08); and "a big necromancer" that "does 1 more damage": it comes at you swinging its staff for two hearts where
+  // a necromancer keeps back, and raises skeletons as it comes.
+  mummyElite: {
+    hp: 16,
+    speed: 34,
+    reach: 28,
+    windup: 0.6,
+    keep: 0,
+    shoot: 0,
+    block: false,
+    summon: 0,
+    damage: 3,
+    scale: 1.45,
+  },
+  // The boss, the kid's Necromanda (part seven): "2 damage, 10 hits", laughing "ha ha". Ten hits whatever the spear
+  // (Horde.hit counts each as one), a staff swing for two hearts, and skeletons raised as he comes.
+  necromanda: {
+    hp: 10,
+    speed: 44,
+    reach: 30,
+    windup: 0.7,
+    keep: 0,
+    shoot: 0,
+    block: false,
+    summon: 7,
+    damage: 2,
+    scale: 1.75,
+  },
+  necroElite: {
+    hp: 14,
+    speed: 40,
+    reach: 26,
+    windup: 0.65,
+    keep: 0,
+    shoot: 0,
+    block: false,
+    summon: 6,
+    damage: 2,
+    scale: 1.5,
+  },
+};
+
+/** How a zombie-shaped one looks: a zombie, a mummy in its wrappings, a vampire in its cape. */
+type ZombieLook = {
+  legs: string;
+  clothes: string;
+  skin: string;
+  eyes: string;
+  wraps?: boolean;
+  cape?: boolean;
+  /** The mummy elite's: a gold band on its brow, and a sword in its hand. */
+  sword?: boolean;
+};
+const ZOMBIE: ZombieLook = {
+  legs: '#4A3E30',
+  clothes: '#5B6B4A',
+  skin: '#8FB06A',
+  eyes: '#26301C',
+};
+const MUMMY: ZombieLook = {
+  legs: '#CFC3A2',
+  clothes: '#D8CCAA',
+  skin: '#E2D7B9',
+  eyes: '#F2C53A',
+  wraps: true,
+};
+const MUMMY_ELITE: ZombieLook = { ...MUMMY, clothes: '#C9B98E', sword: true };
+const VAMPIRE: ZombieLook = {
+  legs: '#1E1A24',
+  clothes: '#1E1A24',
+  skin: '#E6E1EA',
+  eyes: '#D21E2A',
+  cape: true,
 };
 
 /** The swing: how long it lands for after the warning, then how long it is open before it moves again. */
@@ -292,7 +403,11 @@ export class Horde implements Entity {
     let best: Undead | null = null;
     let bd = reach;
     for (const u of this.list) {
-      if (u.kind !== 'necro' || !Horde.up(u)) continue;
+      if (
+        (u.kind !== 'necro' && u.kind !== 'necroElite' && u.kind !== 'necromanda') ||
+        !Horde.up(u)
+      )
+        continue;
       const d = Math.hypot(u.x - x, u.y - y);
       if (d <= bd) {
         bd = d;
@@ -329,7 +444,8 @@ export class Horde implements Entity {
       this.onBlock?.(u);
       return true;
     }
-    u.hp = Math.max(0, u.hp - power);
+    // Necromanda takes his ten hits one at a time, whatever strikes them.
+    u.hp = Math.max(0, u.hp - (u.kind === 'necromanda' ? 1 : power));
     u.flash = 0.2;
     const d = Math.hypot(u.x - fx, u.y - fy) || 1;
     walkStep(u, ((u.x - fx) / d) * 8, ((u.y - fy) / d) * 8, 99);
@@ -575,8 +691,21 @@ export class Horde implements Entity {
     const moving = u.state === 'walk';
     const stride = moving ? Math.sin(u.ph * 9) * 3 * k : 0;
     if (u.kind === 'ghost') this.drawGhost(v, u, sx, base, k, W);
-    else if (u.kind === 'necro') this.drawNecro(v, u, sx, base, k, W, face);
+    else if (u.kind === 'necro' || u.kind === 'necroElite' || u.kind === 'necromanda')
+      this.drawNecro(v, u, sx, base, k, W, face);
     else if (u.kind === 'zombie') this.drawZombie(v, u, sx, base, k, W, face, stride);
+    else if (u.kind === 'mummy' || u.kind === 'vampire' || u.kind === 'mummyElite')
+      this.drawZombie(
+        v,
+        u,
+        sx,
+        base,
+        k,
+        W,
+        face,
+        stride,
+        u.kind === 'mummy' ? MUMMY : u.kind === 'vampire' ? VAMPIRE : MUMMY_ELITE,
+      );
     else if (u.kind === 'lagoon') this.drawLagoon(v, u, sx, base, k, W, face, stride);
     else this.drawSkeleton(v, u, sx, base, k, W, face, stride);
     if (u.state === 'rise') ctx.restore();
@@ -686,11 +815,34 @@ export class Horde implements Entity {
     W: (c: string) => string,
     face: number,
     stride: number,
+    look: ZombieLook = ZOMBIE,
   ): void {
     const { ctx, T } = v;
-    const sway = Math.sin(u.ph * 3) * 1.5 * k;
+    const sway = Math.sin(u.ph * 3) * (look.cape ? 0.5 : 1.5) * k;
+    // A vampire's cape behind it, the kid's "look like draclea": black outside and red within, wide to the
+    // ground, flaring as it comes and spread like wings as it lunges.
+    if (look.cape) {
+      const flare =
+        (u.state === 'walk' ? Math.sin(u.ph * 6) * 1.5 : 0) + (u.state === 'windup' ? 4 : 0);
+      const cape = (w: number, top: number) => {
+        ctx.beginPath();
+        ctx.moveTo(sx - 6 * k, base - top * k);
+        ctx.lineTo(sx + 6 * k, base - top * k);
+        ctx.lineTo(sx + (w + flare) * k, base - 0.5 * k);
+        ctx.lineTo(sx + w * 0.5 * k, base + 0.8 * k);
+        ctx.lineTo(sx, base - 0.2 * k);
+        ctx.lineTo(sx - w * 0.5 * k, base + 0.8 * k);
+        ctx.lineTo(sx - (w + flare) * k, base - 0.5 * k);
+        ctx.closePath();
+        ctx.fill();
+      };
+      ctx.fillStyle = W('#100D14');
+      cape(11.5, 22);
+      ctx.fillStyle = W('#8E1626');
+      cape(9, 20);
+    }
     ctx.lineCap = 'round';
-    ctx.strokeStyle = W('#4A3E30');
+    ctx.strokeStyle = W(look.legs);
     ctx.lineWidth = 2.6 * k;
     for (const side of [-1, 1]) {
       ctx.beginPath();
@@ -699,7 +851,7 @@ export class Horde implements Entity {
       ctx.stroke();
     }
     // Torn clothes.
-    ctx.fillStyle = W('#5B6B4A');
+    ctx.fillStyle = W(look.clothes);
     ctx.beginPath();
     ctx.moveTo(sx - 5 * k + sway, base - 21 * k);
     ctx.lineTo(sx + 5 * k + sway, base - 21 * k);
@@ -709,30 +861,150 @@ export class Horde implements Entity {
     ctx.lineTo(sx - 5.5 * k, base - 9 * k);
     ctx.closePath();
     ctx.fill();
+    // A vampire's white shirt front, and a gold medallion on a red ribbon.
+    if (look.cape) {
+      ctx.fillStyle = W('#EDE8EE');
+      ctx.beginPath();
+      ctx.moveTo(sx - 2.2 * k + sway, base - 21 * k);
+      ctx.lineTo(sx + 2.2 * k + sway, base - 21 * k);
+      ctx.lineTo(sx + sway * 0.6, base - 14 * k);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = W('#B01E2E');
+      ctx.lineWidth = 0.6 * k;
+      ctx.beginPath();
+      ctx.moveTo(sx - 2.4 * k + sway, base - 21 * k);
+      ctx.lineTo(sx + sway * 0.7, base - 16.6 * k);
+      ctx.lineTo(sx + 2.4 * k + sway, base - 21 * k);
+      ctx.stroke();
+      ctx.fillStyle = W('#E8C04A');
+      ctx.beginPath();
+      ctx.arc(sx + sway * 0.7, base - 16 * k, 1.2 * k, 0, Math.PI * 2);
+      ctx.fill();
+    }
     // Arms out in front, raised high for the swing.
     const up = u.state === 'windup' ? 7 : u.state === 'swing' ? -2 : 2;
-    ctx.strokeStyle = W('#8FB06A');
+    // A mummy's wrappings across its body.
+    if (look.wraps) {
+      ctx.strokeStyle = W('#A89A78');
+      ctx.lineWidth = 0.7 * k;
+      ctx.beginPath();
+      for (const y of [-19, -16, -13, -10]) {
+        ctx.moveTo(sx - 5 * k + sway, base + y * k);
+        ctx.lineTo(sx + 5 * k + sway, base + (y + 1.5) * k);
+      }
+      ctx.stroke();
+    }
+    // Bare arms; a vampire's in black sleeves, its pale hands clawed.
+    ctx.strokeStyle = W(look.cape ? look.clothes : look.skin);
     ctx.lineWidth = 2.2 * k;
     for (const side of [-1, 1]) {
       ctx.beginPath();
       ctx.moveTo(sx + side * 3.5 * k + sway, base - 18 * k);
       ctx.lineTo(sx + face * 9 * k + side * 1.5 * k + sway, base - (17 + up) * k);
       ctx.stroke();
+      if (look.cape) {
+        ctx.fillStyle = W(look.skin);
+        ctx.beginPath();
+        ctx.arc(
+          sx + face * 9.6 * k + side * 1.5 * k + sway,
+          base - (17 + up) * k,
+          1.2 * k,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
     }
-    // A lolling green head with dark eyes.
-    const hx = sx + sway + Math.sin(T * 2 + u.ph) * 0.8 * k;
+    // A lolling green head with dark eyes (a vampire holds its still).
+    const hx = sx + sway + (look.cape ? 0 : Math.sin(T * 2 + u.ph) * 0.8 * k);
     const hy = base - 25 * k;
-    ctx.fillStyle = W('#8FB06A');
+    // A vampire's high stiff collar, standing up behind its head, red within.
+    if (look.cape) {
+      for (const [c, w, t] of [
+        ['#100D14', 7.6, 8.4],
+        ['#8E1626', 6.2, 7],
+      ] as const) {
+        ctx.fillStyle = W(c);
+        ctx.beginPath();
+        ctx.moveTo(hx - 3 * k, base - 20.6 * k);
+        ctx.lineTo(hx - w * k, hy - t * k + 2 * k);
+        ctx.lineTo(hx - 2 * k, hy - 1 * k);
+        ctx.lineTo(hx + 2 * k, hy - 1 * k);
+        ctx.lineTo(hx + w * k, hy - t * k + 2 * k);
+        ctx.lineTo(hx + 3 * k, base - 20.6 * k);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = W(look.skin);
     ctx.beginPath();
     ctx.arc(hx, hy, 4.4 * k, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#26301C';
+    if (look.wraps) {
+      ctx.strokeStyle = W('#A89A78');
+      ctx.lineWidth = 0.6 * k;
+      ctx.beginPath();
+      ctx.moveTo(hx - 4 * k, hy - 2 * k);
+      ctx.lineTo(hx + 4 * k, hy - 1 * k);
+      ctx.moveTo(hx - 4 * k, hy + 2.4 * k);
+      ctx.lineTo(hx + 4 * k, hy + 1.6 * k);
+      ctx.stroke();
+    }
+    if (look.cape) {
+      // Slicked black hair to a point.
+      ctx.fillStyle = W('#15121A');
+      ctx.beginPath();
+      ctx.arc(hx, hy - 1.2 * k, 4.4 * k, Math.PI, Math.PI * 2);
+      ctx.lineTo(hx, hy - 0.4 * k);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = look.eyes;
     for (const e of [-1, 1]) {
       ctx.beginPath();
       ctx.arc(hx + face * 0.8 * k + e * 1.6 * k, hy - 0.3 * k, 0.9 * k, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.fillRect(hx + face * 0.5 * k - 1.4 * k, hy + 2 * k, 2.8 * k, 0.8 * k);
+    // A vampire's two fangs.
+    if (look.cape) {
+      ctx.fillStyle = W('#FFFFFF');
+      for (const e of [-1, 1]) {
+        const fx = hx + face * 0.5 * k + e * 0.9 * k;
+        ctx.beginPath();
+        ctx.moveTo(fx - 0.45 * k, hy + 2.6 * k);
+        ctx.lineTo(fx + 0.45 * k, hy + 2.6 * k);
+        ctx.lineTo(fx, hy + 3.9 * k);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    if (look.sword) {
+      // A gold band on its brow, and a curved sword held out, raised high for the swing.
+      ctx.fillStyle = W('#E2B33C');
+      ctx.fillRect(hx - 4.4 * k, hy - 2.6 * k, 8.8 * k, 1.3 * k);
+      const up = u.state === 'windup' ? 1 : u.state === 'swing' ? -0.6 : 0.2;
+      const handX = sx + face * 9 * k + sway;
+      const handY = base - 18 * k;
+      ctx.strokeStyle = W('#C9CED6');
+      ctx.lineWidth = 1.6 * k;
+      ctx.beginPath();
+      ctx.moveTo(handX, handY);
+      ctx.quadraticCurveTo(
+        handX + face * 6 * k,
+        handY - (6 + up * 8) * k,
+        handX + face * 3 * k,
+        handY - (13 + up * 6) * k,
+      );
+      ctx.stroke();
+      ctx.strokeStyle = W('#8A6A2A');
+      ctx.lineWidth = 2 * k;
+      ctx.beginPath();
+      ctx.moveTo(handX - 2 * k, handY + 0.5 * k);
+      ctx.lineTo(handX + 2 * k, handY - 0.5 * k);
+      ctx.stroke();
+    }
   }
 
   /** A lagoon creature: green and scaly, a fin for a crest, big pale eyes, gills, and webbed claws. */
@@ -915,5 +1187,32 @@ export class Horde implements Entity {
     ctx.beginPath();
     ctx.arc(gx, base - 32 * k, 2.4 * k, 0, Math.PI * 2);
     ctx.fill();
+    // The big necromancer: a crown of bone spikes on its hood, and its staff flaring as it winds up to swing.
+    // Necromanda's is the same, in gold and taller, a green gem in its middle.
+    if (u.kind === 'necroElite' || u.kind === 'necromanda') {
+      const boss = u.kind === 'necromanda';
+      ctx.fillStyle = W(boss ? '#E2B33C' : '#EDE8DA');
+      for (let i = -2; i <= 2; i++) {
+        const cx = sx + i * 2 * k;
+        ctx.beginPath();
+        ctx.moveTo(cx - 1 * k, base - 29 * k);
+        ctx.lineTo(cx, base - (32.5 + (i === 0 ? 1.5 : 0) + (boss ? 1.5 : 0)) * k);
+        ctx.lineTo(cx + 1 * k, base - 29 * k);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (boss) {
+        ctx.fillStyle = '#7CFF9A';
+        ctx.beginPath();
+        ctx.arc(sx, base - 30.2 * k, 0.9 * k, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (u.state === 'windup') {
+        ctx.fillStyle = rgba('#B8FF7C', 0.35 + 0.25 * Math.sin(T * 20));
+        ctx.beginPath();
+        ctx.arc(gx, base - 32 * k, 8 * k, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 }

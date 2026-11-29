@@ -13,6 +13,8 @@ export type Note = [f: number, d: number, type: Wave, vol: number, slide: number
 
 let ac: AudioContext | null = null;
 let muted = false;
+/** The game is out of sight (quietWhileHidden): nothing wakes the sound until it is back. */
+let away = false;
 
 /** Create the context on the first user gesture and wake it if the browser slept it. */
 export function unlock(): void {
@@ -24,7 +26,42 @@ export function unlock(): void {
       // No audio on this device; the game is fine without it.
     }
   }
-  if (ac && ac.state === 'suspended') ac.resume();
+  if (ac && ac.state === 'suspended' && !away) ac.resume();
+}
+
+/**
+ * Hidden, the game goes quiet (the owner, 2026-11-13: on her Android phone the sound played on with Chrome in the
+ * background). The frames stop when the page is hidden, but the ambience's loops and any note already scheduled run
+ * on in the audio context, so it is put to sleep while hidden and woken when the page shows again (a tap wakes it too,
+ * through unlock, should the browser want one). While it is away nothing else wakes it (2026-11-14: it came back for
+ * a friend of hers), and coming back wakes it from Safari's "interrupted" as well as from asleep.
+ */
+export function quietWhileHidden(hidden: boolean): void {
+  away = hidden;
+  if (!ac) return;
+  try {
+    if (hidden) {
+      if (ac.state === 'running') void ac.suspend();
+    } else if (ac.state !== 'running' && ac.state !== 'closed') void ac.resume();
+  } catch {
+    // An engine that cannot sleep or wake: the next tap's unlock tries again.
+  }
+}
+
+/**
+ * On a phone, the browser no longer in front (it lost focus) puts the sound to sleep too: an app's own little browser,
+ * the kind a link opens inside a chat, may never say the page is hidden. Unlike hidden this holds nothing asleep, so a
+ * tap always wakes it, in case a browser is slow to say it has focus again; back in front, it wakes unless hidden.
+ */
+export function quietWhileUnfocused(blurred: boolean): void {
+  if (!ac) return;
+  try {
+    if (blurred) {
+      if (ac.state === 'running') void ac.suspend();
+    } else if (!away && ac.state !== 'running' && ac.state !== 'closed') void ac.resume();
+  } catch {
+    // As above.
+  }
 }
 
 export function setMuted(m: boolean): void {
@@ -334,6 +371,60 @@ export const cues = {
   clang(): void {
     tone(1320, 0.08, 'square', 0.05, 0.9);
     tone(1760, 0.3, 'triangle', 0.04, 0.98, 0.02);
+  },
+  /** The Mage's Slow Time (data/mage.ts): a grandfather clock lands and GONGS, then bounces twice, a deep bell ringing out. */
+  gong(): void {
+    tone(98, 1.6, 'sine', 0.12, 0.99);
+    tone(196, 1.2, 'triangle', 0.05, 0.995);
+    tone(294, 0.9, 'sine', 0.035, 1, 0.01);
+    tone(523, 0.5, 'sine', 0.02, 0.98, 0.02);
+    tone(110, 0.5, 'sine', 0.06, 0.99, 0.35);
+    tone(123, 0.3, 'sine', 0.035, 0.99, 0.6);
+  },
+  /** The Healer's Shooting Stars (data/healer.ts): a quick bright twinkle. */
+  twinkle(): void {
+    tone(1568, 0.08, 'triangle', 0.035, 1.2);
+    tone(2093, 0.12, 'sine', 0.025, 1.1, 0.04);
+  },
+  /** Her Moonbeams: pew pew, a falling silver zap. */
+  pew(): void {
+    tone(1400, 0.1, 'square', 0.025, 0.4);
+  },
+  /** Her Sunshine: a warm rising chord that blooms. */
+  sunburst(): void {
+    tone(392, 0.9, 'triangle', 0.06, 1.5);
+    tone(523, 0.8, 'sine', 0.05, 1.5, 0.05);
+    tone(659, 0.7, 'sine', 0.04, 1.5, 0.1);
+    tone(784, 0.6, 'sine', 0.03, 1.5, 0.15);
+  },
+  /** The Druid's forest ball and Call of the Forest (data/druid.ts): a leafy rustle. */
+  rustle(): void {
+    tone(260, 0.16, 'sawtooth', 0.02, 0.6);
+    tone(340, 0.14, 'triangle', 0.03, 0.7, 0.05);
+  },
+  /** His Ground Golem coming up out of the floor: a low stony rumble. */
+  rumble(): void {
+    tone(70, 0.6, 'sawtooth', 0.06, 0.7);
+    tone(55, 0.7, 'triangle', 0.07, 0.8, 0.12);
+  },
+  /** The Druid turning into the owl: hoo-hoo. */
+  owlHoot(): void {
+    tone(440, 0.16, 'sine', 0.05, 0.92);
+    tone(392, 0.28, 'sine', 0.05, 0.88, 0.22);
+  },
+  /** Into the griffon, and the owl's and the griffon's swoops: a high screech. */
+  screech(): void {
+    tone(1700, 0.22, 'sawtooth', 0.02, 0.6);
+  },
+  /** Into the bear, and his Maul: a low growl. */
+  growl(): void {
+    tone(110, 0.45, 'sawtooth', 0.045, 0.8);
+    tone(85, 0.5, 'square', 0.025, 0.9, 0.05);
+  },
+  /** Polymorphed into a sheep: a wobbly little baa. */
+  baa(): void {
+    tone(330, 0.12, 'sawtooth', 0.03, 0.9);
+    tone(300, 0.22, 'sawtooth', 0.035, 0.85, 0.1);
   },
   /** Pulled through a portal: a falling, then rising, whoosh. */
   portal(): void {

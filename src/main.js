@@ -19,7 +19,7 @@ import { placeNetBehind, towLength, towNet } from './entities/net';
 import { bindJoystick, bindJoystickThrough, createJoystick, JR, joystickVector } from './input/joystick';
 import { bindKeys, keyControls, keyVector, smoothVector } from './input/keys';
 import { steerBoat, steerBoatRelative } from './entities/boat';
-import { cues as sfx, getContext, setCueListener, setMuted, unlock as audio } from './audio/sfx';
+import { cues as sfx, getContext, quietWhileHidden, quietWhileUnfocused, setCueListener, setMuted, unlock as audio } from './audio/sfx';
 import { Ambience, panFor } from './audio/ambience';
 import { ToastQueue } from './ui/toast';
 import { Dolphins } from './entities/dolphins';
@@ -31,7 +31,7 @@ import { LION_BOUNTY, Rod, ROD_RANGE, ROD_SPEED } from './fishing/rod';
 import { PET_REACH, Pets } from './entities/pets';
 import { FEED_REACH, OTTER_FEEDS, OTTER_HOME, Otter } from './entities/otter';
 import { Leviathan, seaWater as levRing } from './entities/leviathan';
-import { Cthuluviathan, LAIR as CTHULU_LAIR, SIGHT_RADIUS as CTHULU_SIGHT, seaCity } from './entities/cthuluviathan';
+import { Cthuluviathan, DEEP_CITY, LAIR as CTHULU_LAIR, SIGHT_RADIUS as CTHULU_SIGHT, seaCity } from './entities/cthuluviathan';
 import { LENS, LEVIATHANS, nextSeen, SCOPE_AT, SCOPE_REACH, SCOPE_SWING, seaZone } from './data/observatory';
 import { CASTLE_LANDING, LANDING_R, LANDING_REACH, LANDING_STOP, FORGE_AT, FORGE_REACH, GARDEN_AT, BIG_TOWER_AT, BIG_TOWER_DOOR, BIG_TOWER_REACH, gardenReady, HQ, HQ_KINDS, noHq, PICK_REACH, PLANS_AT, PLANS_REACH, SHARP_RELOAD, sharpened } from './data/hq';
 import { drawForge, drawGardenPlant, drawHqTower, drawLanding, drawPlans, drawRoster } from './render/hq';
@@ -77,6 +77,7 @@ import { drawSpellPortal } from './render/prisonparty';
 import { DRAGON_PRIZE, TarDragon } from './entities/tardragon';
 import { drawDragonBalls, drawDragonMark, drawDragonShadow, drawTarDragon } from './render/tardragon';
 import { drawMapTower, drawTarMap } from './render/tarmap';
+import { drawFogMap } from './render/fogmap';
 import { EEL_BITE, EEL_CALM, EEL_FIND, EEL_HP, EEL_PRIZE, TarEel } from './entities/tareel';
 import { drawEelMark, eelSolids } from './render/tareel';
 import { TarTentacles, TENT_DMG, TENT_HP, TENT_PRIZE } from './entities/tartentacles';
@@ -115,6 +116,19 @@ import { BLUE, Fighter, GREEN, RED, SLASH_ARC, SLASH_SLACK, SWORDSMAN } from './
 import { BONK_EVERY, BONK_R, MONKEY_HP, Monkeys } from './entities/monkeys';
 import { ARENA_NAMES, ARENA_SIZES, arenaSpots, BARGE_DROP, BARGE_FOES, BARGE_LEAN, BARGE_MAX, BARGE_PRIZE, bargeAdd, bargeTotal, bargeZoom, BOSS_FOES, defaultBarge, FIGHTER_FOES, FOE_NAMES, FRAME_MID, BRIDGE_U, bridgeBerth, bridgeLanding, bridgeShare, bridgeWalls, capsuleNear, onSeaBridge, SEA_ARENA, SEA_BRIDGE_HALF, SEA_BRIDGE_REACH, SEA_BRIDGES_MAX, SEA_FOES, SEA_ISLE_R, SEA_ISLES_MAX, SEA_LOOK, SEA_NAMES, SEA_RING, SEA_SEEN, SEA_TAR_R, SEA_TAR_SLOW, SEA_TARS_MAX, SEA_ZOOM_MAX, SEA_ZOOM_MIN, seaAdd, TAR_ARENA, TAR_FOES, TAR_NAMES, tarAdd, tarTotal, seaBlocked, seaFrame, seaIsleNo, seaIsleTap, seaIsleWay, seaSpots, seaSpotsClear, seaBridgeNo, seaBridgeTap, seaBridgeZ, seaStart, seaTarNo, seaTarTap, seaTotal, UNDEAD_FOES } from './data/barge';
 import { drawArenaBack } from './render/barge';
+import { drawDimBack } from './render/dimension';
+import { BOSS_PAY, bossAdds, bossRound, DIFF_BANDS, DIFF_NAMES, DIFFICULTIES, eliteRound, enemyLevel, GUN_BLURB, GUN_BOUGHT, GUN_COST, GUN_NAME, heartsAt, levelOf, mobAdds, noDims, ROUND_GAP, roundPay, roundPick } from './data/dimension';
+import { experimentsLine, tryOn } from './data/experimental';
+import { CLASS_BLURBS, CLASS_NAMES, CLASS_ROLES, CLASSES, ROLE_NAMES } from './data/classes';
+import { clawPower, DIVE_DAZE, DIVE_HIGH, DIVE_R, DIVE_RANGE, DIVE_TIME, divePower, druidButtons, FORM_SPECS, FORMS, formHearts, FOREST_RANGE, FOREST_RELOAD, forestPower, GOLEM_DAZE, golemHits, GROVE_SPECS, GROVES, grove, heartsAfterShift, MAUL_R, MOVE_SPECS, maulPower, noGrove, noMove, noShift, owlDodge, SHIFT_WAIT, shift, SWOOP_DAZE, SWOOP_RANGE, SWOOP_SPEED, swoopPower, useMove, ROOTS_HOLD, ROOTS_R, rootsPower, STAFF_REACH, STAFF_RELOAD, staffPower } from './data/druid';
+import { LIGHT_SPECS, LIGHTS, MOON_BOLTS, MOON_RANGE, moonPower, noLight, RINGS_HITS, RINGS_TIME, SUN_HEAL, SUN_R, shine, STAR_RANGE, STAR_RELOAD, STARS_PER_HEART, starIn, starPower, sunPower } from './data/healer';
+import { BLINK_STEP, BOLT_RANGE, BOLT_RELOAD, boltPower, CLOCK_HITS, clockHeight, DECOY_LIFE, DECOYS, HASTE, hasteWaits, MAGE_SPECS, MAGE_TRICKS, mageTrick, noTrick as noMageTrick, SHEEP_RANGE, SHEEP_TIME, SLOW_HOLD, SLOW_PULSE, SLOW_TIME } from './data/mage';
+import { DISTRACT_EVERY, DISTRACT_HOLD, HEX_SPECS, HEXES, hex, keepMuds, MUD_HOLD, mud as mudPatch, noHex, PATCHES_PULL, SPIDER_SLOW, SPIDERS, TERRIER_BACK, TERRIER_PULL, terriersAt, tickMud, TOAD_HIT, TOAD_R, TOAD_RANGE, ZAP_RANGE, ZAP_RELOAD, zapPower } from './data/witchdoctor';
+import { BALL_BOUNCES, BALL_HOP, BALL_RANGE, BALL_RELOAD, ballPower, bonesFor, BURST_R, BURST_REACH, burstPower, CORPSE_TIME, GORE_HEAL_EVERY, noRite, RITE_SPECS, RITES, rite, SCYTHE_R, scythePower, SOULS_PER_HEART, soulIn } from './data/necromancer';
+import { behind as shadowSpot, DAGGER_REACH, DAGGER_RELOAD, daggerPower, KNIFE_RANGE, KNIVES, knifePower, noTrick, SHADOW_RANGE, SMOKE_DAZE, SMOKE_R, SNEAK_DAZE, sneakPower, TRICK_SPECS, TRICKS, trick, VANISH_TIME } from './data/assassin';
+import { BLIND, blowMore, DISAGREE_BLOWS, DISAGREE_TIME, HEAL, holySwordPower, LIGHT_HEAL, LIGHT_R, lightPower, MACE_REACH, MACE_RELOAD, macePower, noBlessings, noPrayer, PRAYER_SPECS, PRAYERS, pray, PROTECT_HEARTS, PROTECT_TIME, protectHearts, SWORD_REACH, tickBlessings } from './data/paladin';
+import { ARMOR_HITS, ARMOR_TIME, burnPower, cast as castSpell, FIRE_RANGE, FIRE_RELOAD, FIRE_SPEED, FIRE_SPLASH, fireballPower, GREASE_R, GREASE_RANGE, ignite, MISSILE_RANGE, MISSILES, missilePower, mistyTo, noSpell, puddle, SLIP_STUN, SPELL_SPECS, SPELLS, tickPuddle } from './data/wizard';
+import { ABILITIES as WARRIOR_ABS, ABILITY_SPECS, addRage, BASH_STUN, BASIC_REACH, BASIC_RELOAD, basicPower, bossStun, CHARGE_RANGE, CHARGE_SPEED, eatPepper, freshFury, LEAP_HIGH, LEAP_R, LEAP_RANGE, LEAP_STUN, LEAP_TIME, leapPower, leapSpot, nextBlow, notNow, PEPPER_BLURB, PEPPER_COST, PEPPER_MAX, PEPPER_NAME, peppered, RAGE_MAX, SLAM_R, slamPower, tickFury, useAbility } from './data/warrior';
 import { drawSeaRing, drawSeaWater } from './render/seaarena';
 import { drawSeaBridgesWater, drawSeaIslesFlat, drawSeaIslesSea, drawSeaTar, seaBridgeSolids, seaIslePalms, seaIslesSolids } from './render/seaisles';
 import { BOLT_HIT, CALL_N, Sorcerer, THIRD_HP } from './entities/sorcerer';
@@ -129,6 +143,9 @@ import { KIND_NAMES, ROOM1 } from './data/goatcave';
 import { almanacPagesHtml, kindsFound } from './ui/almanac';
 import { GoatCave } from './entities/goatcave';
 import { caveFrame, drawCave } from './render/goatcave';
+import { TOMB_FLOORS, TOMB_TOP } from './world/tower';
+import { FAKE_AT, FAKE_RISE, FAKE_WAIT, LAUGH_EVERY, NECROMANDA_AT, spikeAt, spikesUp, TOMB_SPAWNS, TRAP_FLOOR } from './world/tombcastle';
+import { drawTombRoom16 } from './render/tombcastle';
 import { ARENAS, BRIDGE_MISSIONS, BRIDGE_OBS, BRIDGE_ROOF, BRIDGE_TARDOCK, CAGE, CRYPT, DEMON, DOOR, entry, GATE, HALL, HALL_A, HALL_B, NEST9, ROOF, ROOF3, ROOF7, ROOF8, ROOF10, ROOMS, onFloor, RUINS, SKRILL_TOP, SKULL_FLOORS, STEP, stairs, TEMPLE6, THRONE, TOWERS } from './world/tower';
 import { skullBeastsAt, skullFloor, skullMenAt } from './world/skulltower';
 import { drawSkrillDoor, drawSkullRoom } from './render/skulltower';
@@ -185,7 +202,7 @@ import { nextSpear, spearAt } from './data/spear';
 import { drivePrize, HARPOON_LEVEL, HARPOON_POWER, HARPOON_RANGE, HARPOON_RELOAD, noDriven, RESOLVE, TROPHY } from './data/harpoon';
 import { HP_MAX, HURT, hurt, mend, SPIT, SWALLOW } from './data/health';
 import { assignSlots, formation, formUp, spreadOut } from './entities/spread';
-import { setWalkLand, dockAt, HOME_DOCK, ISLE2_DOCK, ISLE3_DOCK, ISLE6_DOCK, ISLE7_DOCK, ISLE8_DOCK, ISLE10_DOCK, ISLE11_DOCK, ISLE12_DOCK, ENDLESS_P_DOCK, ENDLESS_N_DOCK, GARDEN_DOCK, GOAT_DOCK, tarDock, WALK_DROP, WALK_FULL, WALK_ZOOM, Walker, groundZ, onLand as landAt, walkable, walkerDepth, walkStep } from './entities/walker';
+import { setWalkLand, dockAt, HOME_DOCK, ISLE2_DOCK, ISLE3_DOCK, ISLE6_DOCK, ISLE7_DOCK, ISLE8_DOCK, ISLE10_DOCK, ISLE11_DOCK, ISLE12_DOCK, ENDLESS_P_DOCK, ENDLESS_N_DOCK, GARDEN_DOCK, GOAT_DOCK, TOMB_DOCK, tarDock, WALK_DROP, WALK_FULL, WALK_ZOOM, Walker, groundZ, onLand as landAt, walkable, walkerDepth, walkStep } from './entities/walker';
 import { CAMP, CHEST, DOCK2, FIRE, HUTS, ISLE2, NAGA_CAGE, PALMS2, POST, TOTEM, TOWER } from './world/isle2';
 import { DIVE3, DOCK3, DOOR3, ISLE3, MAT, onPlanks, pushOffTown, TRADER_MID } from './world/isle3';
 import { atTar, ISLE4, MONSTER, SUMMONER, TAR_R, TAR_STOP } from './world/isle4';
@@ -217,6 +234,16 @@ import { byLagoon11, CLEARING11, CRATES11, DOCK11, SHOP_DOOR11, insideIsle11, IS
 import { drawIsle11Flat, drawIsle11Sea, isle11Solids } from './render/isle11';
 import { atTower12, CRATES12, nearEye12, DOCK12, fromSkull, TOWER12_DOOR, insideIsle12, ISLE12, isle12Outline, nearIsle12, PITS12, pushOffIsle12, REVEAL12, REVEAL12_T, revealZoom12, SIGHT12 } from './world/isle12';
 import { drawIsle12Flat, drawIsle12Sea, isle12Solids } from './render/isle12';
+import { CLEAR_LAND16, CLEAR_SEA16, DOCK16, FOG_LIFT16, LEVER16, LEVER_REACH, MERCHANT16, MERCHANT_REACH, SIGHT_LAND16, nearIsle16, pushOffIsle16, REVEAL16, REVEAL16_T, revealZoom16, SIGHT16, TOMB_ISLE, fromTomb, WAY_IN16 } from './world/tombisle';
+import { COFFIN_ROOMS, COFFIN_WAKE, coffinKind, coffinRise, ELITE_COINS, ELITES16, HAUNTS16 } from './world/tombundead';
+import { CASTLE16_DOOR, COFFINS16, inMaze16, PASSAGE16, PASSAGE_REACH } from './world/tombisle';
+import { FOG_EXIT, FOG_GATE, FOG_IN, FOG_OUT, FOG_SEA, holdInFogSea, inFogSea, SIGHT_SEA } from './world/fogsea';
+import { BONE_COINS, BONE_KINDS, BONE_LEASH, BONE_NOTICE, BONE_SPOTS, boneRing, keepBone } from './world/fogbones';
+import { boneView } from './render/bone';
+import { drawSkull, drawSpine } from './render/skeleton';
+import { drawFogWall } from './render/tombisle';
+import { drawLeverLamp, drawTombFlat, drawTombFog, drawTombSea, drawTombSight, leverSolid, merchantSolids16, tombSolids } from './render/tombisle';
+import { BROKE, HINT_BLURB, HINT_PRICE, nextHint16, PAID, pickLine, SKULL_CLOAK, SNEERS, STAFF16, STAFF_COOL, STAFF_IDLE, STAFF_MAX, TORCH16, TORCH_SIGHT16 } from './data/merchant16';
 import { CAVE15_DOOR, CAVE15_REACH, CRATES15, DOCK15, GOAT_ISLE, GRAVES15, HERDS15, LIFT15, onIsle15, nearIsle15, REVEAL15, REVEAL15_T, revealZoom15, SIGHT15 } from './world/goatisle';
 import { drawGoatFlat, drawGoatFog, drawGoatSea, goatHerdSolids, goatSolids, goatyardSolids } from './render/goatisle';
 import { BOO_R, GoatHerds } from './entities/goats';
@@ -309,6 +336,8 @@ const HULL = [[34,0],[18,11],[-24,11],[-28,6],[-28,-6],[-24,-11],[18,-11]];
 /* ---------- state ---------- */
 let coins = 0, earned = 0, muted = false, paint = 0, wood = 0, build = 0, carry = 0, levSeen = false, whaleSeen = false, mantaSeen = false, cthuluSeen = false, anglerSeen = false, petted = false, isle2Seen = false, isle3Seen = false, isle3Stage = 0, isle4Stage = 0, isle5Seen = false, isle5Stage = 0, isle6Seen = false, chests6 = 0, isle6Stage = 0, isle7Seen = false, soulArmour = false, isle7Stage = 0, flag = null, gulperSeen = false, meteorSeen = false, reaperSeen = false, reaperLandSeen = false, reaperRematch = false, oldOwed = false, kingOwed = false, snacks = noSnacks(), bugSpray = 0, honey = 0, hiveDay = 0, pelicanBeaten = false, bread = 0, feederFull = false, crowsOwned = 0, finder = false, sunkenDay = 0, sunkenFound = 0, badges = noBadges(), sub = false, subFound = noSubFound(), appleT = 0, carrotT = 0, reaperEgg = 0, eggDay = 0, crew = {...DEFAULT_CREW}, junk = 0, muffins = [], iceSeen = false, iceRuns = 0, lionSeen = false, lionCaught = 0, aquarium = false, aquaKinds = [], bases = noBases(), pots = [], trenchSeen = false, abyssSeen = false, bridgeSeen = false, bridgeIn = false, stealth1 = false, invis = false, stay = new Set(), tarDay = 0, tarTaken = 0, tarBucket = 0, tarCaught = 0, tarIsleSeen = false, tarLeaderBeaten = false, eelStage = 0, abyssDown = false, remoroDay = 0, hunterDay = 0, hq = noHq(), gardenDay = 0, sharp = false, trenchDeep = 0, trenchLoot = 0, iceLoot = 0, pearlDay = 0, wreckChest = false, stormSeen = false, lurkerSeen = false, lurkerStung = 0, charter = null, chartersRun = 0, nagaFree = false, nagaCage = 0, isle8Seen = false, isle10Seen = false, isle11Seen = false, isle12Seen = false, catermanFree = false, catermanT = -1, skullKey = false, cryptWon = false, skrillBeaten = false, krakenBeaten = false, krakenFoot = false, castleHQ = false, scanner = 0, scanned = [], saveCode = '', codeTold = 0, barge = defaultBarge(), bargeWins = 0, heronStage = 0, heronFled = false, charLook = {...SKIPPER}, otterFed0 = 0, neilFed0 = 0, radioDay = 0, barredT = 0, spear = 0, armour = 0, masks = 0, towerTaken = false, turtleSeen = false, turtleSwims = 0, drone = {owned: false, colour: 0, flights: 0, bestRings: 0, traps: noTraps(), beetles: 0, up: noUpgrades()}, mer = {seen: false, pearls: 0, given: 0, night: -1, charm: false, sirens: false}, endless = {seen: false, pirate: false, ninja: false}, gardenIsle = {seen: false}, gardenSeed = null, gardenTool = null, gardenSkew = 0, keyMode = 'drive';
 let petAwayUps = [], petTrainT = 0; // training at the pet house (data/training.ts): who levelled up while the game was shut, and the timer for counting it while playing
+let experimental = false, dims = noDims(), dim = null; // the Experimental switch (data/experimental.ts); New Dimensions' gun and best round, and, inside one, its round and the wait to the next (data/dimension.ts)
+let tombIsle = {seen: false}, tombFogK = 1, leverK = 0, fogFlash = 0; // Tomb Island (world/tombisle.ts): sighted in its fog bank, and its lever pulled; how thick the fog is over it (1 till the lever, then rolling back to 0) and how far over the lever's handle is
 let goatIsle = {up: false, seen: false}, goatLift = 0; // Goat Isle (world/goatisle.ts): risen out of the sea, its fog lifted, and the seconds left of the lifting
 // Goat Isle's fainting goats (entities/goats.ts), on their meadows, and what they have said this session.
 const goatHerds = new GoatHerds(HERDS15, Math.random, onIsle15), goatTold = new Set();
@@ -326,17 +355,18 @@ const snook = {casts:0, landed:0, kept:0, giant:0, best:0, firstDay:0}; // the f
 const leggy = new LeggyMuffins(); // fish muffins left uneaten, grown legs (entities/leggy.ts); its count is saved
 let fight = null, pullSmooth = 0, slipT = 0, slipShow = 9, castShown = false; // the line: a Fight while one is out
 function noteFirst(sp){ if (!first[sp]) first[sp] = day; }
-const SAVE_BOUNDS = {maxLevel: MAXLV, paints: PAINTS.length, stages: STAGES.length, species: SPECIES.length, worldSize: WS, deep: DEEP + FAR + FARFAR, holdCaps: HOLD};
+const SAVE_BOUNDS = {maxLevel: MAXLV, paints: PAINTS.length, stages: STAGES.length, species: SPECIES.length, worldSize: WS, deep: DEEP + FAR + FARFAR, pockets: [FOG_SEA], holdCaps: HOLD};
 let savedTrip = null, saveOff = false, updateReady = false; // saveOff: another game has been put in the save, and this one must not write over it as the page goes
 { let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
   const s = parseSave(raw, SAVE_BOUNDS);
   petSave = s.pets; petAwayUps = trainPets(petSave, Date.now());
   coins = s.coins; earned = s.earned; muted = s.muted; lv.net = s.lv.net; lv.hold = s.lv.hold; lv.engine = s.lv.engine;
-  paint = s.paint; levSeen = s.levSeen; whaleSeen = s.whaleSeen; mantaSeen = s.mantaSeen; cthuluSeen = s.cthuluSeen; anglerSeen = s.anglerSeen; petted = s.petted; isle2Seen = s.isle2Seen; isle3Seen = s.isle3Seen; isle3Stage = s.isle3Stage; isle4Stage = s.isle4Stage; isle5Seen = s.isle5Seen; isle5Stage = s.isle5Stage; isle6Seen = s.isle6Seen; chests6 = s.chests6; isle6Stage = s.isle6Stage; isle7Seen = s.isle7Seen; soulArmour = s.soulArmour; isle7Stage = s.isle7Stage; flag = s.flag; gulperSeen = s.gulperSeen; meteorSeen = s.meteorSeen; reaperSeen = s.reaperSeen; reaperLandSeen = s.reaperLandSeen; reaperRematch = s.reaperRematch; oldOwed = s.oldOwed; kingOwed = s.kingOwed; snacks = s.snacks; bugSpray = s.bugSpray; honey = s.honey; hiveDay = s.hiveDay; pelicanBeaten = s.pelicanBeaten; bread = s.bread; feederFull = s.feederFull; crowsOwned = s.crows; finder = s.finder; sunkenDay = s.sunkenDay; sunkenFound = s.sunkenFound; badges = s.badges; sub = s.sub; subFound = s.subFound; reaperEgg = s.reaperEgg; eggDay = s.eggDay; crew = s.crew; junk = s.junk; muffins = s.muffins; leggy.count = s.leggy; iceSeen = s.iceSeen; iceRuns = s.iceRuns; lionSeen = s.lionSeen; lionCaught = s.lionCaught; aquarium = s.aquarium; bases = s.bases; pots = s.pots; trenchSeen = s.trenchSeen; abyssSeen = s.abyssSeen; bridgeSeen = s.bridgeSeen; bridgeIn = s.bridgeIn; stealth1 = s.stealth1; invis = s.invis; stay = new Set(s.stay); tarDay = s.tarDay; tarTaken = s.tarTaken; tarBucket = s.tarBucket; tarCaught = s.tarCaught; tarIsleSeen = s.tarIsleSeen; tarLeaderBeaten = s.tarLeaderBeaten; eelStage = s.eelStage; abyssDown = s.abyssDown; remoroDay = s.remoroDay; hunterDay = s.hunterDay; hq = s.hq; gardenDay = s.gardenDay; sharp = s.sharp; trenchDeep = s.trenchDeep; trenchLoot = s.trenchLoot; iceLoot = s.iceLoot; pearlDay = s.pearlDay; wreckChest = s.wreckChest; stormSeen = s.stormSeen; lurkerSeen = s.lurkerSeen; lurkerStung = s.lurkerStung; charter = s.charter; chartersRun = s.chartersRun; nagaFree = s.nagaFree; isle8Seen = s.isle8Seen; isle10Seen = s.isle10Seen; isle11Seen = s.isle11Seen; isle12Seen = s.isle12Seen; catermanFree = s.catermanFree; skullKey = s.skullKey; cryptWon = s.cryptWon; skrillBeaten = s.skrillBeaten; krakenBeaten = s.krakenBeaten; krakenFoot = s.krakenFoot; castleHQ = s.castleHQ; scanner = s.scanner ? Math.max(s.scanner, scannerLevel(s.scanned.length)) : 0; scanned = s.scanned; saveCode = s.saveCode || newCode(); codeTold = s.codeTold; barge = s.barge; bargeWins = s.bargeWins; heronStage = s.heronStage; heronFled = s.heronFled; charLook = s.look; otterFed0 = s.otterFed; neilFed0 = s.neilFed; radioDay = s.radioDay; nagaCage = nagaFree ? 1 : 0; spear = s.spear; armour = s.armour; masks = s.masks; towerTaken = s.towerTaken; turtleSeen = s.turtleSeen; turtleSwims = s.turtleSwims; drone = s.drone; mer = s.mer; endless = s.endless; gardenIsle = s.garden; goatIsle = s.goat; Object.assign(gear, s.gear); Object.assign(driven, s.driven); Object.assign(snook, s.snook); wood = s.wood; build = s.build; s.log.forEach((n,i) => { log[i] = n; }); order = s.order; market = s.market; day = s.day; s.first.forEach((n,i) => { first[i] = n; }); savedTrip = s.trip; keyMode = s.keys; sailed.set(decodeSailed(s.sailed)); }
+  paint = s.paint; levSeen = s.levSeen; whaleSeen = s.whaleSeen; mantaSeen = s.mantaSeen; cthuluSeen = s.cthuluSeen; anglerSeen = s.anglerSeen; petted = s.petted; isle2Seen = s.isle2Seen; isle3Seen = s.isle3Seen; isle3Stage = s.isle3Stage; isle4Stage = s.isle4Stage; isle5Seen = s.isle5Seen; isle5Stage = s.isle5Stage; isle6Seen = s.isle6Seen; chests6 = s.chests6; isle6Stage = s.isle6Stage; isle7Seen = s.isle7Seen; soulArmour = s.soulArmour; isle7Stage = s.isle7Stage; flag = s.flag; gulperSeen = s.gulperSeen; meteorSeen = s.meteorSeen; reaperSeen = s.reaperSeen; reaperLandSeen = s.reaperLandSeen; reaperRematch = s.reaperRematch; oldOwed = s.oldOwed; kingOwed = s.kingOwed; snacks = s.snacks; bugSpray = s.bugSpray; honey = s.honey; hiveDay = s.hiveDay; pelicanBeaten = s.pelicanBeaten; bread = s.bread; feederFull = s.feederFull; crowsOwned = s.crows; finder = s.finder; sunkenDay = s.sunkenDay; sunkenFound = s.sunkenFound; badges = s.badges; sub = s.sub; subFound = s.subFound; reaperEgg = s.reaperEgg; eggDay = s.eggDay; crew = s.crew; junk = s.junk; muffins = s.muffins; leggy.count = s.leggy; iceSeen = s.iceSeen; iceRuns = s.iceRuns; lionSeen = s.lionSeen; lionCaught = s.lionCaught; aquarium = s.aquarium; bases = s.bases; pots = s.pots; trenchSeen = s.trenchSeen; abyssSeen = s.abyssSeen; bridgeSeen = s.bridgeSeen; bridgeIn = s.bridgeIn; stealth1 = s.stealth1; invis = s.invis; stay = new Set(s.stay); tarDay = s.tarDay; tarTaken = s.tarTaken; tarBucket = s.tarBucket; tarCaught = s.tarCaught; tarIsleSeen = s.tarIsleSeen; tarLeaderBeaten = s.tarLeaderBeaten; eelStage = s.eelStage; abyssDown = s.abyssDown; remoroDay = s.remoroDay; hunterDay = s.hunterDay; hq = s.hq; gardenDay = s.gardenDay; sharp = s.sharp; trenchDeep = s.trenchDeep; trenchLoot = s.trenchLoot; iceLoot = s.iceLoot; pearlDay = s.pearlDay; wreckChest = s.wreckChest; stormSeen = s.stormSeen; lurkerSeen = s.lurkerSeen; lurkerStung = s.lurkerStung; charter = s.charter; chartersRun = s.chartersRun; nagaFree = s.nagaFree; isle8Seen = s.isle8Seen; isle10Seen = s.isle10Seen; isle11Seen = s.isle11Seen; isle12Seen = s.isle12Seen; catermanFree = s.catermanFree; skullKey = s.skullKey; cryptWon = s.cryptWon; skrillBeaten = s.skrillBeaten; krakenBeaten = s.krakenBeaten; krakenFoot = s.krakenFoot; castleHQ = s.castleHQ; scanner = s.scanner ? Math.max(s.scanner, scannerLevel(s.scanned.length)) : 0; scanned = s.scanned; saveCode = s.saveCode || newCode(); codeTold = s.codeTold; barge = s.barge; bargeWins = s.bargeWins; heronStage = s.heronStage; heronFled = s.heronFled; charLook = s.look; otterFed0 = s.otterFed; neilFed0 = s.neilFed; radioDay = s.radioDay; nagaCage = nagaFree ? 1 : 0; spear = s.spear; armour = s.armour; masks = s.masks; towerTaken = s.towerTaken; turtleSeen = s.turtleSeen; turtleSwims = s.turtleSwims; drone = s.drone; mer = s.mer; endless = s.endless; gardenIsle = s.garden; goatIsle = s.goat; tombIsle = s.tomb;
+experimental = s.experimental; dims = s.dims; tombFogK = tombIsle.lever ? 0 : 1; leverK = tombIsle.lever ? 1 : 0; Object.assign(gear, s.gear); Object.assign(driven, s.driven); Object.assign(snook, s.snook); wood = s.wood; build = s.build; s.log.forEach((n,i) => { log[i] = n; }); order = s.order; market = s.market; day = s.day; s.first.forEach((n,i) => { first[i] = n; }); savedTrip = s.trip; keyMode = s.keys; sailed.set(decodeSailed(s.sailed)); }
 setMuted(muted);
 // A save from before the sea map: open the water such a player must know, round home and each island found.
-if (earned > 0 && sailedCount(sailed) === 0) seedSailed(sailed, [[isle2Seen, ISLE2], [isle3Seen, ISLE3], [isle3Stage >= 4, ISLE4], [isle5Seen, ISLE5], [isle6Seen, ISLE6], [isle7Seen, ISLE7], [isle10Seen, ISLE10], [isle11Seen, ISLE11], [isle12Seen, ISLE12], [endless.seen, ENDLESS13], [gardenIsle.seen, ISLE14], [goatIsle.seen, GOAT_ISLE], [isle8Seen, ISLE8], [isle8Seen, ISLE9]].filter(([f]) => f).map(([, i]) => i));
-function save(){ if (saveOff) return; try { const json = serializeSave({coins, earned, muted, lv, paint, log, order, wood, build, market, day, first, levSeen, whaleSeen, mantaSeen, cthuluSeen, anglerSeen, petted, isle2Seen, isle3Seen, isle3Stage, isle4Stage, isle5Seen, isle5Stage, isle6Seen, chests6, isle6Stage, isle7Seen, soulArmour, isle7Stage, flag, gulperSeen, meteorSeen, reaperSeen, reaperLandSeen, reaperRematch, oldOwed, kingOwed, snacks, bugSpray, honey, hiveDay, pelicanBeaten, bread, feederFull, crows: crowsOwned, finder, sunkenDay, sunkenFound, badges, sub, subFound, reaperEgg, eggDay, crew, junk, muffins, leggy: leggy.count, iceSeen, iceRuns, lionSeen, lionCaught, aquarium, bases, pots, trenchSeen, abyssSeen, bridgeSeen, bridgeIn, stealth1, invis, stay: [...stay], tarDay, tarTaken, tarBucket, tarCaught, tarIsleSeen, tarLeaderBeaten, eelStage, abyssDown, remoroDay, hunterDay, hq, gardenDay, sharp, trenchDeep: Math.round(trenchDeep), trenchLoot, iceLoot, pearlDay, wreckChest, stormSeen, lurkerSeen, lurkerStung, charter, chartersRun, nagaFree, isle8Seen, isle10Seen, isle11Seen, isle12Seen, catermanFree, skullKey, cryptWon, skrillBeaten, krakenBeaten, krakenFoot, castleHQ, scanner, scanned, saveCode, codeTold, barge, bargeWins, heronStage, heronFled, look: charLook, otterFed: otter.fed, neilFed: neil.fed, radioDay, spear, armour, sailed: encodeSailed(sailed), masks, towerTaken, driven, turtleSeen, turtleSwims, drone, mer, endless, garden: gardenIsle, goat: goatIsle, gear, snook, pets: petSave, trip: tripSnapshot() || null, keys: keyMode}); localStorage.setItem(SAVE_KEY, json); cloudSoon(json); } catch (e) {} }
+if (earned > 0 && sailedCount(sailed) === 0) seedSailed(sailed, [[isle2Seen, ISLE2], [isle3Seen, ISLE3], [isle3Stage >= 4, ISLE4], [isle5Seen, ISLE5], [isle6Seen, ISLE6], [isle7Seen, ISLE7], [isle10Seen, ISLE10], [isle11Seen, ISLE11], [isle12Seen, ISLE12], [endless.seen, ENDLESS13], [gardenIsle.seen, ISLE14], [goatIsle.seen, GOAT_ISLE], [tombIsle.seen, TOMB_ISLE], [isle8Seen, ISLE8], [isle8Seen, ISLE9]].filter(([f]) => f).map(([, i]) => i));
+function save(){ if (saveOff) return; try { const json = serializeSave({coins, earned, muted, lv, paint, log, order, wood, build, market, day, first, levSeen, whaleSeen, mantaSeen, cthuluSeen, anglerSeen, petted, isle2Seen, isle3Seen, isle3Stage, isle4Stage, isle5Seen, isle5Stage, isle6Seen, chests6, isle6Stage, isle7Seen, soulArmour, isle7Stage, flag, gulperSeen, meteorSeen, reaperSeen, reaperLandSeen, reaperRematch, oldOwed, kingOwed, snacks, bugSpray, honey, hiveDay, pelicanBeaten, bread, feederFull, crows: crowsOwned, finder, sunkenDay, sunkenFound, badges, sub, subFound, reaperEgg, eggDay, crew, junk, muffins, leggy: leggy.count, iceSeen, iceRuns, lionSeen, lionCaught, aquarium, bases, pots, trenchSeen, abyssSeen, bridgeSeen, bridgeIn, stealth1, invis, stay: [...stay], tarDay, tarTaken, tarBucket, tarCaught, tarIsleSeen, tarLeaderBeaten, eelStage, abyssDown, remoroDay, hunterDay, hq, gardenDay, sharp, trenchDeep: Math.round(trenchDeep), trenchLoot, iceLoot, pearlDay, wreckChest, stormSeen, lurkerSeen, lurkerStung, charter, chartersRun, nagaFree, isle8Seen, isle10Seen, isle11Seen, isle12Seen, catermanFree, skullKey, cryptWon, skrillBeaten, krakenBeaten, krakenFoot, castleHQ, scanner, scanned, saveCode, codeTold, barge, bargeWins, heronStage, heronFled, look: charLook, otterFed: otter.fed, neilFed: neil.fed, radioDay, spear, armour, sailed: encodeSailed(sailed), masks, towerTaken, driven, turtleSeen, turtleSwims, drone, mer, endless, garden: gardenIsle, goat: goatIsle, tomb: tombIsle, experimental, dims, gear, snook, pets: petSave, trip: tripSnapshot() || null, keys: keyMode}); localStorage.setItem(SAVE_KEY, json); cloudSoon(json); } catch (e) {} }
 // The game online too (state/cloud.ts), under its save code: put there at most once a minute while it is played, and as
 // the page goes. Refused, because the game there has earned more (played on further on another device), it offers that
 // one, once. The state is for the Play on another device card to tell.
@@ -364,7 +394,7 @@ function tripSnapshot(){ const at = seaFight || boat; // out at the Battle Barge
   return started ? {x: Math.round(at.x), y: Math.round(at.y), h: +at.h.toFixed(3), clock: +clock.toFixed(4), hold: hold.slice()} : (savedTrip || undefined); }
 
 let T = 0, started = false, docked = false, sellT = 0, saleSum = 0, saleN = 0;
-let combo = 0, comboT = 0, shake = 0, wakeT = 0;
+let combo = 0, comboT = 0, shake = 0, lastShake = 0, wakeT = 0;
 const hold = SPECIES.map(() => 0); let holdTotal = 0;
 const boat = {x: DOCK.x+125, y: IY+125, h: .45, v: 0};
 const net = {x:0, y:0, speed:0, torn:0};
@@ -1435,6 +1465,7 @@ function startCave(){ audio(); if (gc || th || ski || droneFly || droneFish || c
     else if (what === 'grab') sfx.bleat();
     else if (what === 'throw' || what === 'drop') sfx.hop();
     else if (what === 'thud') sfx.whump();
+    else if (what === 'bonk'){ sfx.clang(); sfx.bleat(); }
     else if (what === 'found'){ const kind = ROOM1.find.kind, had = (goatIsle.kinds ?? []).includes(kind); sfx.rareCaught(); toasts.clear();
       if (!had){ goatIsle = {...goatIsle, kinds: [...(goatIsle.kinds ?? []), kind]}; save(); }
       toast(`${ROOM1.find.says} ${had ? '' : `Found: the ${KIND_NAMES[kind].toLowerCase()}! It is in your Goat Almanac, in the field guide.`}`.trim(), 6000, 2); } };
@@ -1625,7 +1656,7 @@ function hitsWord(k){ return (['no', 'one', 'two', 'three', 'four', 'five', 'six
 const BOW = { get x(){ return boat.x + Math.cos(boat.h)*30*bk(); }, get y(){ return boat.y + Math.sin(boat.h)*30*bk(); } };
 // Each leviathan, what it is, and where a harpoon would strike it now.
 // The Skeleton Shark King is not driven off like the four: harpooned down, he dies, and says why it matters.
-function beasts(){ return [['guard', leviathan, leviathan.mark(boat)], ['cthulu', cthulu, cthulu.mark(boat)], ['angler', angler, angler.mark()], ['gulper', gulper, gulper.mark()], ['meteor', serpent, serpent.mark()], ['reaper', reaper, reaper.mark()], ['king', king, king.mark()], ['deep', deep, deep.mark()], ['hired', hiredBoats, hiredBoats.mark(boat)], ...seaMarks()]; }
+function beasts(){ return [['guard', leviathan, leviathan.mark(boat)], ['cthulu', cthulu, cthulu.mark(boat)], ['angler', angler, angler.mark()], ['gulper', gulper, gulper.mark()], ['meteor', serpent, serpent.mark()], ['reaper', reaper, reaper.mark()], ['king', king, king.mark()], ['deep', deep, deep.mark()], ['hired', hiredBoats, hiredBoats.mark(boat)], ...seaMarks(), ...boneMarks()]; }
 const BEAST_Z = {guard: 30, cthulu: 36, angler: 6, gulper: 6, meteor: 10, reaper: 40, king: 50, deep: 40, hired: 14};
 const RESOLVES = {...RESOLVE, king: KING_RESOLVE, deep: DEEP_RESOLVE, hired: HIRED_HP};
 function harpoonTarget(){ if (!hasHarpoon() || walker.state !== 'aboard' || !started || docked || swallowT > 0) return null;
@@ -1636,7 +1667,7 @@ function fireHarpoon(){ if (T < harpoonAt) return; const t = harpoonTarget(); if
   harpoonAt = T + (sharp ? SHARP_RELOAD : HARPOON_RELOAD); sfx.spearThrow(); const z = BEAST_Z[t.k];
   // Fired at a mark, it counts when it lands, even if what it was fired at has gone back under by then.
   spears.launch(BOW.x, BOW.y, 14, t.m, z, () => { const before = t.e.resolve;
-    if (t.e.harpoon(HARPOON_POWER, t.m, true)){ if (seaBosses().includes(t.e)) seaDown(t.e); else if (t.k !== 'king' && t.k !== 'deep' && t.k !== 'hired') driveOff(t.k); }
+    if (t.e.harpoon(HARPOON_POWER, t.m, true)){ if (seaBosses().includes(t.e)) seaDown(t.e); else if (fogBones.includes(t.e)) boneDown(t.e); else if (t.k !== 'king' && t.k !== 'deep' && t.k !== 'hired') driveOff(t.k); }
     else if (t.e.resolve < before){ sfx.spearHit(); shake = Math.max(shake, .2); addText(t.m.x, t.m.y, z + 24, 'Hit!', '#FFF3C4', 18, 1); } }, BOW); }
 function driveOff(k){ const prize = drivePrize(driven[k]), first = !driven[k]; driven[k]++; coins += prize; earned += prize;
   shake = 1; sfx.tierUp(); for (let i=0;i<18;i++) sparks.push({x:boat.x, y:boat.y, vx:(Math.random()-.5)*180, vy:(Math.random()-.5)*180, z:20, vz:50+Math.random()*70, age:0, life:1+Math.random()*.7});
@@ -1676,6 +1707,10 @@ let reloadAt = 0;
 // With the survival knife, as far as the spear or the knife reaches, whichever is further.
 function weaponRange(){ return Math.max(spearAt(spear)?.range ?? 0, hasKnife(armour) ? KNIFE.range : 0); }
 function spearTarget(range = weaponRange()){ if (ctf) return walker.state === 'ashore' ? ctfTarget() : null; const sp = {range}; if (walker.state !== 'ashore' || !sp.range) return null;
+  // On Tomb Island: the nearest of its undead (a necromancer first, as everywhere), whichever haunt or coffin.
+  if (floor < 0 && walker.dock === TOMB_DOCK){ let best = null, bd = Infinity;
+    for (const h of TOMB_HORDES){ const u = h.target(walker.x, walker.y, sp.range); if (u){ const d = Math.hypot(u.x - walker.x, u.y - walker.y); if (d < bd){ bd = d; best = u; } } }
+    if (best) return best; }
   if (floor === TEMPLE6){ const k = cth.nearestTent(walker.x, walker.y, sp.range); if (k) return k;
     return cth.up && Math.hypot(cth.x - walker.x, cth.y - walker.y) <= sp.range ? cth : null; }
   if (floor === HALL || floor === DEMON){ let best = null, bd = sp.range;
@@ -1811,13 +1846,19 @@ const CAMP_PRIZE = 400;
 // In a battle on the Endless Isle (ctf, below), your role's hearts instead; and only your side's minion fights it with you.
 let ctf = null;
 const CTF_MINION = {pirate: 'parrot', ninja: 'bun'};
-function maxHearts(){ return ctf ? ctf.you.kit.hearts : heartsFor(armour); }
+function maxHearts(){ return ctf ? ctf.you.kit.hearts : dim ? formHearts(heartsAt(levelOf(dims.kills).lv) + protectHearts(blessings), formNow()) : heartsFor(armour); }
 let hearts = maxHearts(), invulnT = 0, heartT = 0, spotToldT = 0;
 const monkeys = new Monkeys();
 monkeys.onSpot = () => { if (spotToldT <= 0){ spotToldT = 90; toast(spear ? 'Monkeys in skull masks! Keep moving and throw your spear.' : 'Monkeys in skull masks! You have no spear: run back to the boat.', 3000, 2); } };
 monkeys.onThrow = () => sfx.spearThrow();
 monkeys.onBonk = (by) => bonked(by);
 function bonked(by, n = 1){ if (invulnT > 0 || walker.state !== 'ashore') return;
+  // New Dimensions' mage armor (data/wizard.ts) soaks the blow instead.
+  // Vanished (data/assassin.ts), they swing at where he was and miss.
+  if (dim && vanishT > 0){ invulnT = .3; addText(walker.x, walker.y, 30, 'Missed!', '#C8C0E8', 13, .7); return; }
+  // The Druid's owl (data/druid.ts) is hard to catch: every 3rd blow misses.
+  if (dim && formNow() === 'owl'){ const o = owlDodge(owlDodges); owlDodges = o.n; if (o.miss){ invulnT = .3; addText(walker.x, walker.y, 30, 'Too quick!', '#F2D9A8', 13, .7); return; } }
+  if (dim && ward > 0){ ward--; if (!ward) wardT = 0; invulnT = .8; sfx.clang(); addText(walker.x, walker.y, 34, 'Shielded!', '#9CC4FF', 15, .9); hudWarrior(); return; }
   hearts = Math.max(0, hearts - n); if (hearts > 0) cat.noticeHurt(); if (jacks.shown && squawk.t <= 0 && Math.random() < .5) squawk.quiet = Math.min(squawk.quiet, .6); invulnT = 1.2; heartT = 0; shake = Math.max(shake, .4); sfx.whump(); hudHearts();
   addText(walker.x, walker.y, 30, {coconut: 'Coconut!', meteor: 'Crash!', stone: 'Thwack!', bolt: 'Zap!', peck: 'Peck!', slash: 'Slash!', anchor: 'Clang!', sweep: 'Whack!', tentacle: 'Squeeze!', arrow: 'Twang!', wisp: 'Brrr!', sword: 'Slash!', skull: 'Crack!', ray: 'Zzzap!', lance: 'Stab!', slam: 'Slam!', tail: 'Thwump!', bite: 'Chomp!', web: 'Wrapped!', gulp: 'Gulp!', fish: 'Splat!', tarball: 'Splat!', claw: 'Scratch!'}[by] || 'Bonk!', '#FF9A8A', 18, 1.1);
   const m = monkeys.nearest(walker.x, walker.y, 60) || monkeys7.nearest(walker.x, walker.y, 60) || hired8.nearest(walker.x, walker.y, 60) || hired9.nearest(walker.x, walker.y, 60); if (m){ const d = Math.hypot(walker.x - m.x, walker.y - m.y) || 1; walkStep(walker, (walker.x - m.x)/d*22, (walker.y - m.y)/d*22, build); }
@@ -2025,9 +2066,14 @@ const TOWER_AT = [SKULL_TOWER, {dock: ISLE2_DOCK, door: DOOR, ...TOWERS[0], boss
 // The tower whose open door the figure is up against, or null. Island 8's dock reaches both twins' towers: island 8's
 // opens once island 7's sorcerer has failed the Heron, island 9's once he has fled to it.
 /** Everyone in room i beaten, so its stairs are open. */
-function floorClear(i){ const k = skullFloor(i); return k >= 0 ? skullClear(k) : !!(floors[i] && floors[i].cleared); }
+// Tomb Island's castle (part six, world/tombcastle.ts): in at its great door once the big necromancer before it is
+// down, three floors of the undead, and the necromancer's hall at the top.
+const TOMB_CASTLE = {dock: TOMB_DOCK, door: CASTLE16_DOOR, first: TOMB_FLOORS[0], roof: TOMB_TOP, boss: null};
+TOWER_AT.push(TOMB_CASTLE);
+function tombDoorOpen(){ return eliteHordes[1].cleared; }
+function floorClear(i){ if (TOMB_FLOORS.includes(i)) return !!hordes[i]?.cleared; const k = skullFloor(i); return k >= 0 ? skullClear(k) : !!(floors[i] && floors[i].cleared); }
 function towerAtDoor(){ return TOWER_AT.find(t => t.dock === walker.dock && (t.boss !== heron || isle7Stage >= 1) && (t.boss !== heron9 || heronStage >= 1)
-  && Math.hypot(walker.x - t.door.x, walker.y - t.door.y) < STEP) || null; }
+  && (t !== TOMB_CASTLE || tombDoorOpen()) && Math.hypot(walker.x - t.door.x, walker.y - t.door.y) < STEP) || null; }
 // Under island 3's tower, the kid's real boss. With the scuba gear, a gap in the seaweed is the way down to the hall
 // at the tower's foot, where the swordsman waits. Beaten, he heals the figure, drops a key, and the floor opens into the
 // demon dimension, where he has become three little demons. Beat them and the key opens the cage: the warlock is free.
@@ -2067,24 +2113,25 @@ let warlockTold = false;
 function campTarget(camp, m){ return {get x(){ return m.x; }, get y(){ return m.y; }, hit: (p) => camp.hit(m, p, warlock.x, warlock.y), stun: (s) => camp.stun(m, s), head: 18}; }
 function fighterTarget(f, head = 24){ return {get x(){ return f.x; }, get y(){ return f.y; }, hit: (p) => f.hit(p), stun: (s) => f.stun(s), head}; }
 function bossHead(b){ return b instanceof Anchorer ? 70 : b instanceof Cthulhu ? 80 : b instanceof Forgotten ? 50 : 52; }
-warlock.findTarget = (x, y, range) => { let best = null, bd = range;
-  const consider = (t, d) => { if (d <= bd){ bd = d; best = t; } };
+// Everything the companions (and the Warrior's blows in New Dimensions) can hit, each with how far it is from (x, y);
+// a boss's is marked, so a stun can go easier on it.
+function eachTarget(x, y, consider){ const considerBoss = (t, d) => { t.boss = true; consider(t, d); };
   for (const camp of [monkeys, monkeys7, hired8, hired9, ...camps, demonMonkeys, roofMonkeys]) for (const m of camp.list) if (m.state === 'chase') consider(campTarget(camp, m), Math.hypot(m.x - x, m.y - y));
   for (const f of [swordsman, ...demons, ...bargeFighters]) if (f.up) consider(fighterTarget(f, 24*f.spec.scale), Math.hypot(f.x - x, f.y - y));
-  for (const h of HORDES) for (const u of h.list) if (Horde.up(u)) consider({get x(){ return u.x; }, get y(){ return u.y; }, hit: (p) => h.hit(u, p, warlock.x, warlock.y), stun: (s) => h.stun(u, s), head: (u.kind === 'ghost' ? 34 : 25)*u.spec.scale}, Math.hypot(u.x - x, u.y - y));
-  for (const b of [boss, boss3, boss7, anchorer, cth, forgotten, forgotten2, ...bargeBoss.sorcerer, ...bargeBoss.forgotten, ...bargeBoss.cthulhu, ...bargeBoss.anchorer]) if (b.up) consider(fighterTarget(b, bossHead(b)), Math.hypot(b.x - x, b.y - y));
-  for (const o of [oldOne, ...bargeBoss.oldone]) if (o.up) consider(fighterTarget(o, 120), Math.hypot(o.x - x, o.y - y));
+  for (const h of HORDES) for (const u of h.list) if (Horde.up(u)) consider({get x(){ return u.x; }, get y(){ return u.y; }, hit: (p) => h.hit(u, p, warlock.x, warlock.y), stun: (s) => h.stun(u, s), head: (u.kind === 'ghost' ? 34 : 25)*u.spec.scale, dead: true, sunshy: u.kind === 'vampire' || u.kind === 'lagoon'}, Math.hypot(u.x - x, u.y - y));
+  for (const b of [boss, boss3, boss7, anchorer, cth, forgotten, forgotten2, ...bargeBoss.sorcerer, ...bargeBoss.forgotten, ...bargeBoss.cthulhu, ...bargeBoss.anchorer]) if (b.up){ const t = fighterTarget(b, bossHead(b)); if (b instanceof Forgotten) t.dead = true; considerBoss(t, Math.hypot(b.x - x, b.y - y)); }
+  for (const o of [oldOne, ...bargeBoss.oldone]) if (o.up) considerBoss(fighterTarget(o, 120), Math.hypot(o.x - x, o.y - y));
   // The Reaper on land only reared up, when anything gets past his scales; tar then holds him up a little longer.
   for (const m of seaStars) if (m.mark()) consider({get x(){ return m.x; }, get y(){ return m.y; }, hit: (p) => { seaStarHit(m, p); }, stun: () => {}, head: 30}, Math.hypot(m.x - x, m.y - y));
-  for (const lr of [landReaper, ...bargeBoss.reaper, ...seaReapers]) if (lr.open) consider({get x(){ return lr.x; }, get y(){ return lr.y; }, hit: (p) => lr.hit(p, true), stun: (s) => lr.stun(s), head: 55}, Math.hypot(lr.x - x, lr.y - y));
-  for (const hn of [heron, heron9, brother, ...bargeBoss.heron]) if (!hn.shielded) for (const t of hn.targets()) consider({get x(){ return t.x; }, get y(){ return t.y; }, hit: (p) => hn.spear(t, p), stun: (s) => { if (t === hn) hn.stun(s); }, head: 60}, Math.hypot(t.x - x, t.y - y));
-  if (nest.up) consider(fighterTarget(nest, 30), Math.hypot(nest.x - x, nest.y - y));
-  for (const p of [pelican, ...bargeBoss.pelican]) if (p.low) consider(fighterTarget(p, 18), Math.hypot(p.x - x, p.y - y));
-  for (const td of [tarDragon, ...bargeBoss.tardragon]) if (td.low) consider({get x(){ return td.x; }, get y(){ return td.y; }, hit: (p) => td.hit(p), stun: (s) => td.stun(s), head: 26}, Math.hypot(td.x - x, td.y - y));
-  for (const sk of [...(floor === SKRILL_TOP ? [skrill] : []), ...bargeBoss.skrill]) if (sk.low) consider({get x(){ return sk.x; }, get y(){ return sk.y; }, hit: (p) => sk.hit(p), stun: (s) => sk.stun(s), head: 70}, Math.hypot(sk.x - x, sk.y - y));
-  for (const tl of [tarLeader, ...bargeBoss.tarleader]) if (tl.up) consider({get x(){ return tl.x; }, get y(){ return tl.y; }, hit: (p) => tl.hit(p), stun: (s) => tl.stun(s), head: 60}, Math.hypot(tl.x - x, tl.y - y));
+  for (const lr of [landReaper, ...bargeBoss.reaper, ...seaReapers]) if (lr.open) considerBoss({get x(){ return lr.x; }, get y(){ return lr.y; }, hit: (p) => lr.hit(p, true), stun: (s) => lr.stun(s), head: 55, sunshy: true}, Math.hypot(lr.x - x, lr.y - y));
+  for (const hn of [heron, heron9, brother, ...bargeBoss.heron]) if (!hn.shielded) for (const t of hn.targets()) considerBoss({get x(){ return t.x; }, get y(){ return t.y; }, hit: (p) => hn.spear(t, p), stun: (s) => { if (t === hn) hn.stun(s); }, head: 60}, Math.hypot(t.x - x, t.y - y));
+  if (nest.up) considerBoss(fighterTarget(nest, 30), Math.hypot(nest.x - x, nest.y - y));
+  for (const p of [pelican, ...bargeBoss.pelican]) if (p.low) considerBoss(fighterTarget(p, 18), Math.hypot(p.x - x, p.y - y));
+  for (const td of [tarDragon, ...bargeBoss.tardragon]) if (td.low) considerBoss({get x(){ return td.x; }, get y(){ return td.y; }, hit: (p) => td.hit(p), stun: (s) => td.stun(s), head: 26}, Math.hypot(td.x - x, td.y - y));
+  for (const sk of [...(floor === SKRILL_TOP ? [skrill] : []), ...bargeBoss.skrill]) if (sk.low) considerBoss({get x(){ return sk.x; }, get y(){ return sk.y; }, hit: (p) => sk.hit(p), stun: (s) => sk.stun(s), head: 70}, Math.hypot(sk.x - x, sk.y - y));
+  for (const tl of [tarLeader, ...bargeBoss.tarleader]) if (tl.up) considerBoss({get x(){ return tl.x; }, get y(){ return tl.y; }, hit: (p) => tl.hit(p), stun: (s) => tl.stun(s), head: 60}, Math.hypot(tl.x - x, tl.y - y));
   for (const tf of TARS) if (tf.here) for (const g of tf.list) if (TarFolks.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => tf.hit(g, p), stun: (s) => tf.stun(g, s), head: g.kind === 'human' ? 40 : 18}, Math.hypot(g.x - x, g.y - y));
-  for (const gs of MEN) if (gs.here) for (const g of gs.list) if (BoneMen.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 40}, Math.hypot(g.x - x, g.y - y));
+  for (const gs of MEN) if (gs.here) for (const g of gs.list) if (BoneMen.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 40, dead: true}, Math.hypot(g.x - x, g.y - y));
   // A displacer beast only while it shows where it really is: the rest of the time there is nothing there to hit.
   for (const gs of BEASTS) if (gs.here) for (const g of gs.list) if (DisplacerBeasts.up(g) && DisplacerBeasts.shown(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 22}, Math.hypot(g.x - x, g.y - y));
   for (const gs of [gorillas, bargeGorillas]) for (const g of gs.list) if (Gorillas.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 26}, Math.hypot(g.x - x, g.y - y));
@@ -2093,7 +2140,8 @@ warlock.findTarget = (x, y, range) => { let best = null, bd = range;
   for (const c of [cth, ...bargeBoss.cthulhu]) for (const k of c.tents) if (k.state === 'chase') consider({get x(){ return k.x; }, get y(){ return k.y; }, hit: (p) => c.hitTent(k, p), stun: (s) => c.stunTent(k, s), head: 22}, Math.hypot(k.x - x, k.y - y));
   // In a battle on the Endless Isle, the other side's fighters still up.
   if (ctf?.phase === 'fight') for (const f of ctf.fighters) if (f.side !== ctf.yours && f.state === 'live'){ const [fx, fy] = fromEndless(f.u, f.v); consider(ctfAim(f), Math.hypot(fx - x, fy - y)); }
-  return best; };
+}
+warlock.findTarget = (x, y, range) => { let best = null, bd = range; eachTarget(x, y, (t, d) => { if (d <= bd){ bd = d; best = t; } }); return best; };
 warlock.onCast = () => sfx.zap();
 warlock.onHurt = (out) => { addText(warlock.x, warlock.y, 32, out ? 'Worn out!' : 'Ow!', '#B8FFC8', 16, 1.1); hudHearts(); if (!out) cat.noticePalHurt(warlock);
   if (out){ toasts.clear(); toast('The warlock is worn out. He flies back to his boat to rest.', 3200, 1); } };
@@ -2111,11 +2159,16 @@ function spreadPals(dt){ const step = (b, dx, dy) => walkStep(b, dx, dy, build),
   // And the black cat, if it is the pet walking with you (the owner's call): beside the muffins, not among them. A pet
   // you drew stays at your heel.
   petWalk.lead = walker.state === 'ashore' && walker.dock === GARDEN_DOCK && inPlot14(walker.x, walker.y) && walkingDrawn() === HATCHLING_ART.blackcat ? catLawn : null;
+  petWalk.faints = walkingDrawn() === HATCHLING_ART.pygmygoat;
   const list = walker.state === 'ashore' ? all.filter(b => b === tarling ? tarling.with : b.shown) : [];
   palsAshore = list.length;
   for (const b of all) if (!list.includes(b)){ b.heelAt = null; b.lead = null; }
   if (!list.length) return;
   if (inFight()){ for (const b of list){ b.heelAt = null; b.lead = null; } spreadOut(list, walker, dt, step); return; }
+  // In Tomb Island's maze the corridors are one wide: single file along the figure's trail, each further back, rather
+  // than spreading round it, which only shoved them into the walls and onto each other.
+  if (floor < 0 && walker.dock === TOMB_DOCK && inMaze16(walker.x, walker.y)){ list.sort((a, b) => size(a) - size(b));
+    list.forEach((b, i) => { b.lead = null; b.heelAt = MAZE_FILE + i*MAZE_FILE_GAP; }); return; }
   // In the Garden Isle's plot, they wait for you on the lawn below it, out of the beds, and come back as you step out.
   const lawn = walker.dock === GARDEN_DOCK && inPlot14(walker.x, walker.y) ? gardenLawn : null;
   const at = lawn ?? walker;
@@ -2126,6 +2179,8 @@ function spreadPals(dt){ const step = (b, dx, dy) => walkStep(b, dx, dy, build),
   if (lawn || Math.hypot(walker.vx, walker.vy) < 15) formUp(list, places, at, dt, step);
   else spreadOut(list, walker, dt, step); }
 let palsAshore = 0;
+/** In Tomb Island's maze, how far behind the figure the first companion keeps, and how far each next one keeps behind it. */
+const MAZE_FILE = 26, MAZE_FILE_GAP = 20;
 const gardenLawn = (() => { const [x, y] = fromGarden(LAWN14.u, LAWN14.v); return {x, y, vx: 0, vy: 0}; })();
 const catLawn = (() => { const [x, y] = fromGarden(LAWN14.u - 16, LAWN14.v + 8); return {x, y}; })();
 function hurtWarlock(dt){ for (const h of IN_THE_WAY) hurtHelper(h, dt);
@@ -3149,9 +3204,16 @@ function ctfAbility(slot = 0){ audio(); if (!ctf) return; const me = ctf.you, ab
 // Their buttons, in an arc round the blade: Badge I's above it, II's and III's round to its left. E, R and F on keys.
 const AB_BUTTONS = ['ability', 'ability2', 'ability3'], AB_KEYS = ['e', 'r', 'f'];
 AB_BUTTONS.forEach((id, slot) => {
-  $(id).addEventListener('pointerdown', (e) => { if (e.button > 0) return; ctfAbility(slot); });
-  $(id).addEventListener('click', (e) => { if (e.detail === 0) ctfAbility(slot); }); });
-window.addEventListener('keydown', (e) => { const slot = AB_KEYS.indexOf(e.key.toLowerCase()); if (ctf && !e.repeat && slot >= 0){ e.preventDefault(); ctfAbility(slot); } });
+  $(id).addEventListener('pointerdown', (e) => { if (e.button > 0) return; if (ctf) ctfAbility(slot); else classAbility(slot); });
+  $(id).addEventListener('click', (e) => { if (e.detail === 0){ if (ctf) ctfAbility(slot); else classAbility(slot); } }); });
+// A fourth, for the Wizard in New Dimensions, who has four spells besides his fireball.
+$('ability4').addEventListener('pointerdown', (e) => { if (e.button > 0) return; classAbility(3); });
+$('ability4').addEventListener('click', (e) => { if (e.detail === 0) classAbility(3); });
+// And a fifth, for the Paladin, who has five.
+$('ability5').addEventListener('pointerdown', (e) => { if (e.button > 0) return; classAbility(4); });
+$('ability5').addEventListener('click', (e) => { if (e.detail === 0) classAbility(4); });
+function classAbility(slot){ if (dims.cls === 'druid') druidPower(slot); else if (dims.cls === 'healer') healerLight(slot); else if (dims.cls === 'mage') mageTrickDo(slot); else if (dims.cls === 'witchdoctor') wdHex(slot); else if (dims.cls === 'necromancer') necroRite(slot); else if (dims.cls === 'assassin') assassinTrick(slot); else if (dims.cls === 'paladin') paladinPrayer(slot); else if (dims.cls === 'wizard') wizardSpell(slot); else warriorAbility(slot); }
+window.addEventListener('keydown', (e) => { const slot = [...AB_KEYS, 'g', 't'].indexOf(e.key.toLowerCase()); if ((ctf || dim) && !e.repeat && slot >= 0 && (dim || slot < 3)){ e.preventDefault(); if (ctf) ctfAbility(slot); else classAbility(slot); } });
 // Each button: the side's colour, the ability's mark, and how long until it is ready, as a sweep.
 const ABILITY_ICON = {
   taunt: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3l10 4v7c0 7-5 11-10 13C10 25 5 21 5 14V7z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><path d="M15 9v8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="21.5" r="1.8" fill="#fff"/></svg>',
@@ -3285,6 +3347,11 @@ const CINE = 12, CINE_IN = 2.5, CINE_OUT = 9.5;
 const EGG_CAPTIONS = [[0, 'The Reaper\'s egg is shaking...'], [POP_T + .3, 'He has his dad\'s zigzags, and his dad\'s fin.'], [INTO_SEA - .2, 'And over the side he goes!']];
 const CAPTIONS = [[0, 'Far away, in the south corner of the deep...'], [2.6, 'An evil monkey is summoning something out of the sea.'],
   [4.8, 'A tar monster! The water is turning black.'], [7.6, 'Island 4 is a tar island now. To go there, you will need a chemistry suit from the shipwright.']];
+// Tomb Island's arrival (kind fog, part nine): the first time through the wall of fog, the boat stops in the grey, the
+// bones of something huge pass under it, someone laughs far off, and the story is told: Necromanda, and what he guards.
+const FOG_CAPTIONS = [[0, 'Through the wall of fog... into a sea of nothing but grey.'], [2.8, 'Something huge swims under the boat. It has no skin. Only bones.'],
+  [5.8, 'Far off in the fog, someone laughs.'], [7.6, 'Somewhere out here is the Undead Island, where Necromanda waits.'], [9.8, 'They say he guards a chart of somewhere no one has ever been.']];
+const FOG_PASS = [2.6, 6.2];
 let cine = null, cineWait = 0, tarToastT = 0;
 const ease = (t) => t*t*(3 - 2*t);
 function cineLen(){ return !cine ? CINE : cine.kind === 'egg' ? EGG_CINE : cine.kind === 'heron' ? ESCAPE_LEN : CINE; }
@@ -3330,6 +3397,59 @@ for (const i of Object.values(ARENAS)){ const h = hordes[i] = new Horde(ROOMS[i]
   h.onBeat = (u) => { sfx.spearHit(); addText(u.x, u.y, 30, u.kind === 'ghost' ? 'Gone!' : u.kind === 'lagoon' ? 'Splash!' : 'Down!', '#D8FFE0', 18, 1.1); };
   h.onRaise = (u) => { sfx.tentacle(); addText(u.x, u.y, 34, 'Rise!', '#8CFFA8', 18, 1.1); };
   h.onClear = () => bargeCheck(); }
+// Tomb Island's undead (part four, world/tombundead.ts): a horde for each haunt in the maze and one for each coffin,
+// kept with the rest so the spear, the companions and the fights find them. Each beaten is worth a few coins. They are
+// all back where they were, and the coffins shut, at every landing.
+const UNDEAD_COINS = 15;
+const tombHordes = HAUNTS16.map(h => new Horde(h, h.spawns)), coffinHordes = COFFIN_ROOMS.map(r => new Horde(r, []));
+// The elites (part five): the sword mummy at the gate into the square, the big necromancer before the castle door.
+const eliteHordes = ELITES16.map(h => new Horde(h, h.spawns));
+const ELITE_WAKE = {mummyElite: 'The sword mummy! An elite soldier: twice as tough as a mummy, and its sword takes three hearts. It guards the way into the castle square.', necroElite: 'The big necromancer! It comes at you swinging its staff, two hearts a hit, and raises skeletons as it comes. Spear it first.'};
+const ELITE_NAME = {mummyElite: 'The sword mummy', necroElite: 'The big necromancer'};
+const castleHordes = TOMB_FLOORS.map(i => hordes[i] = new Horde(ROOMS[i], TOMB_SPAWNS[i] ?? []));
+const TOMB_HORDES = [...tombHordes, ...coffinHordes, ...eliteHordes];
+const coffinsBurst = new Set(); let tombWoken = false;
+[...TOMB_HORDES, ...castleHordes].forEach((h, n) => { if (!castleHordes.includes(h)) hordes['tomb' + n] = h;
+  h.onHit = (by, k) => bonked(by, k); h.onWindup = () => sfx.spearThrow(); h.onShoot = () => sfx.spearThrow();
+  h.onBlock = (u) => { sfx.clang(); addText(u.x, u.y, 40, 'Blocked!', '#FFE9A8', 20, 1.2); };
+  h.onBeat = (u) => { const elite = ELITE_NAME[u.kind], n = elite ? ELITE_COINS : UNDEAD_COINS; sfx.spearHit(); coins += n; earned += n; hud(); save();
+    addText(u.x, u.y, 30, u.kind === 'ghost' ? 'Gone!' : 'Down!', '#D8FFE0', 18, 1.1); addText(u.x, u.y, 48, '+' + n, C.coin, 16, 1.4);
+    if (elite){ sfx.orderFilled(); toasts.clear(); toast(`${elite} is beaten! ${n} coins.`, 3200, 1); } };
+  h.onWake = () => { const e = h.list.find(u => ELITE_WAKE[u.kind]); if (e){ toasts.clear(); toast(ELITE_WAKE[e.kind], 4600, 2); return; } if (tombWoken) return; tombWoken = true; toasts.clear();
+    toast(tombIsle.lever ? 'The undead! Spear them: each one is worth a few coins.' : 'Something in the fog has seen you... the undead! You cannot see them coming, but they can see you. Spear them!', 4200, 2); }; });
+// Near a shut coffin, it bursts: a mummy or a vampire climbs out.
+function updateTombUndead(){ if (walker.state !== 'ashore' || walker.dock !== TOMB_DOCK || floor >= 0) return;
+  COFFINS16.forEach((c, i) => { if (coffinsBurst.has(i)) return; const mx = (c.x0 + c.x1)/2, my = (c.y0 + c.y1)/2;
+    if (Math.hypot(walker.x - mx, walker.y - my) > COFFIN_WAKE) return;
+    coffinsBurst.add(i); const at = coffinRise(c), kind = coffinKind(i), h = coffinHordes[i], u = h.raise(at.x, at.y, kind);
+    sfx.whump(); sfx.tentacle(); shake = Math.max(shake, .35); addText(u.x, u.y, 40, kind === 'mummy' ? 'A mummy!' : 'A vampire!', '#E8D0FF', 20, 1.4); }); }
+for (const [n, h] of castleHordes.entries()){ const wake = h.onWake; h.onWake = () => {};
+  h.onClear = () => { sfx.orderFilled(); toasts.clear(); toast(n === castleHordes.length - 1 ? 'The last floor is clear. The stairs up go to the very top.' : 'The floor is clear: the stairs up are open. Climb!', 3000, 1); }; void wake; }
+eliteHordes[1].onClear = () => { sfx.whump(); toasts.clear(); toast('The big necromancer falls... and behind him, the castle\'s great door creaks open.', 4200, 2); };
+function resetTombUndead(){ for (const h of TOMB_HORDES) h.reset(); coffinsBurst.clear(); tombWoken = false; }
+// Necromanda (part seven, the kid's boss): ten hits, two hearts a swing, laughing "ha ha". At half his hits he falls as if
+// beaten, then climbs out of his great tomb: a fake, made for himself. Beaten for good, he is gone for good (saved).
+const topHorde = hordes[TOMB_TOP] = new Horde(ROOMS[TOMB_TOP], [{kind: 'necromanda', ...NECROMANDA_AT}]);
+let fakeDone = false, fakeT = 0, laughT = 0, tombLidOff = false;
+topHorde.onHit = (by, k) => bonked(by, k); topHorde.onWindup = () => sfx.spearThrow();
+topHorde.onBeat = (u) => { sfx.spearHit(); addText(u.x, u.y, 30, 'Down!', '#D8FFE0', 18, 1.1); };
+topHorde.onRaise = (u) => { sfx.tentacle(); addText(u.x, u.y, 34, 'Rise!', '#8CFFA8', 18, 1.1); };
+topHorde.onClear = () => { if (!fakeDone || fakeT > 0){ topHorde.cleared = false; return; } const won = !tombIsle.chart; tombIsle = {...tombIsle, boss: true, bossDay: day};
+  coins += NECRO_HOARD; earned += NECRO_HOARD; hud(); refreshShop(); save(); sfx.tierUp(); shake = Math.max(shake, .5); toasts.clear(); addText(walker.x, walker.y, 60, '+' + NECRO_HOARD.toLocaleString('en'), C.coin, 24, 2.4);
+  toast(`Necromanda is beaten, for real this time! His crown rolls across the floor and his laugh fades away... \u201cHa... ha...\u201d His hoard is yours: +${NECRO_HOARD.toLocaleString('en')} coins. ${won ? 'Somewhere below, a stone door grinds open: a secret passage, beside the way in.' : 'He will crawl out of his tomb again tomorrow.'}`, 6400, 2);
+  if (won) setTimeout(winChart, 6600); };
+// The owner's call (2026-11-09), so the castle is worth coming back to: Necromanda rises from his fake tomb again each
+// new day, and every time he is beaten his hoard pays NECRO_HOARD. Beaten today, his hall stands empty till tomorrow.
+const NECRO_HOARD = 1500;
+const bossToday = () => !!tombIsle.boss && tombIsle.bossDay === day;
+// The story element (part nine), the kid's "Story elamant", leading "To the tar island 2": in Necromanda's fake tomb, a
+// chart torn in half, of an island black with tar that is not island 4. With it, STORY_COINS. A second tar island is
+// not built yet: the chart is the promise of it. And what the element is, his word through the owner (2026-11-08):
+// "hearing that THE HERON IS alive", and tar island 2 "a tary area like 1", so a note in Necromanda's hand says so.
+const STORY_COINS = 1000;
+function winChart(){ if (tombIsle.chart) return; tombIsle = {...tombIsle, chart: true}; coins += STORY_COINS; earned += STORY_COINS; hud(); refreshShop(); save();
+  sfx.tierUp(); shake = Math.max(shake, .4); addText(walker.x, walker.y, 60, '+' + STORY_COINS.toLocaleString('en'), C.coin, 24, 2.4); toasts.clear();
+  toast(`In Necromanda's fake tomb, under his crown: ${STORY_COINS.toLocaleString('en')} coins, a chart torn in half, and a note in his spidery hand: \u201cTHE HERON IS ALIVE.\u201d The chart shows an island black and sticky with tar, like island 4, but it is not island 4: a second tar island. Nobody has ever been there.`, 9000, 2); }
 const HORDES = Object.values(hordes);
 // The courtyard's portal home stands at its side, toward the viewer's right.
 const GATE_PORTAL = {x: ROOMS[GATE].x + ROOMS[GATE].r*.62*Math.SQRT1_2, y: ROOMS[GATE].y - ROOMS[GATE].r*.62*Math.SQRT1_2};
@@ -3384,7 +3504,9 @@ const seaWorld = Object.create(world); seaWorld.started = true;
  * moment he first dived, with him frozen out of sight). */
 const SEA_DOWN = ['away', 'dying', 'dead', 'sink'];
 const seaSunk = (b) => b.state === 'down' && !(b instanceof MeteorSerpent);
-const seaOut = (b) => !!b.done || seaSunk(b) || SEA_DOWN.includes(b.state);
+// The Reaper's 'sink' is him going back under after rearing up, whole, not beaten: until 2026-11-08 it counted, so a
+// Reaper who reared and sank could end a Battle Barge fight at sea, and paid a fog sea skeleton's prize unharpooned.
+const seaOut = (b) => !!b.done || seaSunk(b) || (SEA_DOWN.includes(b.state) && !(b instanceof Reaper && b.state === 'sink'));
 // A beaten Cthuluviathan sleeps on in its sunken city, which stays: it is never gone. The leviathan is, once sunk out of sight.
 const seaGone = (b) => b.state === 'dead' || seaSunk(b) || (b.state === 'away' && b.t > 5) || (!!b.done && b.state === 'gone') || b.gone === true;
 /** Where one is: the Cthuluviathan is its city, the leviathan where it has risen, or else its head. */
@@ -3448,14 +3570,17 @@ function seaShore(b){ if (!seaFight.walls.length) return;
   // The gulper's long body too, link by link, so it slides round after its head.
   if (Array.isArray(b.body)) for (const p of b.body) off(p, 30); }
 /** One of the sea bosses at its spot in the ring, with its blows and sounds, which are its own island's. */
-function seaBossAt(kind, at){
-  if (kind === 'meteor'){ const m = new MeteorSerpent(seaHaunt(at));
+function seaBossAt(kind, at, fog = null){
+  // In the fog sea (world/fogbones.ts), the same beast in its own water there: it wakes only near, and gives up far off.
+  const near = fog ? {notice: BONE_NOTICE, leash: BONE_LEASH} : {}, keep = fog ? {keep: (p) => keepBone(fog, p)} : {};
+  const deeps = () => fog ? fogBones.filter(b => b instanceof DeepOne) : seaBoss.deep;
+  if (kind === 'meteor'){ const m = new MeteorSerpent({...seaHaunt(at), ...near});
     // Afraid of the Deep One here too: off to space while one is up, and back once they are all beaten.
-    m.scaredOf = () => seaBoss.deep.some(d => d.state === 'rise' || d.state === 'fight');
+    m.scaredOf = () => deeps().some(d => d.state === 'rise' || d.state === 'fight');
     m.onScared = () => { sfx.meteorDive(); addText(m.x, m.y, m.z + 40, 'Too big! Off to space!', '#FFD27A', 18, 2); };
     m.onSpace = () => { if (seaSpaceTold) return; seaSpaceTold = true; toast("Star saw the Deep One and shot up into space! He'll be back once it's beaten.", 3600, 1); };
     m.onWarn = serpent.onWarn; m.onHit = serpent.onHit; m.onSplash = serpent.onSplash; return m; }
-  const ring = {...SEA_ARENA, r: seaFight.r};
+  const ring = fog ? boneRing(fog) : {...SEA_ARENA, r: seaFight.r};
   if (kind === 'guard'){ const l = new Leviathan(Math.random, levRing(at, ring, (x, y) => seaWall(x, y, 60)));
     l.onPass = () => { shake = Math.max(shake, .3); sfx.leviathan(); };
     l.onRise = () => { shake = Math.max(shake, .35); sfx.leviathanRise();
@@ -3465,23 +3590,75 @@ function seaBossAt(kind, at){
     return l; }
   if (kind === 'angler'){ const a = seaHider(new Anglerfish(anglerRing(ring), at));
     a.onOpen = () => { sfx.anglerOpen(); shake = Math.max(shake, .25); }; a.onBite = seaSeen(a, angler.onBite); a.onMiss = () => sfx.anglerSnap(); return a; }
-  if (kind === 'cthulu'){ const c = new Cthuluviathan(seaCity(at));
+  if (kind === 'cthulu'){ const c = new Cthuluviathan(fog ? {...DEEP_CITY, x: at.x, y: at.y, returns: false} : seaCity(at));
     c.onWake = () => { shake = Math.max(shake, .5); sfx.cthuluWake(); }; c.onTentacle = cthulu.onTentacle;
     // A grab here takes no fish: the Battle Barge costs nothing but the boat's health.
     c.onGrab = () => { shake = Math.max(shake, .6); sfx.whump(); addText(boat.x, boat.y, 44, 'Grabbed', '#FF9A8A', 19, 1.8); damage(HURT.tentacle, 'tentacle'); };
     return c; }
-  if (kind === 'reaper'){ const r = seaHider(new Reaper(seaWater(at, ring)));
+  if (kind === 'reaper'){ const r = seaHider(new Reaper({...seaWater(at, ring), ...near, ...keep}));
     r.onWarn = reaper.onWarn; r.onSweep = seaSeen(r, reaper.onSweep); r.onRear = reaper.onRear; return r; }
-  if (kind === 'gulper'){ const g = seaHider(new Gulper(gulperRing(ring), at));
+  if (kind === 'gulper'){ const g = seaHider(new Gulper({...gulperRing(ring), ...near, ...keep}, at));
     g.onHunt = () => sfx.gulperHunt(); g.onBite = seaSeen(g, gulper.onBite); return g; }
-  if (kind === 'king'){ const k = seaHider(new SharkKing(seaReef(at, ring)));
+  if (kind === 'king'){ const k = seaHider(new SharkKing({...seaReef(at, ring), ...near, ...keep}));
     k.onRise = () => { sfx.cthuluWake(); shake = Math.max(shake, .4); };
     k.onWarn = king.onWarn; k.onBite = seaSeen(k, king.onBite); k.onTrident = seaSeen(k, king.onTrident); k.onSplash = king.onSplash;
     k.onBeaten = () => { sfx.cthuluWake(); shake = Math.max(shake, .6); }; return k; }
-  const d = new DeepOne(seaDeepHome(at));
+  const d = new DeepOne({...seaDeepHome(at), ...near});
   d.onRise = () => { sfx.cthuluWake(); shake = Math.max(shake, .5); };
   d.onWarn = deep.onWarn; d.onGrab = deep.onGrab; d.onSqueeze = deep.onSqueeze; d.onLog = deep.onLog; d.onSplash = deep.onSplash;
   d.onBeaten = () => { sfx.cthuluWake(); shake = Math.max(shake, .6); }; return d; }
+// The fog sea's skeletons (world/fogbones.ts, Tomb Island part eight): the bones of every leviathan, one of each in its
+// own water round the island, each made as the Battle Barge makes it but waking only near and giving up far off, and
+// drawn in old bone (render/bone.ts). They are there, whole, whenever the boat is in the fog sea, made afresh each time
+// it comes in, and gone once it leaves. The first time each is beaten pays BONE_COINS (tombIsle.bones, a bit each).
+let fogBones = [];
+const fogBoneAt = (s) => { const b = seaBossAt(s.k, s, s); b.boneK = s.k; b.bones = true; return b; };
+/** Each still up, what kind it is, and where the harpoon would strike it now. */
+const boneMarks = () => fogBones.filter(b => !seaGone(b)).map(b => [b.boneK, b, b.mark(boat)]);
+const BONE_NAMES = {guard: 'leviathan', cthulu: 'Cthuluviathan', angler: 'anglerfish', gulper: 'gulper', meteor: 'Star', reaper: 'Reaper', king: 'Shark King', deep: 'Deep One'};
+/** One harpooned down: it falls to pieces, and the first time pays. */
+function boneDown(b){ if (b.boneDone) return; b.boneDone = true; const p = seaAt(b), i = BONE_KINDS.indexOf(b.boneK), bit = 1 << i, first = !((tombIsle.bones ?? 0) & bit);
+  sfx.spearHit(); sfx.cthuluWake(); shake = Math.max(shake, .6); addText(p.x, p.y, 50, 'Down!', '#D8FFE0', 20, 1.4);
+  for (let k = 0; k < 16; k++){ const a = Math.random()*Math.PI*2, sp = 50 + Math.random()*110; sparks.push({x: p.x, y: p.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, z: 20, vz: 60 + Math.random()*80, age: 0, life: .7 + Math.random()*.4, c: k % 2 ? '#F2EBDA' : '#B0A692'}); }
+  const name = BONE_NAMES[b.boneK] ?? 'leviathan'; toasts.clear();
+  if (first){ tombIsle = {...tombIsle, bones: (tombIsle.bones ?? 0) | bit}; coins += BONE_COINS; earned += BONE_COINS; addText(boat.x, boat.y, 60, '+' + BONE_COINS, C.coin, 24, 2.2);
+    const n = BONE_KINDS.filter((_, j) => (tombIsle.bones >> j) & 1).length;
+    toast(`The skeleton ${name} falls to pieces! +${BONE_COINS} coins. ${n < BONE_KINDS.length ? `${n} of the ${BONE_KINDS.length} skeletons in the fog beaten.` : 'Every skeleton in the fog beaten!'}`, 4200, 2); hud(); refreshShop(); save(); }
+  else toast(`The skeleton ${name} falls to pieces! It will be back, the next time you sail into the fog.`, 3200, 1); }
+/** The arrival's bones under the boat: a great spine and its ribs gliding past beneath it, pale in the dark water. */
+function drawFogPass(v, t){ const k = (t - FOG_PASS[0])/(FOG_PASS[1] - FOG_PASS[0]); if (k <= 0 || k >= 1) return;
+  const ux = Math.cos(boat.h + Math.PI/2), uy = Math.sin(boat.h + Math.PI/2), nx = -uy, ny = ux, head = -900 + k*1800, pts = [], w = [];
+  for (let i = 0; i < 22; i++){ const along = head - i*42, wob = Math.sin(T*1.6 - i*.5)*14, x = boat.x + ux*along + nx*(60 + wob), y = boat.y + uy*along + ny*(60 + wob);
+    pts.push([v.px(x, y), v.py(x, y)]); w.push((10 + 40*Math.sin(Math.PI*(i + 1.6)/24))*v.zoom*.7); }
+  const fade = Math.min(1, k*6, (1 - k)*6)*.6; drawSpine(v.ctx, pts, w, v.zoom*1.2, fade);
+  const [hx, hy] = pts[0], [qx, qy] = pts[1]; v.ctx.globalAlpha = fade; drawSkull(v.ctx, hx, hy, 60*v.zoom, Math.atan2(hy - qy, hx - qx), .3, '#9CFFB0'); v.ctx.globalAlpha = 1; }
+const fogBand = {update(dt){ const here = inFogSea(boat.x, boat.y) && !seaFight && tower !== BARGE;
+    if (!here){ fogBones = []; return; }
+    if (!fogBones.length) fogBones = BONE_SPOTS.map(fogBoneAt);
+    // Beaten is only by the harpoon (fireHarpoon calls boneDown): one that only gives up, or goes under, is still up.
+    for (const b of fogBones){ if (seaGone(b)) continue; b.update(dt, world); } },
+  draw(v, layer){ if (layer === 'underwater' && cine && cine.kind === 'fog') drawFogPass(v, cine.t); if (!fogBones.length) return; const bv = boneView(v); for (const b of fogBones) if (!seaGone(b)) b.draw(bv, layer); },
+  radar(blip){ for (const b of fogBones) if (!seaGone(b)) b.radar(blip); }};
+// The summoning staff (data/merchant16.ts STAFF16), bought from Tomb Island's merchant: ashore anywhere, the two round
+// buttons by the spear call up a skeleton or a vampire to fight on your side (entities/allies.ts), at most STAFF_MAX at
+// once and one every STAFF_COOL seconds. One with nothing to fight goes back down after STAFF_IDLE.
+let staffAt = -99, staffShown = null;
+const staffOut = () => allies.list.filter(a => a.staff && (a.state === 'rise' || a.state === 'fight')).length;
+function summon(kind){ audio(); if (!tombIsle.staff || walker.state !== 'ashore') return;
+  if (T < staffAt + STAFF_COOL || staffOut() >= STAFF_MAX){ sfx.denied(); return; }
+  // Up out of the ground beside the figure: ahead if there is ground there, else the first spot round it that has.
+  staffAt = T; let x = walker.x, y = walker.y;
+  for (let i = 0; i < 8; i++){ const a = (walker.h ?? 0) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4 + (staffOut() ? Math.PI / 2 : 0);
+    const r = 22 + staffOut()*16, tx = walker.x + Math.cos(a)*r, ty = walker.y + Math.sin(a)*r; if (walkable(tx, ty, build)){ x = tx; y = ty; break; } }
+  allies.call(x, y, kind, true, STAFF_IDLE); sfx.portal(); shake = Math.max(shake, .15);
+  addText(x, y, 30, kind === 'vampire' ? 'Rise, vampire!' : 'Rise, skeleton!', '#B8F0C8', 16, 1.2); }
+$('summonS').addEventListener('click', () => summon('skeleton'));
+$('summonV').addEventListener('click', () => summon('vampire'));
+const staffBand = {update(){ const show = !!tombIsle.staff && walker.state === 'ashore' && !cine;
+    const busy = show && (T < staffAt + STAFF_COOL || staffOut() >= STAFF_MAX), key = show ? (busy ? 'busy' : 'ready') : null;
+    if (key === staffShown) return; staffShown = key;
+    for (const id of ['summonS', 'summonV']){ const el = $(id); el.hidden = !show; el.setAttribute('aria-disabled', busy ? 'true' : 'false'); } },
+  draw(){}};
 /** A Reaper on one of the kid's islands, the land one: asleep across its middle, facing the ring's, he is up the
  * moment the figure comes ashore and fights it there as on island 6 (the fan, the charge, then up on his hind legs
  * for the spear). Back aboard, he lies down again, whole. Beaten, he goes off into the sea, out of the fight. */
@@ -3632,8 +3809,8 @@ let skullToldT = 0;
 // The warlock's merlocks, and the ghost and skeleton the bones raise: allies called up to fight beside the figure.
 const allies = new Allies();
 allies.findTarget = (x, y, r) => warlock.findTarget(x, y, r);
-allies.onHit = () => sfx.spearHit();
-allies.onHurt = (a, out) => addText(a.x, a.y, 30, out ? (a.kind === 'merlock' ? 'Splash!' : 'Crumble!') : a.kind === 'hamster' ? 'Squeak!' : 'Ow!', '#B8F0E0', 16, 1.1);
+allies.onHit = (a, t) => { sfx.spearHit(); if (dim && a.kind === 'frostspider' && t){ const s = t.boss ? bossStun(fury, SPIDER_SLOW) : SPIDER_SLOW; if (s > 0) t.stun(s); } if (dim && a.kind === 'golem' && t){ const s = t.boss ? bossStun(fury, GOLEM_DAZE) : GOLEM_DAZE; if (s > 0) t.stun(s); shake = Math.max(shake, .15); } if (dim && a.kind === 'gorebeast'){ goreHits++; if (goreHits % GORE_HEAL_EVERY === 0) heartsBack(1); } };
+allies.onHurt = (a, out) => addText(a.x, a.y, 30, out ? (a.kind === 'merlock' ? 'Splash!' : 'Crumble!') : a.kind === 'hamster' ? 'Squeak!' : a.kind === 'golem' ? 'Clonk!' : 'Ow!', '#B8F0E0', 16, 1.1);
 let throneToldT = 0, merlockT = 0, merlocksTold = false;
 // Won once only: after it his throne room is empty.
 function castleWon(){ if (forgotten.state !== 'gone' || towerWon) return;
@@ -3999,7 +4176,7 @@ function petHatchCalm(){ return started && walker.state === 'aboard' && !cine &&
 function updatePetEggs(dt){ for (const [k, t] of yardLove){ if (t - dt <= 0) yardLove.delete(k); else yardLove.set(k, t - dt); }
   updatePetTraining(dt);
   if (hatching){ updateHatching(dt); return; }
-  if (updateCatGift(dt)) return;
+  if (updateCatGift(dt) || updateGoatGift(dt)) return;
   if (!petSave.eggs.some(e => petEggDue(e, Date.now())) || !petHatchCalm()){ petHatchT = 0; return; }
   petHatchT += dt; if (petHatchT < 2) return; petHatchT = 0;
   const out = hatchEgg(petSave, Date.now()); if (!out) return; save();
@@ -4020,15 +4197,29 @@ function updateCatGift(dt){
   if (!here){ catGiftT = 0; return false; }
   catGiftT += dt; if (catGiftT < .8) return false; catGiftT = 0;
   const pet = giveGift(petSave, 'blackcat', Date.now()); if (!pet) return false; save();
-  hatching = {t: HATCH_POP + .01, cue: HATCH_CRACKS.length + 1, egg: null, pet, rig: doodleRig(HATCHLING_ART.blackcat), gift: true};
-  $('hatchName').hidden = true; $('hatchCard').hidden = false; sfx.tierUp(); showHatchName(); requestAnimationFrame(drawHatching);
-  return true; }
+  showGift(pet, 'blackcat'); return true; }
+// The pygmy goat (the owner, 2026-11-14: "pet goat that faints"): found in the goat cave, it comes with you, named on the
+// hatch card as the black cat is, once you are ashore again outside the cave; a game that found it before is given it
+// the next time it is ashore anywhere.
+let goatGiftT = 0;
+function updateGoatGift(dt){
+  const here = started && (goatIsle.kinds ?? []).includes('pygmy') && !gifted(petSave, 'pygmygoat') && walker.state === 'ashore' && floor < 0 && !gc && !th && !ski
+    && !cine && !mapOpen && !padOpen && !petBookOpen && !petFight && !ringSt;
+  if (!here){ goatGiftT = 0; return false; }
+  goatGiftT += dt; if (goatGiftT < .8) return false; goatGiftT = 0;
+  const pet = giveGift(petSave, 'pygmygoat', Date.now()); if (!pet) return false; save();
+  showGift(pet, 'pygmygoat'); return true; }
+const GIFT_WORDS = {blackcat: 'The pet house keeper has a black cat for you! It has been waiting by the door.',
+  pygmygoat: 'The pygmy goat from the cave has followed you out! It wants to come with you. Careful: it faints.'};
+function showGift(pet, kind){
+  hatching = {t: HATCH_POP + .01, cue: HATCH_CRACKS.length + 1, egg: null, pet, rig: doodleRig(HATCHLING_ART[kind]), gift: kind};
+  $('hatchName').hidden = true; $('hatchCard').hidden = false; sfx.tierUp(); showHatchName(); requestAnimationFrame(drawHatching); }
 function updateHatching(dt){ const h = hatching; h.t += dt;
   while (h.cue < HATCH_CRACKS.length && h.t >= HATCH_CRACKS[h.cue]){ h.cue++; sfx.eggCrack(); $('hatchWord').textContent = h.cue < 3 ? 'Crack!' : 'Crrrrack!'; }
   if (h.cue === HATCH_CRACKS.length && h.t >= HATCH_POP){ h.cue++; sfx.tierUp(); $('hatchWord').textContent = `It's a ${(HATCHLING_NAMES[h.pet.sp] ?? h.pet.sp).toLowerCase()}!`; }
   if (h.t >= HATCH_NAME && $('hatchName').hidden) showHatchName(); }
 function showHatchName(){ const h = hatching; if (!h) return; h.t = Math.max(h.t, HATCH_POP + .01); h.cue = HATCH_CRACKS.length + 1;
-  $('hatchWord').textContent = h.gift ? 'The pet house keeper has a black cat for you! It has been waiting by the door.' : `It's a ${(HATCHLING_NAMES[h.pet.sp] ?? h.pet.sp).toLowerCase()}!`; $('hatchNameIn').value = ''; $('hatchNameIn').placeholder = h.pet.nm; $('hatchName').hidden = false; }
+  $('hatchWord').textContent = h.gift ? GIFT_WORDS[h.gift] : `It's a ${(HATCHLING_NAMES[h.pet.sp] ?? h.pet.sp).toLowerCase()}!`; $('hatchNameIn').value = ''; $('hatchNameIn').placeholder = h.pet.nm; $('hatchName').hidden = false; }
 function drawHatching(){ const h = hatching; if (!h) return; const [c2, w] = padCanvasFit($('hatchCanvas')), t = h.t; c2.clearRect(0, 0, w, w);
   const cx = w/2, foot = w*.78;
   if (h.gift){ const look = reduceMotion ? 1 : Math.sin(t*.8) >= 0 ? 1 : -1;
@@ -4678,16 +4869,20 @@ function isle4Look(){ if (isle3Stage >= 4) return {tar: 1, spread: 1, rise: 0, s
 // The tar scene and the Heron's stop the boat where it is; the egg's lets it coast to a stop, its net still out.
 function startCine(kind = 'tar'){ cine = {kind, t: 0, cue: 0}; toasts.clear(); if (kind !== 'egg') boat.v = 0; document.body.classList.add('cine'); }
 function endCine(){ const kind = cine.kind; cine = null; document.body.classList.remove('cine'); if (kind === 'egg'){ endEggCine(); return; }
+  if (kind === 'fog'){ tombIsle = {...tombIsle, arrived: true}; save(); toast('Follow the skull marker through the fog to Tomb Island. The white one is the way back out.', 4800, 1); return; }
   if (kind === 'heron'){ heronFled = true; save(); refreshShop(); toast('The Heron got away through a portal of his own. Wherever it took him, he will be back...', 5200, 1); return; }
   isle3Stage = Math.max(isle3Stage, 4); save(); refreshShop();
   toast('Island 4 has turned to tar. A dark marker shows the way there. You need a chemistry suit: dock, and the shipwright in the shop sells one.', 5200, 1); }
 // Which scene is owed, once the figure is back aboard: the tar's after the warlock, the Heron's after island 9.
-function cineDue(){ return isle3Stage === 3 ? 'tar' : heronStage >= 2 && !heronFled ? 'heron' : null; }
+function cineDue(){ return isle3Stage === 3 ? 'tar' : heronStage >= 2 && !heronFled ? 'heron' : !tombIsle.arrived && !tombIsle.seen && inFogSea(boat.x, boat.y) && !seaFight ? 'fog' : null; }
 function updateCine(dt){
   if (!cine){ const due = cineDue(); if (due && walker.aboard && started && swallowT <= 0 && !diving){ cineWait += dt; if (cineWait > 1.5){ cineWait = 0; startCine(due); } } else cineWait = 0; return; }
   cine.t += dt;
   if (cine.kind === 'egg') updateEggCine();
   else if (cine.kind === 'heron') updateEscapeCine();
+  else if (cine.kind === 'fog'){ if (cine.cue === 0 && cine.t >= FOG_PASS[0]){ cine.cue = 1; sfx.leviathan(); shake = Math.max(shake, .3); }
+    else if (cine.cue === 1 && cine.t >= 5.8){ cine.cue = 2; const a = boat.h + 2.2; addText(boat.x + Math.cos(a)*170, boat.y + Math.sin(a)*170, 60, 'Ha ha!', '#B8FFB0', 22, 2.2); }
+    else if (cine.cue === 2 && cine.t >= 6.6){ cine.cue = 3; const a = boat.h - 2.4; addText(boat.x + Math.cos(a)*200, boat.y + Math.sin(a)*200, 60, 'Ha ha ha!', '#B8FFB0', 20, 2); } }
   else if (cine.cue === 0 && cine.t >= 2.5){ cine.cue = 1; sfx.portal(); }
   else if (cine.cue === 1 && cine.t >= 4.4){ cine.cue = 2; sfx.cthuluWake(); shake = Math.max(shake, .6); }
   if (cine.t >= cineLen()) endCine(); }
@@ -4701,7 +4896,7 @@ function updateEscapeCine(){ const t = cine.t;
 // it began does not lose it.
 cv.addEventListener('pointerdown', () => { if (cine && cine.t > (cine.kind === 'egg' ? EGG_IN : CINE_HOLD)) cine.t = Math.max(cine.t, cineLen() - .01); });
 function drawCine(){ if (!cine) return; const len = cineLen(), k = Math.min(1, cine.t/.5, (len - cine.t)/.5);
-  let cap = ''; for (const [t, c] of cine.kind === 'egg' ? EGG_CAPTIONS : cine.kind === 'heron' ? ESCAPE_CAPTIONS : CAPTIONS) if (cine.t >= t) cap = c;
+  let cap = ''; for (const [t, c] of cine.kind === 'egg' ? EGG_CAPTIONS : cine.kind === 'heron' ? ESCAPE_CAPTIONS : cine.kind === 'fog' ? FOG_CAPTIONS : CAPTIONS) if (cine.t >= t) cap = c;
   drawCaption(k, cap, true, cine.kind === 'egg' ? drawEggWords : null); }
 // A cutscene's bars, in as far as k, with its words in the lower one; and, for one that can be, a word on skipping it.
 function drawCaption(k, cap, skip, under = null){ const bar = H*.11*k;
@@ -4735,17 +4930,31 @@ function dive(){ resetTowers(); towerWon = false; tower = DEPTHS; toRoom(HALL); 
   toast(isle3Stage >= 2 ? 'Down at the tower\'s foot again. The portal is still turning.' : 'Down to the foot of the tower, under the sea.', 3000, 1); }
 function intoDemons(){ sfx.portal(); redFlash = 1; shake = Math.max(shake, .6); toRoom(DEMON); walker.diving = false; demonMonkeys.reset(); for (const d of demons) d.reset(); applyStage(); }
 // Inside a room the boat's bubbles (the order, the hold, the hull, the market, the driftwood) are put away: only coins and hearts matter in there.
-function toRoom(i){ floor = i; document.body.classList.add('inside'); allies.clear(); const e = entry(i); walker.x = e.x; walker.y = e.y; walker.vx = walker.vy = 0; cam.x = walker.x; cam.y = walker.y; sfx.hop(); if (fgScene) return; if (i === RUINS) intoRuins(); else if (i === CRYPT) intoCrypt(); else if (i === HALL_B && castleHQ) intoTrophies(); else if (i === SKRILL_TOP) intoSkrill(); }
+function toRoom(i){ floor = i; document.body.classList.add('inside'); allies.clear(); const e = entry(i); walker.x = e.x; walker.y = e.y; walker.vx = walker.vy = 0; cam.x = walker.x; cam.y = walker.y; sfx.hop(); if (fgScene) return; if (i === RUINS) intoRuins(); else if (i === CRYPT) intoCrypt(); else if (i === HALL_B && castleHQ) intoTrophies(); else if (i === SKRILL_TOP) intoSkrill(); else if (i === TOMB_TOP) intoTombTop(); }
+// The top of Tomb Island's castle: his hall, empty for now. Somewhere, he laughs.
+function intoTombTop(){ toasts.clear(); fakeDone = false; fakeT = 0; laughT = 2; tombLidOff = false;
+  if (bossToday()){ topHorde.list.length = 0; topHorde.cleared = true; tombLidOff = true; toast('His hall stands empty: Necromanda is beaten for today. The lid of his fake tomb lies where he shoved it. He will be back tomorrow.', 4200, 1); return; }
+  if (topHorde.cleared || !topHorde.list.length) topHorde.reset();
+  if (tombIsle.boss){ sfx.hoot(); toast('He\'s back! Necromanda has crawled out of his fake tomb again. \u201cHa ha! Did you miss me?\u201d Beat him for his hoard.', 5200, 2); return; }
+  sfx.hoot(); toast('The top of the castle, a throne of bones, and before it... Necromanda! “Ha ha! You came all this way? Ha ha ha!” Two hearts a swing. Spear him!', 5600, 2); }
+function updateNecromanda(dt){ if (floor !== TOMB_TOP || bossToday()) return;
+  const u = topHorde.list.find(q => q.kind === 'necromanda' && Horde.up(q));
+  if (u){ laughT -= dt; if (laughT <= 0){ laughT = LAUGH_EVERY; addText(u.x, u.y, 70, 'Ha ha!', '#B8FFB0', 20, 1.6); }
+    if (!fakeDone && u.hp <= FAKE_AT){ fakeDone = true; fakeT = FAKE_WAIT; u.state = 'fall'; u.t = 0; for (const q of u.raised) if (q.state !== 'gone'){ q.state = 'fall'; q.t = 0; }
+      sfx.whump(); toasts.clear(); toast('Necromanda falls... is he beaten?', 2600, 1); } }
+  if (fakeT > 0){ fakeT -= dt; if (fakeT <= 0){ const r = topHorde.raise(FAKE_RISE.x, FAKE_RISE.y, 'necromanda'); r.hp = FAKE_AT; tombLidOff = true; shake = Math.max(shake, .6); sfx.clang(); sfx.whump(); toasts.clear();
+    toast('CRASH! The lid of the great tomb bursts off, and out he climbs, laughing: “Ha ha! That tomb was a FAKE, made for myself! You thought you beat me? Ha ha ha!”', 6000, 2); } } }
 /** Up through Skrill's door onto the top of his tower: him and his monkeys, whole, waiting; or, once he is beaten, quiet. */
 function intoSkrill(){ sfx.portal(); skrill.beaten = skrillBeaten; skrill.reset(); prison.reset(); floors[SKRILL_TOP].reset();
   if (skrillBeaten){ for (const m of floors[SKRILL_TOP].list) m.state = 'gone'; toasts.clear(); toast('The top of Skrill\'s tower, open to the red sky. His throne of bones stands empty now.', 3600, 1); } }
-function resetTowers(){ clearBand(); for (const fl of camps) fl.reset(); for (const g of [...skullMen, ...skullBeasts]) g.reset(); skrillDoorTold = false; for (const h of HORDES) h.reset(); forgotten.reset(); forgotten2.reset(); lancers.reset(); oldOne.reset(); oldScene = null; oldWinT = 0; bonesRun = null; if (fgScene){ fgScene = null; fgBits.length = 0; if (!cine) document.body.classList.remove('cine'); } allies.clear(); bonesJoined = false; merlockT = 1; boss.reset(); boss3.reset(); boss7.reset(); heron.reset(); if (heronStage >= 1) heron.away(); heron9.reset(); nest.reset(); if (heronStage >= 2){ heron9.away(); nest.freed(); } roofMonkeys.reset(); pelican.reset(); skrill.reset(); prison.reset(); swordsman.reset(); for (const d of demons) d.reset(); demonMonkeys.reset(); pullT = 0; cageOpen = 0; }
+function resetTowers(){ clearBand(); for (const fl of camps) fl.reset(); for (const g of [...skullMen, ...skullBeasts]) g.reset(); skrillDoorTold = false; for (const h of HORDES) if (!TOMB_HORDES.includes(h)) h.reset(); forgotten.reset(); forgotten2.reset(); lancers.reset(); oldOne.reset(); oldScene = null; oldWinT = 0; bonesRun = null; if (fgScene){ fgScene = null; fgBits.length = 0; if (!cine) document.body.classList.remove('cine'); } allies.clear(); bonesJoined = false; merlockT = 1; boss.reset(); boss3.reset(); boss7.reset(); heron.reset(); if (heronStage >= 1) heron.away(); heron9.reset(); nest.reset(); if (heronStage >= 2){ heron9.away(); nest.freed(); } roofMonkeys.reset(); pelican.reset(); skrill.reset(); prison.reset(); swordsman.reset(); for (const d of demons) d.reset(); demonMonkeys.reset(); pullT = 0; cageOpen = 0; }
 function enterTower(t){ resetTowers(); towerWon = false; tower = t; toRoom(t.first);
-  toast(!spear ? 'Inside the tower, and you have no spear! Leave, and buy one from the shipwright.'
+  toast(!spear ? `Inside the ${t === TOMB_CASTLE ? 'castle' : 'tower'}, and you have no spear! Leave, and buy one from the shipwright.`
     : t.boss === boss3 ? 'Inside the sunken tower. It drips. Beat the monkeys to open the stairs.' : t.boss === boss7 ? 'Inside island 7\'s tower. More monkeys this time: beat them to open the stairs.'
     : t.boss === heron ? (heronStage >= 1 ? 'Inside island 8\'s tower. He has hired more men to hold it.' : 'Inside the Heron\'s tower. His hired men hold the floors: beat them to open the stairs.')
     : t.boss === heron9 ? (heronStage >= 2 ? 'Inside island 9\'s tower. His hired men still hold it, unpaid.' : 'Inside the Heron\'s own tower. More hired men, and his nest at the top.')
     : t.boss === pelican ? 'Up and up the long winding stairs, out into the sunshine on top of island 10\'s tower. Something big is sat in that nest...'
+    : t === TOMB_CASTLE ? 'Inside the castle: green fire in its torches, coffins against its walls. The undead hold every floor. Beat them to open the stairs.'
     : t === SKULL_TOWER ? 'Inside Skrill\'s tower: black stone, lit purple. His men and his beasts hold every floor. Beat them all to open the stairs.' : 'Inside the tower. Beat the monkeys to open the stairs.', 3200, 1); }
 function leaveTower(out = true){ if (floor < 0) return; floor = -1; document.body.classList.remove('inside'); resetTowers(); walker.diving = false;
   if (out && walker.state === 'ashore' && tower){ walker.x = tower.door.x; walker.y = tower.door.y; walker.vx = walker.vy = 0; cam.x = walker.x; cam.y = walker.y; }
@@ -4774,6 +4983,9 @@ function climbAction(){
     if ((walker.dock === ENDLESS_P_DOCK || walker.dock === ENDLESS_N_DOCK) && !endlessTalk && !ctf){ const side = leaderNear(walker.x, walker.y); if (side) return side === 'pirate' ? 'captain' : 'master'; }
     if ((walker.dock === ENDLESS_P_DOCK || walker.dock === ENDLESS_N_DOCK) && !endlessTalk && !ctf && atLift(walker.x, walker.y)) return 'lift';
     if ((walker.dock === ENDLESS_P_DOCK || walker.dock === ENDLESS_N_DOCK) && !endlessTalk && !ctf && atTree(walker.x, walker.y)) return 'tree';
+    if (walker.dock === TOMB_DOCK && !store16Open && Math.hypot(walker.x - MERCHANT16.x, walker.y - MERCHANT16.y) < MERCHANT_REACH) return 'tmerchant';
+    if (walker.dock === TOMB_DOCK && !tombIsle.lever && Math.hypot(walker.x - LEVER16.front.x, walker.y - LEVER16.front.y) < LEVER_REACH) return 'tlever';
+    if (walker.dock === TOMB_DOCK && floor < 0 && passageNear()) return tombIsle.boss ? 'tpassage' : 'tsealed';
     if (castleDoorNear()) return 'gcastle';
     if (caveDoorNear()) return 'gcave';
     { const g = graveNear(); if (g >= 0) return 'grave-' + g; }
@@ -4807,7 +5019,7 @@ function climbAction(){
   if (skullFloor(floor) === SKULL_FLOORS.length - 1){ const st = stairs(floor); return floorClear(floor) && Math.hypot(walker.x - st.x, walker.y - st.y) < STEP + 6 ? 'skrill' : null; }
   if (tower && floor < tower.roof && floorClear(floor)){ const st = stairs(floor); if (Math.hypot(walker.x - st.x, walker.y - st.y) < STEP + 6) return 'stairs'; }
   return null; }
-function hudHearts(){ const el = $('hearts'), show = walker.state === 'ashore' && (tower === BARGE || tarAshore || walker.dock === ISLE2_DOCK || walker.dock === ISLE3_DOCK || walker.dock === ISLE7_DOCK || walker.dock === ISLE8_DOCK || walker.dock === ISLE10_DOCK || walker.dock === ISLE11_DOCK || walker.dock === ISLE12_DOCK || (walker.dock === ISLE6_DOCK && reaperEgg < 1) || walker.dock.tar || walker.dock.isle || warlock.shown || cat.shown || bonesPal.shown || naga.shown || necroPal.shown || baby.shown || !!ctf) || hearts < maxHearts(); el.hidden = !show;
+function hudHearts(){ const el = $('hearts'), show = walker.state === 'ashore' && (tower === BARGE || tarAshore || walker.dock === ISLE2_DOCK || walker.dock === ISLE3_DOCK || walker.dock === ISLE7_DOCK || walker.dock === ISLE8_DOCK || walker.dock === ISLE10_DOCK || walker.dock === ISLE11_DOCK || walker.dock === ISLE12_DOCK || walker.dock === TOMB_DOCK || (walker.dock === ISLE6_DOCK && reaperEgg < 1) || walker.dock.tar || walker.dock.isle || warlock.shown || cat.shown || bonesPal.shown || naga.shown || necroPal.shown || baby.shown || !!ctf) || hearts < maxHearts(); el.hidden = !show;
   // A tank's fourteen do not fit on a phone: in a battle, past nine, a bar.
   if (show && ctf && maxHearts() > 9){ const k = Math.round(100*hearts/maxHearts()); el.innerHTML = HEART_SVG + `<span class="hbar"><i style="width:${k}%;background:${k <= 34 ? '#E4572E' : '#5BBF6A'}"></i></span><span>${fmtHearts(hearts)}</span>`; }
   else if (show) el.innerHTML = Array.from({length: maxHearts()}, (_, i) => i + 1 <= hearts ? HEART_SVG : i < hearts ? HALF_HEART_SVG : HEART_SVG.replace('#E4572E', 'rgba(128,128,128,.35)')).join('')
@@ -4830,10 +5042,10 @@ function sellSpeared(sp, x, y){ log[sp]++; noteFirst(sp); carry += salePrice(SPE
 const walker = new Walker();
 walker.onHop = () => sfx.hop();
 const ashoreTold = new Set([BARGE_DOCK, BRIDGEIN_DOCK]); // each landing explains itself once a visit; the barge's never
-walker.onLand = () => { gapTold = false; if (jacks.free) squawk.quiet = Math.min(squawk.quiet, 5 + Math.random()*6); if (walker.dock === ISLE12_DOCK){ boneMen.reset(); displacers.reset(); boneYelled = false; } if (walker.dock === ISLE11_DOCK){ if (catermanFree) brother.away(); else brother.reset(); } if (walker.dock === ISLE10_DOCK){ prairie10.home(); swamp10.home(); gators.reset(); gorillas.reset(); spider10.reset(); webT = 0; webFree = 0; if (feederFull && crowsOwned < CROWS) crows.come(CROWS - crowsOwned, false); else crows.clear(); } const foeHere = walker.dock.isle && [...seaReapers, ...seaStars].find(f => f.isle === walker.dock.isle && !seaAshoreOut(f)), reaperHere = foeHere instanceof LandReaper, starHere = foeHere instanceof MeteorSerpent;
+walker.onLand = () => { gapTold = false; if (walker.dock === TOMB_DOCK){ resetTombUndead(); if (tombIsle.boss && !tombIsle.chart) setTimeout(winChart, 2400); } if (jacks.free) squawk.quiet = Math.min(squawk.quiet, 5 + Math.random()*6); if (walker.dock === ISLE12_DOCK){ boneMen.reset(); displacers.reset(); boneYelled = false; } if (walker.dock === ISLE11_DOCK){ if (catermanFree) brother.away(); else brother.reset(); } if (walker.dock === ISLE10_DOCK){ prairie10.home(); swamp10.home(); gators.reset(); gorillas.reset(); spider10.reset(); webT = 0; webFree = 0; if (feederFull && crowsOwned < CROWS) crows.come(CROWS - crowsOwned, false); else crows.clear(); } const foeHere = walker.dock.isle && [...seaReapers, ...seaStars].find(f => f.isle === walker.dock.isle && !seaAshoreOut(f)), reaperHere = foeHere instanceof LandReaper, starHere = foeHere instanceof MeteorSerpent;
   const told = walker.dock.tar ? 'tar' : walker.dock.bridge ? 'bridge' : walker.dock.isle ? (reaperHere ? 'isle-reaper' : starHere ? 'isle-star' : 'isle') : walker.dock; if (!ashoreTold.has(told)){ ashoreTold.add(told);
-    toast(walker.dock.bridge ? "On the bridge! The bosses can't get up here, but they are still after your boat. Get back aboard at the end of the dock." : reaperHere ? "Ashore, and this island's Reaper is up! Step out of his fan and off his line. When he rears up after, throw. The bosses at sea are still after your boat." : starHere ? "Ashore, and Star is coming for you! When his head glows, get out of the ring. While he's down on the sand, throw! The bosses at sea are still after your boat." : walker.dock.isle ? "Ashore on your island! The bosses can't come up on the sand, but they are still after your boat. Get back aboard where you landed." : walker.dock.tar ? 'Into the tar in your chemistry suit. Swim to the island; the boat waits at the edge.' : walker.dock === HOME_DOCK ? 'Ashore. Walk the island, the pier and the bridge. The boat waits at the end of the pier.' : walker.dock === ENDLESS_P_DOCK || walker.dock === ENDLESS_N_DOCK ? (walker.dock === ENDLESS_P_DOCK ? `Ashore on the Endless Isle, the pirates' half. ${LEADER_NAME.pirate} is at the foot of the pier: talk to him to join the pirates.` : `Ashore on the Endless Isle, the ninjas' half. ${LEADER_NAME.ninja} is at the foot of the pier: bow to him to join the ninjas.`) + ' Their armies are off getting ready for war. Cross a rope bridge to the other half, or wade the shallows by the wreck.' : walker.dock === ISLE3_DOCK ? 'Ashore on the floating town. Walk the planks out to the seaweed round the tower.' : walker.dock === ISLE6_DOCK ? `Ashore on island 6, the big island. ${CHESTS6.length} treasure chests are hidden on it: walk it all to find them.` : walker.dock === ISLE8_DOCK ? (isle7Stage < 1 ? 'Ashore on island 8. Walk across the sandbar to island 9. Both towers are barred shut, for now.' : heronStage >= 2 ? 'Ashore on island 8. Your flags fly on both towers, and the orb over island 9 is dark.' : heronStage >= 1 ? 'Ashore on island 8. Your flag flies on its tower. Across the sandbar, island 9\'s door is open: the Heron waits in his nest.' : 'Ashore on island 8. Its tower door is open: the Heron waits on the roof, behind his hired men.') : walker.dock === ISLE10_DOCK ? 'Ashore on island 10. The prairie is all around the pier, with the pond in it; the forest is across the far side, the swamp is off to the right, and a tall tower stands in the middle.' : walker.dock === ISLE11_DOCK ? 'Ashore on island 11. Jungle all round. The black lagoon is off to the right, and the old ruins are up across the far side.' + (catermanFree ? '' : ' And off to the left, something keeps going ZAP.') : walker.dock === GARDEN_DOCK ? `Ashore on the Garden Isle. Your plot is by the pier, ${bedsOpen(gardenIsle)} beds dug. ${KEEPERS.seeds.name} the ${KEEPERS.seeds.kind} sells seeds, ${KEEPERS.sell.name} buys your fruit, and ${KEEPERS.gear.name} keeps the gear shed.` : walker.dock === GOAT_DOCK ? 'Ashore on Goat Isle! Goats on every roof, and one on the weathervane. Baby goats are playing in the Kid Zone, up the path.' : walker.dock === ISLE12_DOCK ? 'Ashore on Skull Island. Walk up its jaw, between its huge teeth, and over its face. Mind its eye sockets and its nose: they go down forever. Skrill\'s tower stands on top of its head.' : walker.dock === ISLE7_DOCK ? 'Ashore on island 7. Monkeys on the far side, a tower in the middle, and a ring of strange metal standing on burnt grass. It is dead quiet.' : (spear ? 'Ashore on island 2. Walk along the sand: when a parrotfish swims close, throw your spear.' : 'Ashore on island 2. Parrotfish swim close to the sand here, and the shipwright sells a spear.'), 3800, 1); } save(); };
-for (const e of [rareEntity, leviathan, cthulu, angler, gulper, serpent, reaper, lionfish, shallows, spears, monkeys, monkeys7, hired8, hired9, hiredBoats, coastGuard, ...camps, roofMonkeys, ...HORDES, forgotten, forgotten2, lancers, bargeLancers, bargeGorillas, bargeGators, bargeBand, seaBand, allies, boss, boss3, boss7, heron, heron9, nest, swordsman, ...demons, demonMonkeys, warlock, wboat, anchorer, landReaper, tarling, king, deep, cth, cat, warrior, bonesPal, naga, necroPal, baby, caterman, jacks, bunSan, flotilla, muffin, leggy, birds6, prairie10, swamp10, pondBirds, oldMan, crows, guide, brother, sunken, gators, gorillas, tarFolk, bargeTar, boneMen, displacers, ...skullMen, ...skullBeasts, bargeMen, bargeBeasts, tarLeader, tarDragon, skrill, prison, spider10, pelican, otter, neil, whales, mantas, turtles, mermaids, sirens, pirateEntity, gullsEntity, dolphins, sharksEntity, crates, driftwood, jellies, pets, walker]) scene.add(e);
+    toast(walker.dock.bridge ? "On the bridge! The bosses can't get up here, but they are still after your boat. Get back aboard at the end of the dock." : reaperHere ? "Ashore, and this island's Reaper is up! Step out of his fan and off his line. When he rears up after, throw. The bosses at sea are still after your boat." : starHere ? "Ashore, and Star is coming for you! When his head glows, get out of the ring. While he's down on the sand, throw! The bosses at sea are still after your boat." : walker.dock.isle ? "Ashore on your island! The bosses can't come up on the sand, but they are still after your boat. Get back aboard where you landed." : walker.dock.tar ? 'Into the tar in your chemistry suit. Swim to the island; the boat waits at the edge.' : walker.dock === HOME_DOCK ? 'Ashore. Walk the island, the pier and the bridge. The boat waits at the end of the pier.' : walker.dock === ENDLESS_P_DOCK || walker.dock === ENDLESS_N_DOCK ? (walker.dock === ENDLESS_P_DOCK ? `Ashore on the Endless Isle, the pirates' half. ${LEADER_NAME.pirate} is at the foot of the pier: talk to him to join the pirates.` : `Ashore on the Endless Isle, the ninjas' half. ${LEADER_NAME.ninja} is at the foot of the pier: bow to him to join the ninjas.`) + ' Their armies are off getting ready for war. Cross a rope bridge to the other half, or wade the shallows by the wreck.' : walker.dock === ISLE3_DOCK ? 'Ashore on the floating town. Walk the planks out to the seaweed round the tower.' : walker.dock === ISLE6_DOCK ? `Ashore on island 6, the big island. ${CHESTS6.length} treasure chests are hidden on it: walk it all to find them.` : walker.dock === ISLE8_DOCK ? (isle7Stage < 1 ? 'Ashore on island 8. Walk across the sandbar to island 9. Both towers are barred shut, for now.' : heronStage >= 2 ? 'Ashore on island 8. Your flags fly on both towers, and the orb over island 9 is dark.' : heronStage >= 1 ? 'Ashore on island 8. Your flag flies on its tower. Across the sandbar, island 9\'s door is open: the Heron waits in his nest.' : 'Ashore on island 8. Its tower door is open: the Heron waits on the roof, behind his hired men.') : walker.dock === ISLE10_DOCK ? 'Ashore on island 10. The prairie is all around the pier, with the pond in it; the forest is across the far side, the swamp is off to the right, and a tall tower stands in the middle.' : walker.dock === ISLE11_DOCK ? 'Ashore on island 11. Jungle all round. The black lagoon is off to the right, and the old ruins are up across the far side.' + (catermanFree ? '' : ' And off to the left, something keeps going ZAP.') : walker.dock === GARDEN_DOCK ? `Ashore on the Garden Isle. Your plot is by the pier, ${bedsOpen(gardenIsle)} beds dug. ${KEEPERS.seeds.name} the ${KEEPERS.seeds.kind} sells seeds, ${KEEPERS.sell.name} buys your fruit, and ${KEEPERS.gear.name} keeps the gear shed.` : walker.dock === TOMB_DOCK ? (tombIsle.lever ? 'Ashore on Tomb Island. The fog has rolled back off the maze. Up the path, the Way in.' : 'Ashore on Tomb Island, in thick fog: you can hardly see past your own feet. Somewhere in the maze a green light glows through it. By the jetty a man in a cloak is watching you. Up the long path, a gap in the wall marked Way in.') : walker.dock === GOAT_DOCK ? 'Ashore on Goat Isle! Goats on every roof, and one on the weathervane. Baby goats are playing in the Kid Zone, up the path.' : walker.dock === ISLE12_DOCK ? 'Ashore on Skull Island. Walk up its jaw, between its huge teeth, and over its face. Mind its eye sockets and its nose: they go down forever. Skrill\'s tower stands on top of its head.' : walker.dock === ISLE7_DOCK ? 'Ashore on island 7. Monkeys on the far side, a tower in the middle, and a ring of strange metal standing on burnt grass. It is dead quiet.' : (spear ? 'Ashore on island 2. Walk along the sand: when a parrotfish swims close, throw your spear.' : 'Ashore on island 2. Parrotfish swim close to the sand here, and the shipwright sells a spear.'), 3800, 1); } save(); };
+for (const e of [rareEntity, leviathan, cthulu, angler, gulper, serpent, reaper, lionfish, shallows, spears, monkeys, monkeys7, hired8, hired9, hiredBoats, coastGuard, ...camps, roofMonkeys, ...HORDES, forgotten, forgotten2, lancers, bargeLancers, bargeGorillas, bargeGators, bargeBand, seaBand, fogBand, staffBand, allies, boss, boss3, boss7, heron, heron9, nest, swordsman, ...demons, demonMonkeys, warlock, wboat, anchorer, landReaper, tarling, king, deep, cth, cat, warrior, bonesPal, naga, necroPal, baby, caterman, jacks, bunSan, flotilla, muffin, leggy, birds6, prairie10, swamp10, pondBirds, oldMan, crows, guide, brother, sunken, gators, gorillas, tarFolk, bargeTar, boneMen, displacers, ...skullMen, ...skullBeasts, bargeMen, bargeBeasts, tarLeader, tarDragon, skrill, prison, spider10, pelican, otter, neil, whales, mantas, turtles, mermaids, sirens, pirateEntity, gullsEntity, dolphins, sharksEntity, crates, driftwood, jellies, pets, walker]) scene.add(e);
 // Your walking pet (entities/petwalk.ts), the pet system's third piece: the one you take along from the pet book,
 // at your heel ashore everywhere and riding the boat at sea. Added after the figure, so it follows where it is now.
 const petWalk = new WalkingPet(); scene.add(petWalk); petWalk.on = !!petSave.walk;
@@ -4843,7 +5055,8 @@ function petSeat(){ const c = Math.cos(boat.h), s = Math.sin(boat.h), k = bk(); 
 function petWalkAt(){ if (!petWalk.on || !walkingDrawn()) return null;
   if (walker.shown && petWalk.ashore) return [px(petWalk.x, petWalk.y), py(petWalk.x, petWalk.y, groundZ(petWalk.x, petWalk.y) + 10)];
   if (walker.shown) return null; const p = petSeat(); return [px(p.x, p.y), py(p.x, p.y, p.z + 8)]; }
-function tapWalkingPet(){ audio(); petWalk.pet(); sfx.squeak(); }
+// The pygmy goat faints at a pat (a bleat, and over it goes); any other pet hops, with hearts.
+function tapWalkingPet(){ audio(); if (petWalk.faints){ if (petWalk.startle()) sfx.bleat(); return; } petWalk.pet(); sfx.squeak(); }
 function towLen(){ return towLength(NETW[lv.net]); }
 resetNet();
 
@@ -4863,7 +5076,16 @@ bindJoystick(cv, joy, audio);
 bindJoystickThrough($('shop'), joy, cv, t => !(t && t.closest && (t.closest('button') || t.closest('.log'))), audio);
 bindKeys(window, keys, () => { audio(); showKeys(); });
 window.addEventListener('blur', () => { keys.clear(); joy.on = false; });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ save(); cloudPut(true); } });
+// Out of sight, out of earshot: the page hidden, or put away whole (pagehide); and on a phone, the browser no longer in
+// front (blur), for an app's own little browser, the kind a link opens inside a chat, may never say the page is hidden
+// when the app goes to the back. On a desktop a click in another window is not leaving.
+const onPhone = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+let pageGone = false;
+function earshot(){ quietWhileHidden(pageGone || document.visibilityState === 'hidden'); }
+document.addEventListener('visibilitychange', () => { earshot(); if (document.visibilityState === 'hidden'){ save(); cloudPut(true); } });
+window.addEventListener('pagehide', () => { pageGone = true; earshot(); });
+window.addEventListener('pageshow', () => { pageGone = false; earshot(); });
+if (onPhone){ window.addEventListener('blur', () => quietWhileUnfocused(true)); window.addEventListener('focus', () => quietWhileUnfocused(false)); }
 window.addEventListener('pagehide', () => { save(); cloudPut(true); });
 
 /* ---------- HUD ---------- */
@@ -4928,7 +5150,7 @@ const EFFECT = {
   hold: l => `Carries ${HOLD[l]} fish`,
   engine: l => `Top speed ${SPEED[l]}`
 };
-function refreshShop(){ $('updateBtn').hidden = !updateReady; refreshPetHouse();
+function refreshShop(){ $('updateBtn').hidden = !updateReady; refreshPetHouse(); refreshLab();
   elShop.querySelectorAll('.up').forEach(b => {
     const k = b.dataset.k, l = lv[k], maxed = l >= MAXLV, cost = maxed ? 0 : COST[k][l], locked = !maxed && l >= levelCap(build);
     b.querySelector('.pips').innerHTML = [0,1,2,3,4,5].map(i => `<i class="${i<=l?'on':''}"></i>`).join('');
@@ -5123,8 +5345,10 @@ function eatSnack(k){ audio(); if (!snacks[k] || ctf) return;
   else { carrotT = SNACK_FOR; addText(walker.x, walker.y, 34, 'Crunch! Strong!', '#FFB45A', 17, 1.3); }
   snacks[k]--; sfx.nom(); hudSnacks(); save(); }
 for (const k of SNACK_KINDS) $(SNACK_ID[k]).addEventListener('click', () => eatSnack(k));
-function updateSnacks(dt){ forgeT = Math.max(0, forgeT - dt); bridgeTalk = Math.max(0, bridgeTalk - dt); bridgeSlap = Math.max(0, bridgeSlap - dt * 2); orbGlow = Math.max(0, orbGlow - dt * (orbOpen ? 0 : 0.8)); cageRattle = Math.max(0, cageRattle - dt * 1.2); updateCrows(); updateSunken(); appleT = Math.max(0, appleT - dt); carrotT = Math.max(0, carrotT - dt); walker.speedK = appleT > 0 ? APPLE_PACE : 1;
+function updateSnacks(dt){ forgeT = Math.max(0, forgeT - dt); bridgeTalk = Math.max(0, bridgeTalk - dt); bridgeSlap = Math.max(0, bridgeSlap - dt * 2); orbGlow = Math.max(0, orbGlow - dt * (orbOpen ? 0 : 0.8)); cageRattle = Math.max(0, cageRattle - dt * 1.2); updateCrows(); updateSunken(); appleT = Math.max(0, appleT - dt); carrotT = Math.max(0, carrotT - dt); walker.speedK = (appleT > 0 ? APPLE_PACE : 1)*(hasted() ? HASTE : 1)*(formNow() ? FORM_SPECS[formNow()].speed : 1);
   if (storeOpen && (walker.state !== 'ashore' || !OldMan.reaches(walker.x, walker.y))) closeStore10();
+  if (store16Open && (walker.state !== 'ashore' || walker.dock !== TOMB_DOCK || Math.hypot(walker.x - MERCHANT16.x, walker.y - MERCHANT16.y) > MERCHANT_REACH + 16)) closeStore16();
+  merchantTalk = Math.max(0, merchantTalk - dt);
   if (seedStallOpen && climbAction() !== `g-${seedStallOpen}`) closeSeedStall();
   updateGardenUi();
   if (rosterOpen && (floor !== GATE || walker.state !== 'ashore' || Math.hypot(walker.x - HQ_ROSTER.x, walker.y - HQ_ROSTER.y) > ROSTER_REACH + 30)) closeRoster();
@@ -5141,7 +5365,11 @@ function refreshGear(){ const el = $('gear'); el.hidden = !shipwrightOpen(tier()
       return n ? `<button class="gear" data-s="1" aria-disabled="${coins < n.cost ? 'true' : 'false'}"><b>${n.name}</b><span class="buy">${n.cost}</span><small>${n.blurb}</small></button>` : ''; })()
     // Armour, the kid's, once there is a spear to fight with: a level at a time, space armour once the portal is awake.
     + (() => { if (!spear && !armour) return ''; const n = nextArmour(armour, isle7Stage >= 1, heronStage >= 2), have = armourAt(armour);
-      return n ? `<button class="gear" data-a="1" aria-disabled="${coins < n.cost ? 'true' : 'false'}"><b>${n.name}</b><span class="buy">${n.cost}</span><small>${n.blurb}</small></button>` : ''; })();
+      return n ? `<button class="gear" data-a="1" aria-disabled="${coins < n.cost ? 'true' : 'false'}"><b>${n.name}</b><span class="buy">${n.cost}</span><small>${n.blurb}</small></button>` : ''; })()
+    // New Dimensions' portal gun, behind the Experimental switch, once there is a spear to fight with (data/dimension.ts).
+    + (tryOn(experimental, 'dimensions') && spear && !dims.gun ? `<button class="gear" data-p="1" aria-disabled="${coins < GUN_COST ? 'true' : 'false'}"><b>${GUN_NAME}</b><span class="buy">${GUN_COST}</span><small>${GUN_BLURB}</small></button>` : '')
+    // The hot pepper, for the Warrior there (data/warrior.ts), three held at most.
+    + (tryOn(experimental, 'dimensions') && dims.gun && dims.peppers < PEPPER_MAX ? `<button class="gear" data-pep="1" aria-disabled="${coins < PEPPER_COST ? 'true' : 'false'}"><b>${PEPPER_NAME}</b><span class="buy">${PEPPER_COST}</span><small>${PEPPER_BLURB} You have ${dims.peppers}.</small></button>` : '');
   // Nothing left on the shelf: no shelf.
   if (!el.querySelector('button')) el.hidden = true; }
 // Bought and done, in one short row of chips: fitted gear, the top spear owned and the top armour worn, the palace
@@ -5152,6 +5380,7 @@ function refreshYours(){ const el = $('yours'), chips = [];
   if (armour && !nextArmour(armour, isle7Stage >= 1, heronStage >= 2)) chips.push(`${armourAt(armour).name}, ${armourAt(armour).hearts} hearts`);
   if (build >= STAGES.length) chips.push(`Palace: fish sell for ${Math.round(build*15)}% more`);
   if (mer.charm) chips.push('Siren charm: five mermaid pearls');
+  if (dims.gun && tryOn(experimental, 'dimensions')) chips.push(dims.best ? `${GUN_NAME}: best round ${dims.best}` : GUN_NAME);
   const b = docked ? baseAtDock(boat.x, boat.y) : null;
   if (b && !nextStage(b, bases)) chips.push(`Your base on ${b.island}`);
   el.hidden = !chips.length;
@@ -5336,6 +5565,12 @@ $('gear').addEventListener('click', e => { const b = e.target.closest('.gear'); 
   if (b.dataset.s){ const n = nextSpear(spear); if (!n) return;
     if (coins < n.cost){ sfx.denied(); toast(`${n.blurb} You need ${n.cost - coins} more coins.`, 2600); return; }
     coins -= n.cost; spear++; sfx.upgrade(); toast(n.bought, 3600, 1); save(); hud(); refreshShop(); return; }
+  if (b.dataset.pep){ if (dims.peppers >= PEPPER_MAX) return;
+    if (coins < PEPPER_COST){ sfx.denied(); toast(`${PEPPER_BLURB} You need ${PEPPER_COST - coins} more coins.`, 2600); return; }
+    coins -= PEPPER_COST; dims = {...dims, peppers: dims.peppers + 1}; sfx.upgrade(); toast(`A hot pepper! You have ${dims.peppers}. In a new dimension, tap it by your hearts: your next 4 cooldowns are skipped.`, 3600, 1); save(); hud(); refreshShop(); return; }
+  if (b.dataset.p){ if (dims.gun) return;
+    if (coins < GUN_COST){ sfx.denied(); toast(`${GUN_BLURB} You need ${GUN_COST - coins} more coins.`, 2600); return; }
+    coins -= GUN_COST; dims = {...dims, gun: true}; sfx.upgrade(); toast(GUN_BOUGHT, 4200, 1); save(); hud(); refreshShop(); return; }
   if (b.dataset.a){ const n = nextArmour(armour, isle7Stage >= 1, heronStage >= 2); if (!n) return;
     if (coins < n.cost){ sfx.denied(); toast(`${n.blurb} You need ${n.cost - coins} more coins.`, 2600); return; }
     coins -= n.cost; armour++; hearts = maxHearts(); sfx.upgrade(); toast(n.bought, 3600, 1); save(); hud(); hudHearts(); refreshShop(); return; }
@@ -5489,6 +5724,8 @@ EXTRAS.push(['petegg', 'A garden egg, ready to hatch', () => petSave.eggs.some(e
 // Goat Isle's: risen in its fog with the flagship to reach it, so the owner can sail in and see it surface as her kid will.
 // Its button never names it: the panel has been on the kid's device too, and the island is a surprise.
 EXTRAS.push(['goatisle', 'A surprise in the deep, and the flagship to reach it', () => goatIsle.up && tier() === TIER_NAME.length-1]);
+// Tomb Island's: the flagship, at the edge of its fog bank, to sail in and see it as the kid will.
+EXTRAS.push(['tombisle', 'Tomb Island: the flagship, by its fog bank', () => tombIsle.seen]);
 function renderExtras(){ $('testerExtras').innerHTML = EXTRAS.map(([k, l, has]) => { const got = has && has();
   return `<button class="tstep${got ? ' done' : ''}" data-extra="${k}"><span>${l}</span><span class="tk">${got ? 'Have it' : 'Add'}</span></button>`; }).join(''); }
 $('testerBtn').addEventListener('click', openTester);
@@ -5612,10 +5849,10 @@ function startBarge(){ audio(); if (barge.where === 'sea'){ startSea(); return; 
   tower = BARGE; toRoom(room); fillBarge(room); hearts = maxHearts(); hudHearts(); sfx.portal(); shake = Math.max(shake, .3); toasts.clear();
   toast(`The Battle Barge! ${bargeTotal(barge.pick)} to beat. Fight!`, 2600, 2); }
 /** The picked enemies, at their places round the back of the arena. */
-function fillBarge(room){ const R = ROOMS[room], spots = arenaSpots(bargeTotal(barge.pick), R.r).map(s => ({x: R.x + s.x, y: R.y + s.y})); let k = 0;
-  const at = {}; for (const kind of BARGE_FOES) at[kind] = spots.slice(k, k += barge.pick[kind]);
+function fillBarge(room, pick = barge.pick){ const R = ROOMS[room], spots = arenaSpots(bargeTotal(pick), R.r).map(s => ({x: R.x + s.x, y: R.y + s.y})); let k = 0;
+  const at = {}; for (const kind of BARGE_FOES) at[kind] = spots.slice(k, k += pick[kind]);
   hordes[room].spawns = UNDEAD_FOES.flatMap(kind => at[kind].map(s => ({kind, ...s}))); hordes[room].reset();
-  for (const look of ['monkey', 'hired']){ const c = bargeCamps[room][look]; c.n = barge.pick[look]; c.throwers = Math.floor(c.n / 2); c.reset();
+  for (const look of ['monkey', 'hired']){ const c = bargeCamps[room][look]; c.n = pick[look]; c.throwers = Math.floor(c.n / 2); c.reset();
     c.list.forEach((m, i) => { const s = at[look][i]; m.x = m.tx = s.x; m.y = m.ty = s.y; }); }
   bargeGorillas.place(at.gorilla.map(s => [s.x, s.y])); bargeGorillas.wake();
   bargeGators.place(at.gator.map(s => ({...s, r: 0}))); bargeGators.loose();
@@ -5632,14 +5869,550 @@ function bargeCheck(){ if (tower !== BARGE || bargeWon) return; const room = BAR
   if ([...bargeGorillas.list, ...bargeGators.list, ...bargeLancers.list, ...bargeMen.list, ...bargeBeasts.list].some(u => standing(u.state)) || bargeFighters.some(f => f.state !== 'gone')) return;
   if (bargeTar.list.some(f => f.state !== 'melt' && f.state !== 'gone')) return;
   if (bargeBosses().some(b => !bossOut(b))) return;
+  if (dim){ dimWon(); return; }
   bargeWon = true; bargeWins++; coins += BARGE_PRIZE; earned += BARGE_PRIZE; hearts = maxHearts(); hudHearts(); sfx.tierUp(); shake = Math.max(shake, .6);
   addText(walker.x, walker.y, 50, '+' + BARGE_PRIZE, C.coin, 24, 2.2); toasts.clear();
   toast(`You beat them all! +${BARGE_PRIZE} coin. Leave the barge, or tap the crossed swords for another fight.`, 4200, 2); hud(); refreshShop(); save(); }
 /** Off the barge, back where the figure was: aboard, or on the spot ashore. */
-function endBarge(out){ const from = bargeFrom; bargeFrom = null; leaveTower(false);
+function endBarge(out){ const from = bargeFrom, wasDim = !!dim; bargeFrom = null; if (dim) dimCountDowns(); dim = null; leaveTower(false); if (wasDim){ furyMove = null; walker.held = false; walker.lift = 0; fury = freshFury(); bolts = []; puddles = []; ward = 0; wardT = 0; blessings = noBlessings(); vanishT = 0; souls = 0; corpses = []; goreHits = 0; muds = []; zaps = []; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; $('dimCard').hidden = true; hudWarrior(); hearts = maxHearts(); hudHearts(); hudDim(); save(); }
   if (from && from.aboard){ walker.knockOut(); walker.dock = from.dock; walkView = 0; cam.x = boat.x; cam.y = boat.y; }
   else if (from){ walker.x = from.x; walker.y = from.y; walker.vx = walker.vy = 0; cam.x = walker.x; cam.y = walker.y; }
-  sfx.portal(); toasts.clear(); toast(out ? 'Bonked out! Off the Battle Barge, and back where you were. Nothing lost.' : 'Off the Battle Barge, and back where you were.', 3000, 1); }
+  sfx.portal(); toasts.clear();
+  if (wasDim){ toast(out ? 'Bonked out! Back through the portal, where you fired it. Nothing lost.' : 'Back through the portal, where you fired it.', 3000, 1); return; }
+  toast(out ? 'Bonked out! Off the Battle Barge, and back where you were. Nothing lost.' : 'Off the Battle Barge, and back where you were.', 3000, 1); }
+/* ---------- New Dimensions (data/dimension.ts), behind the Experimental switch ---------- */
+/* The Warrior there (data/warrior.ts): sword and shield up close, rage, Charge, Slam and Leap, and the hot pepper. */
+let fury = freshFury(), furyMove = null, furyRings = [], steamT = 0;
+const dimLv = () => levelOf(dims.kills).lv;
+function foesNear(x, y, r){ const out = []; eachTarget(x, y, (t, d) => { if (d <= r) out.push(t); }); return out; }
+function nearestFoe(r){ let best = null, bd = r; eachTarget(walker.x, walker.y, (t, d) => { if (d <= bd){ bd = d; best = t; } }); return best; }
+function furyRing(x, y, r, c){ furyRings.push({x, y, r, c, t: 0}); }
+/** His basic blow at the nearest in reach: stab, stab, bash; each that lands a rage. */
+function warriorBasic(){ if (!dim || T < reloadAt || furyMove || walker.state !== 'ashore') return; const t = nearestFoe(BASIC_REACH); if (!t) return;
+  const blow = nextBlow(fury), p = basicPower(dimLv()) * (carrotT > 0 ? CARROT_POWER : 1);
+  reloadAt = T + BASIC_RELOAD; walker.stabAt(t.x, t.y); stabFlash(t, t.head ?? 20); t.hit(p); soulHit(); addRage(fury, 1);
+  if (blow === 'bash'){ if (!t.boss) t.stun(BASH_STUN); sfx.clang(); addText(t.x, t.y, 30, 'Bash!', '#FFE0B0', 14, .8); } else sfx.spearHit();
+  hudWarrior(); }
+/** Charge, Slam or Leap, by its button. */
+function warriorAbility(slot){ audio(); const a = WARRIOR_ABS[slot]; if (!a || !dim || tower !== BARGE || walker.state !== 'ashore' || furyMove) return;
+  const why = notNow(fury, a), no = (w) => { sfx.denied(); addText(walker.x, walker.y, 44, w, '#F4F1E6', 14, 1); };
+  if (why){ no(why === 'rage' ? 'Not angry enough!' : 'Not yet!'); return; }
+  if (a === 'charge'){ const t = nearestFoe(CHARGE_RANGE); if (!t){ no('Nothing to charge at'); return; }
+    useAbility(fury, a); furyMove = {kind: 'charge', t, time: 0}; walker.held = true; invulnT = Math.max(invulnT, .6); sfx.spearThrow(); addText(walker.x, walker.y, 50, 'CHARGE!', '#FFB070', 18, .9); }
+  else if (a === 'slam'){ useAbility(fury, a); const p = slamPower(dimLv());
+    for (const t of foesNear(walker.x, walker.y, SLAM_R)) t.hit(p); soulHit(); furyRing(walker.x, walker.y, SLAM_R, '255,200,120');
+    shake = Math.max(shake, .5); sfx.whump(); addText(walker.x, walker.y, 50, 'SLAM!', '#FFD08A', 20, 1); }
+  else { const spot = leapSpot(walker, foesNear(walker.x, walker.y, LEAP_RANGE)); if (!spot){ no('Nobody to leap at'); return; }
+    useAbility(fury, a); const dx = spot.x - walker.x, dy = spot.y - walker.y, d = Math.hypot(dx, dy) || 1, back = Math.min(18, d);
+    furyMove = {kind: 'leap', x0: walker.x, y0: walker.y, x1: spot.x - dx/d*back, y1: spot.y - dy/d*back, k: 0}; walker.held = true; walker.h = Math.atan2(dy, dx);
+    invulnT = Math.max(invulnT, LEAP_TIME + .3); sfx.spearThrow(); }
+  hudWarrior(); }
+/** BANG: everything round where he lands hit and stunned, a boss less (the owner's: not the whole map). */
+function warriorBang(){ const p = leapPower(dimLv());
+  for (const t of foesNear(walker.x, walker.y, LEAP_R)){ t.hit(p); const s = t.boss ? bossStun(fury, LEAP_STUN) : LEAP_STUN; if (s > 0) t.stun(s); } soulHit();
+  furyRing(walker.x, walker.y, LEAP_R, '255,236,150'); furyRing(walker.x, walker.y, LEAP_R*1.3, '255,255,255');
+  shake = Math.max(shake, .9); sfx.whump(); sfx.clang(); addText(walker.x, walker.y, 70, 'BANG!', '#FFF0A0', 30, 1.4); }
+function updateFury(dt){ tickFury(fury, dt); sunT = Math.max(0, sunT - dt); if (hasted()) hasteWaits(fury, dt); updateMage(dt); updateWizard(dt); updatePaladin(dt); updateWitchDoctor(dt); updateDruid(dt); vanishT = Math.max(0, vanishT - dt);
+  for (const r of furyRings) r.t += dt/.45; furyRings = furyRings.filter(r => r.t < 1);
+  if (peppered(fury)){ document.body.classList.add('peppered'); steamT -= dt; if (steamT <= 0){ steamT = .07;
+    sparks.push({x: walker.x + (Math.random() - .5)*14, y: walker.y + (Math.random() - .5)*14, vx: (Math.random() - .5)*20, vy: (Math.random() - .5)*20, z: walker.z + 34, vz: 40 + Math.random()*30, age: 0, life: .7, c: Math.random() < .5 ? '#FFFFFF' : '#FFB4A0'}); } }
+  else document.body.classList.remove('peppered');
+  const m = furyMove; if (!m) return;
+  if (m.kind === 'charge'){ m.time += dt; const dx = m.t.x - walker.x, dy = m.t.y - walker.y, d = Math.hypot(dx, dy) || 1;
+    if (d <= 30 || m.time > .6){ furyMove = null; walker.held = false; m.t.hit(basicPower(dimLv())); if (!m.t.boss) m.t.stun(.4); soulHit(); stabFlash(m.t, m.t.head ?? 20);
+      furyRing(walker.x, walker.y, 30, '255,170,110'); shake = Math.max(shake, .4); sfx.clang(); return; }
+    const step = Math.min(CHARGE_SPEED*dt, d - 28); walker.x += dx/d*step; walker.y += dy/d*step; walker.h = Math.atan2(dy, dx);
+    sparks.push({x: walker.x, y: walker.y, vx: -dx/d*60, vy: -dy/d*60, z: 4, vz: 20, age: 0, life: .35, c: '#E8D8B8'}); return; }
+  if (m.kind === 'swoop'){ m.time += dt; const dx = m.t.x - walker.x, dy = m.t.y - walker.y, d = Math.hypot(dx, dy) || 1;
+    if (d <= 26 || m.time > .5){ furyMove = null; walker.held = false; owlStrike(m.t); return; }
+    const step = Math.min(SWOOP_SPEED*dt, d - 24); walker.x += dx/d*step; walker.y += dy/d*step; walker.h = Math.atan2(dy, dx);
+    sparks.push({x: walker.x, y: walker.y, vx: -dx/d*50, vy: -dy/d*50, z: 20, vz: 10, age: 0, life: .4, c: Math.random() < .5 ? '#D9C3A0' : '#8A6A48'}); return; }
+  const dive = m.kind === 'dive'; m.k = Math.min(1, m.k + dt/(dive ? DIVE_TIME : LEAP_TIME)); const e = m.k; walker.x = m.x0 + (m.x1 - m.x0)*e; walker.y = m.y0 + (m.y1 - m.y0)*e; walker.lift = Math.sin(Math.PI*e)*(dive ? DIVE_HIGH : LEAP_HIGH);
+  if (m.k >= 1){ furyMove = null; walker.held = false; walker.lift = 0; if (dive) griffonDive(); else warriorBang(); } }
+function drawFury(){ for (const r of furyRings){ const a = 1 - r.t; ctx.strokeStyle = `rgba(${r.c},${a.toFixed(2)})`; ctx.lineWidth = (2 + 4*a)*Z; drawView.isoEllipse(r.x, r.y, r.r*(.4 + .6*r.t), 0); ctx.stroke(); }
+  if (peppered(fury)){ drawView.isoEllipse(walker.x, walker.y, 24, 0); ctx.fillStyle = `rgba(255,70,40,${(.25 + .1*Math.sin(T*12)).toFixed(2)})`; ctx.fill(); } }
+const RAGE_FACE = (on) => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="${on ? '#E0452E' : '#B8AFA4'}" opacity="${on ? 1 : .45}"/><path d="M3.5 5.2l3 1.3M12.5 5.2l-3 1.3" stroke="#2A1210" stroke-width="1.6" stroke-linecap="round"/><circle cx="5.6" cy="8" r="1" fill="#2A1210"/><circle cx="10.4" cy="8" r="1" fill="#2A1210"/><path d="M5.2 11.8c1.6-1.4 4-1.4 5.6 0" fill="none" stroke="#2A1210" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+const WARRIOR_ICON = {charge: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M4 15h15" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M15 8l8 7-8 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h6M4 21h6" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>', slam: ABILITY_ICON.stomp, leap: ABILITY_ICON.leap};
+let rageShown = '', pepShown = '';
+const WIZARD_ICON = {missile: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 22l14-8M5 15l15-3M7 8l13 2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="21" cy="14" r="2.6" fill="#BFF4FF"/><circle cx="22" cy="12" r="2.2" fill="#BFF4FF"/><circle cx="21" cy="10" r="2.2" fill="#BFF4FF"/></svg>',
+  grease: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 4c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="15" cy="25" rx="10" ry="2.6" fill="none" stroke="#fff" stroke-width="2"/></svg>',
+  misty: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 20a5 5 0 0 1 1-10 6 6 0 0 1 11 1 4.5 4.5 0 0 1 1 9z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M6 25h18" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"/></svg>',
+  armor: ABILITY_ICON.guard};
+const SHIELD = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l5.5 2v4c0 3.6-2.6 5.8-5.5 7-2.9-1.2-5.5-3.4-5.5-7v-4z" fill="#7FB4FF" stroke="#2F4FA0" stroke-width="1.2"/></svg>';
+const isWizard = () => dims.cls === 'wizard';
+/** The class's buttons by the throw button, the Warrior's rage or the Wizard's shields under the hearts, and a pepper. */
+function hudWarrior(){ if (ctf) return; const on = !!dim && tower === BARGE && walker.state === 'ashore', wiz = isWizard(), lv = dimLv();
+  const pal = dims.cls === 'paladin', sin = dims.cls === 'assassin', nec = dims.cls === 'necromancer', wd = dims.cls === 'witchdoctor', mg = isMage(), hl = dims.cls === 'healer', dr = dims.cls === 'druid';
+  [...AB_BUTTONS, 'ability4', 'ability5'].forEach((id, slot) => { const el = $(id), a = on ? (dr ? druidButtons(formNow())[slot] : hl ? LIGHTS[slot] : mg ? MAGE_TRICKS[slot] : wd ? HEXES[slot] : nec ? RITES[slot] : sin ? TRICKS[slot] : pal ? PRAYERS[slot] : wiz ? SPELLS[slot] : WARRIOR_ABS[slot]) : null; if (el.hidden === !!a) el.hidden = !a; if (!a) return;
+    if (dr){ const sp = druidSpec(a), key = `d|${a}`; if (el.dataset.k !== key){ el.dataset.k = key; el.querySelector('.abIcon').innerHTML = DRUID_ICON[a]; el.style.setProperty('--ab', FORMS.includes(a) || a === 'human' ? '#7A5A2E' : '#4F7A2E'); el.setAttribute('aria-label', sp.name); }
+      el.style.setProperty('--cd', ((fury.cd[sp.cd] ?? 0)/sp.every).toFixed(3)); el.classList.toggle('low', (a === 'golem' && allies.count('golem') > 0) || a === formNow()); return; }
+    if (hl){ const sp = LIGHT_SPECS[a], key = `l|${a}`; if (el.dataset.k !== key){ el.dataset.k = key; el.querySelector('.abIcon').innerHTML = HEALER_ICON[a]; el.style.setProperty('--ab', '#2E3F8F'); el.setAttribute('aria-label', a === 'sun' ? `${sp.name} (once a round)` : sp.name); }
+      el.style.setProperty('--cd', a === 'sun' ? (sunUsed ? '1' : '0') : ((fury.cd[a] ?? 0)/sp.every).toFixed(3)); el.classList.toggle('low', a === 'sun' && sunUsed); return; }
+    if (mg){ const sp = MAGE_SPECS[a], key = `m|${a}`; if (el.dataset.k !== key){ el.dataset.k = key; el.querySelector('.abIcon').innerHTML = MAGE_ICON[a]; el.style.setProperty('--ab', '#7A4FC9'); el.setAttribute('aria-label', sp.name); }
+      el.style.setProperty('--cd', ((fury.cd[a] ?? 0)/sp.every).toFixed(3)); el.classList.toggle('low', a === 'slow' && slowT > 0); return; }
+    if (wd){ const sp = HEX_SPECS[a], key = `h|${a}`; if (el.dataset.k !== key){ el.dataset.k = key; el.querySelector('.abIcon').innerHTML = WD_ICON[a]; el.style.setProperty('--ab', '#6B3A8E'); el.setAttribute('aria-label', sp.name); }
+      el.style.setProperty('--cd', ((fury.cd[a] ?? 0)/sp.every).toFixed(3)); el.classList.toggle('low', dimLv() < sp.from); return; }
+    if (nec){ const sp = RITE_SPECS[a], key = `n|${a}`; if (el.dataset.k !== key){ el.dataset.k = key; el.querySelector('.abIcon').innerHTML = NECRO_ICON[a]; el.style.setProperty('--ab', '#3F6B3A'); el.setAttribute('aria-label', sp.name); }
+      el.style.setProperty('--cd', ((fury.cd[a] ?? 0)/sp.every).toFixed(3)); el.classList.toggle('low', dimLv() < sp.from); return; }
+    if (sin){ const sp = TRICK_SPECS[a], key = `a|${a}`; if (el.dataset.k !== key){ el.dataset.k = key; el.querySelector('.abIcon').innerHTML = ASSASSIN_ICON[a]; el.style.setProperty('--ab', '#3A3550'); el.setAttribute('aria-label', sp.name); }
+      el.style.setProperty('--cd', ((fury.cd[a] ?? 0)/sp.every).toFixed(3)); el.classList.toggle('low', a === 'vanish' && vanishT > 0); return; }
+    if (pal){ const sp = PRAYER_SPECS[a], key = `p|${a}`; if (el.dataset.k !== key){ el.dataset.k = key; el.querySelector('.abIcon').innerHTML = PALADIN_ICON[a]; el.style.setProperty('--ab', '#B8862A'); el.setAttribute('aria-label', sp.name); }
+      el.style.setProperty('--cd', ((fury.cd[a] ?? 0)/sp.every).toFixed(3)); el.classList.remove('low'); return; }
+    if (wiz){ const sp = SPELL_SPECS[a], key = `z|${a}`; if (el.dataset.k !== key){ el.dataset.k = key; el.querySelector('.abIcon').innerHTML = WIZARD_ICON[a]; el.style.setProperty('--ab', '#5A4FCF'); el.setAttribute('aria-label', sp.name); }
+      el.style.setProperty('--cd', ((fury.cd[a] ?? 0)/sp.every).toFixed(3)); el.classList.toggle('low', lv < sp.from); return; }
+    const key = `w|${a}`; if (el.dataset.k !== key){ el.dataset.k = key; el.querySelector('.abIcon').innerHTML = WARRIOR_ICON[a]; el.style.setProperty('--ab', '#B8432F'); el.setAttribute('aria-label', `${ABILITY_SPECS[a].name} (${ABILITY_SPECS[a].cost ? `${ABILITY_SPECS[a].cost} rage` : `makes ${ABILITY_SPECS[a].gain} rage`})`); }
+    el.style.setProperty('--cd', ((fury.cd[a] ?? 0)/ABILITY_SPECS[a].every).toFixed(3)); el.classList.toggle('low', fury.rage < ABILITY_SPECS[a].cost); });
+  const r = !on || sin || wd || dr ? '' : hl ? (ward > 0 ? `s${ward}` : `t${stars}`) : nec ? `n${souls}` : pal ? (blessings.disagree > 0 ? `d${blessings.disagree}` : '') : wiz || mg ? (ward > 0 ? `s${ward}` : '') : `r${fury.rage}`; if (r !== rageShown){ rageShown = r; const el = $('rage'); el.hidden = !r;
+    if (r[0] === 'r'){ el.innerHTML = Array.from({length: RAGE_MAX}, (_, i) => RAGE_FACE(i < fury.rage)).join(''); el.setAttribute('aria-label', `${fury.rage} of ${RAGE_MAX} rage`); el.title = 'Your rage'; }
+    else if (r[0] === 't'){ el.innerHTML = Array.from({length: STARS_PER_HEART}, (_, i) => STAR_PIP(i < stars)).join(''); el.setAttribute('aria-label', `${stars} of ${STARS_PER_HEART} starlight: a heart back at ${STARS_PER_HEART}`); el.title = 'Starlight: a heart back every 3 hits'; }
+    else if (r[0] === 'n'){ el.innerHTML = Array.from({length: SOULS_PER_HEART}, (_, i) => SOUL(i < souls)).join(''); el.setAttribute('aria-label', `${souls} of ${SOULS_PER_HEART} souls: a heart back at ${SOULS_PER_HEART}`); el.title = 'Souls: a heart back every 4'; }
+    else if (r[0] === 'd'){ el.innerHTML = BLESS_MARK.repeat(blessings.disagree); el.setAttribute('aria-label', `Disagreements: ${blessings.disagree} blows 1 harder`); el.title = 'Blessing of Disagreements'; }
+    else if (r){ el.innerHTML = SHIELD.repeat(ward); const nm = dims.cls === 'healer' ? 'Saturn’s Rings' : 'Mage armor'; el.setAttribute('aria-label', `${nm}: ${ward} hits`); el.title = nm; } }
+  const pk = on && dims.peppers > 0 ? `${dims.peppers}|${peppered(fury)}` : ''; if (pk !== pepShown){ pepShown = pk; const el = $('pepperBtn'); el.hidden = !pk; if (pk){ el.querySelector('.n').textContent = String(dims.peppers); el.classList.toggle('on', peppered(fury)); } }
+  if (!on) document.body.classList.remove('peppered');
+  const sw = !!dim && tower === BARGE && dim.nextT > 0 && $('dimCard').hidden; if ($('dimSwitch').hidden === sw) $('dimSwitch').hidden = !sw; }
+/* The Wizard (data/wizard.ts): fireball from range, magic missile from level 7, grease (and a fireball sets it alight),
+ * misty step and mage armor. */
+let bolts = [], puddles = [], ward = 0, wardT = 0;
+function wizardBasic(){ if (!dim || T < reloadAt || walker.state !== 'ashore') return; const t = nearestFoe(FIRE_RANGE); if (!t) return;
+  reloadAt = T + FIRE_RELOAD; walker.throwAt(t.x, t.y); sfx.spearThrow();
+  bolts.push({kind: 'fire', x: walker.x, y: walker.y, z: walker.z + 26, t, p: fireballPower(dimLv())}); }
+/** Of those in reach, the one with the most others round it: where grease goes. */
+function crowdSpot(range, r){ const foes = foesNear(walker.x, walker.y, range); let best = null, n0 = -1;
+  for (const f of foes){ const n = foes.filter(g => Math.hypot(g.x - f.x, g.y - f.y) <= r).length; if (n > n0){ n0 = n; best = {x: f.x, y: f.y}; } } return best; }
+function wizardSpell(slot){ audio(); const s = SPELLS[slot]; if (!s || !dim || tower !== BARGE || walker.state !== 'ashore') return; const lv = dimLv();
+  const no = (w) => { sfx.denied(); addText(walker.x, walker.y, 44, w, '#F4F1E6', 14, 1); }, why = noSpell(fury, s, lv);
+  if (why){ no(why === 'level' ? `${SPELL_SPECS[s].name} comes at level ${SPELL_SPECS[s].from}` : 'Not yet!'); return; }
+  if (s === 'missile'){ const foes = foesNear(walker.x, walker.y, MISSILE_RANGE).sort((a, b) => Math.hypot(a.x - walker.x, a.y - walker.y) - Math.hypot(b.x - walker.x, b.y - walker.y));
+    if (!foes.length){ no('Nothing in reach'); return; } castSpell(fury, s, lv); const p = missilePower(lv);
+    for (let i = 0; i < MISSILES; i++) bolts.push({kind: 'missile', x: walker.x, y: walker.y, z: walker.z + 30, t: foes[i % foes.length], p, wob: (i - 1)*1.1, age: 0});
+    sfx.zap(); addText(walker.x, walker.y, 56, 'Magic missile!', '#BFF4FF', 15, 1); }
+  else if (s === 'grease'){ const at = crowdSpot(GREASE_RANGE, GREASE_R); if (!at){ no('Nobody to grease'); return; } castSpell(fury, s, lv);
+    puddles.push(puddle(at.x, at.y)); sfx.hop(); addText(at.x, at.y, 30, 'Grease!', '#E8E0A0', 15, 1); }
+  else if (s === 'misty'){ castSpell(fury, s, lv); const moving = Math.hypot(walker.vx, walker.vy) > 20 ? {x: walker.vx, y: walker.vy} : null;
+    const to = mistyTo(walker, moving, nearestFoe(400), ROOMS[BARGE.first]); mistPuff(walker.x, walker.y); walker.x = to.x; walker.y = to.y; walker.vx = walker.vy = 0; mistPuff(to.x, to.y);
+    invulnT = Math.max(invulnT, .3); sfx.portal(); }
+  else { castSpell(fury, s, lv); ward = ARMOR_HITS; wardT = ARMOR_TIME; sfx.tierUp(); addText(walker.x, walker.y, 56, 'Mage armor!', '#9CC4FF', 15, 1); }
+  hudWarrior(); }
+function mistPuff(x, y){ for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2; sparks.push({x, y, vx: Math.cos(a)*50, vy: Math.sin(a)*50, z: 14 + (k % 3)*8, vz: 18, age: 0, life: .6, c: k % 2 ? '#E8F0FF' : '#B8C8E8'}); } }
+/** The Wizard's things, each frame: bolts flying, grease slipping and burning, his armor wearing off. */
+function updateWizard(dt){ const lv = dimLv();
+  for (const b of bolts){ const tx = b.t.x, ty = b.t.y; b.age = (b.age ?? 0) + dt; let dx = tx - b.x, dy = ty - b.y; const d = Math.hypot(dx, dy) || 1;
+    if (d < 12 || b.age > 2){ b.done = true;
+      if (b.kind === 'fire'){ for (const f of foesNear(b.x, b.y, FIRE_SPLASH)) f.hit(b.p); furyRing(b.x, b.y, FIRE_SPLASH, '255,150,60'); sfx.whump();
+        if (ignite(puddles, b.x, b.y)){ addText(b.x, b.y, 40, 'WHOOSH!', '#FFB040', 22, 1.2); shake = Math.max(shake, .5); } }
+      else if (b.kind === 'forest'){ b.t.hit(b.p); soulHit(); furyRing(b.x, b.y, 16, '120,200,90'); sfx.spearHit(); leafBurst(b.x, b.y, b.z, 6); continue; }
+      else if (b.kind === 'star' || b.kind === 'moon'){ b.t.hit(b.p); furyRing(b.x, b.y, b.kind === 'star' ? 18 : 12, b.kind === 'star' ? '255,226,120' : '210,220,255');
+        for (let k = 0; k < 5; k++) sparks.push({x: b.x, y: b.y, vx: (Math.random() - .5)*80, vy: (Math.random() - .5)*80, z: b.z, vz: 30 + Math.random()*30, age: 0, life: .45, c: b.kind === 'star' ? (k % 2 ? '#FFE680' : '#FFFFFF') : (k % 2 ? '#D8E0FF' : '#FFFFFF')});
+        const st = starIn(stars); stars = st.n; if (st.heart) heartsBack(1); }
+      else if (b.kind === 'death'){ b.t.hit(b.p); furyRing(b.x, b.y, 18, '140,255,150'); sfx.zap(); const so = soulIn(souls); souls = so.souls; if (so.heart) heartsBack(1);
+        const hit = [...(b.hitAt ?? []), {x: b.x, y: b.y}];
+        if ((b.hops ?? 0) > 0){ let next = null, nd = BALL_HOP; for (const f of foesNear(b.x, b.y, BALL_HOP)){ if (hit.some(h => Math.hypot(h.x - f.x, h.y - f.y) < 22)) continue; const d = Math.hypot(f.x - b.x, f.y - b.y); if (d < nd){ nd = d; next = f; } }
+          if (next) bolts.push({kind: 'death', x: b.x, y: b.y, z: b.z, t: next, p: b.p, hops: b.hops - 1, hitAt: hit, age: 0}); } }
+      else { b.t.hit(b.p); furyRing(b.x, b.y, 16, b.kind === 'knife' ? '230,230,240' : b.kind === 'mage' ? '200,160,255' : '190,240,255'); sfx.spearHit(); }
+      soulHit(); continue; }
+    if ((b.kind === 'missile' || b.kind === 'moon') && b.age < .35){ const s = b.wob; const nx = -dy/d, ny = dx/d; dx += nx*d*s*.5; dy += ny*d*s*.5; }
+    const n = Math.hypot(dx, dy) || 1, step = FIRE_SPEED*(b.kind === 'fire' ? 1 : b.kind === 'knife' || b.kind === 'mage' || b.kind === 'star' || b.kind === 'moon' || b.kind === 'forest' ? 1.5 : b.kind === 'death' ? 1.1 : 1.2)*dt; b.x += dx/n*Math.min(step, d); b.y += dy/n*Math.min(step, d); b.z += (16 - b.z)*Math.min(1, dt*3); }
+  bolts = bolts.filter(b => !b.done);
+  for (const p of puddles){ const beat = tickPuddle(p, dt); if (!beat.slip && !beat.burn) continue;
+    for (const t of foesNear(p.x, p.y, GREASE_R)){ if (beat.burn) t.hit(burnPower(lv)); if (beat.slip){ const st = t.boss ? bossStun(fury, SLIP_STUN) : SLIP_STUN; if (st > 0) t.stun(st); } } }
+  for (const p of puddles) if (p.fire > 0 && Math.random() < dt*30) sparks.push({x: p.x + (Math.random() - .5)*GREASE_R*1.4, y: p.y + (Math.random() - .5)*GREASE_R*1.4, vx: 0, vy: 0, z: 2, vz: 60 + Math.random()*40, age: 0, life: .5, c: Math.random() < .5 ? '#FFB040' : '#FF6A2A'});
+  puddles = puddles.filter(p => p.t > 0 || p.fire > 0);
+  if (wardT > 0){ wardT = Math.max(0, wardT - dt); if (!wardT) ward = 0; } }
+function drawWizardFloor(){ for (const p of puddles){ drawView.isoEllipse(p.x, p.y, GREASE_R, 0);
+    if (p.fire > 0){ ctx.fillStyle = `rgba(255,${(110 + 40*Math.sin(T*14)).toFixed(0)},40,.55)`; ctx.fill(); }
+    else { ctx.fillStyle = `rgba(70,64,30,${Math.min(.5, p.t*.25).toFixed(2)})`; ctx.fill(); ctx.strokeStyle = 'rgba(230,220,150,.35)'; ctx.lineWidth = 1.5*Z; ctx.stroke(); } }
+  if (ward > 0 && dims.cls !== 'healer'){ drawView.isoEllipse(walker.x, walker.y, 22, 0); ctx.strokeStyle = `rgba(127,180,255,${(.6 + .3*Math.sin(T*6)).toFixed(2)})`; ctx.lineWidth = 3*Z; ctx.stroke(); } }
+function drawBolts(){ for (const b of bolts){ const x = px(b.x, b.y), y = py(b.x, b.y, b.z);
+    if (b.kind === 'forest'){ drawForestBall(x, y); continue; }
+    if (b.kind === 'star'){ ctx.fillStyle = 'rgba(255,220,110,.35)'; ctx.beginPath(); ctx.arc(x, y, 9*Z, 0, Math.PI*2); ctx.fill(); starShape(x, y, 6*Z, T*8, '#FFE680'); continue; }
+    if (b.kind === 'moon'){ ctx.fillStyle = 'rgba(200,215,255,.35)'; ctx.beginPath(); ctx.arc(x, y, 7*Z, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#EEF2FF'; ctx.beginPath(); ctx.arc(x, y, 4.5*Z, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = 'rgba(46,63,143,.9)'; ctx.beginPath(); ctx.arc(x + 2*Z, y - 1.2*Z, 3.8*Z, 0, Math.PI*2); ctx.fill(); continue; }
+    if (b.kind === 'knife'){ const a = T*30; ctx.strokeStyle = '#EDEDF5'; ctx.lineWidth = 2.4*Z; ctx.beginPath(); ctx.moveTo(x - Math.cos(a)*6*Z, y - Math.sin(a)*6*Z); ctx.lineTo(x + Math.cos(a)*6*Z, y + Math.sin(a)*6*Z); ctx.stroke(); continue; }
+    ctx.fillStyle = b.kind === 'fire' ? 'rgba(255,120,30,.35)' : b.kind === 'death' ? 'rgba(90,230,110,.4)' : b.kind === 'mage' ? 'rgba(170,120,255,.4)' : 'rgba(150,230,255,.35)'; ctx.beginPath(); ctx.arc(x, y, (b.kind === 'fire' ? 11 : 7)*Z, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = b.kind === 'fire' ? '#FFC24A' : b.kind === 'death' ? '#D8FFD0' : b.kind === 'mage' ? '#F0E6FF' : '#E6FCFF'; ctx.beginPath(); ctx.arc(x, y, (b.kind === 'fire' ? 5.5 : 3.5)*Z, 0, Math.PI*2); ctx.fill(); } }
+/** Change class between rounds: the card again, the next round waiting while it is open. */
+$('dimSwitch').addEventListener('click', () => { if (!dim || dim.nextT <= 0) return; sfx.click(); renderDim(); $('dimCard').hidden = false; });
+/* The Witch Doctor (data/witchdoctor.ts), the owner's design: the Skull Familiar's glitter lightning, Bloodrot
+ * Terriers, Patches, frost spiders and Toad Rain. */
+let muds = [], zaps = [], packCalled = false, terrierBackT = 0, distractT = 0;
+const WD_ICON = {terriers: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="13" cy="18" rx="8" ry="5" fill="#fff"/><ellipse cx="22" cy="13" rx="5" ry="4.5" fill="#fff"/><path d="M20 9l-3-4 1 5M25 9l2-4-1 5" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 22v4M17 22v4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  patches: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="#fff"/><circle cx="21" cy="8" r="3.5" fill="#fff"/><circle cx="15" cy="14" r="8" fill="#fff"/><path d="M9 14h12M15 6v16" stroke="#6B3A8E" stroke-width="1.4" stroke-dasharray="2 1.6"/><ellipse cx="15" cy="25" rx="7" ry="3" fill="#fff"/></svg>',
+  spiders: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="15" cy="16" rx="5" ry="4" fill="#fff"/><path d="M10 15L4 10M10 17L3 17M10 19L4 24M20 15l6-5M20 17h7M20 19l6 5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M15 4v5M12.5 6.5h5" stroke="#BFE6FF" stroke-width="2" stroke-linecap="round"/></svg>',
+  toads: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="15" cy="19" rx="9" ry="6" fill="#fff"/><circle cx="10.5" cy="13" r="3" fill="#fff"/><circle cx="19.5" cy="13" r="3" fill="#fff"/><circle cx="10.5" cy="13" r="1.3" fill="#6B3A8E"/><circle cx="19.5" cy="13" r="1.3" fill="#6B3A8E"/><path d="M7 4v3M15 2v3M23 4v3" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'};
+/** The Skull Familiar's glitter lightning at the nearest in reach. */
+function wdBasic(){ if (!dim || T < reloadAt || walker.state !== 'ashore') return; const t = nearestFoe(ZAP_RANGE); if (!t) return;
+  reloadAt = T + ZAP_RELOAD; t.hit(zapPower(dimLv()) * (carrotT > 0 ? CARROT_POWER : 1)); soulHit(); sfx.zap();
+  const sk = familiarAt(); zaps.push({x0: sk.x, y0: sk.y, z0: sk.z, x1: t.x, y1: t.y, z1: (t.head ?? 20)*.6, t: 0, seed: Math.random()*99});
+  for (let k = 0; k < 8; k++) sparks.push({x: t.x, y: t.y, vx: (Math.random() - .5)*90, vy: (Math.random() - .5)*90, z: (t.head ?? 20)*.6, vz: 30 + Math.random()*40, age: 0, life: .5, c: ['#FF4FE0', '#C46BFF', '#FFFFFF', '#8A7BFF'][k % 4]}); }
+/** Where the little skull flies: at her shoulder, bobbing. */
+function familiarAt(){ return {x: walker.x - 10, y: walker.y - 10, z: walker.z + 44 + Math.sin(T*3)*3}; }
+function wdHex(slot){ audio(); const a = HEXES[slot]; if (!a || !dim || tower !== BARGE || walker.state !== 'ashore') return; const lv = dimLv();
+  const no = (w) => { sfx.denied(); addText(walker.x, walker.y, 44, w, '#F4F1E6', 14, 1); }, why = noHex(fury, a, lv);
+  if (why){ no(why === 'level' ? `${HEX_SPECS[a].name} comes at level ${HEX_SPECS[a].from}` : 'Not yet!'); return; }
+  if (a === 'terriers'){ const n = terriersAt(lv) - allies.count('terrier'); if (n <= 0){ no('Your pack is all here'); return; } hex(fury, a, lv); packCalled = true; terrierBackT = 0;
+    for (let i = 0; i < n; i++){ const an = i*1.9 + .3; allies.call(walker.x + Math.cos(an)*24, walker.y + Math.sin(an)*24, 'terrier', false, Infinity); }
+    sfx.portal(); addText(walker.x, walker.y, 56, 'Woof!', '#E89A80', 18, 1); }
+  else if (a === 'patches'){ if (allies.count('patches')){ no('Patches is already here'); return; } hex(fury, a, lv); allies.call(walker.x + 30, walker.y + 24, 'patches', false, Infinity);
+    sfx.tierUp(); addText(walker.x + 30, walker.y + 24, 70, 'Patches!', '#F2D16B', 18, 1.2); }
+  else if (a === 'spiders'){ hex(fury, a, lv); for (let i = 0; i < SPIDERS; i++){ const an = i*2.1; allies.call(walker.x + Math.cos(an)*16, walker.y + Math.sin(an)*16, 'frostspider', false, 2); }
+    sfx.portal(); }
+  else { const at = crowdSpot(TOAD_RANGE, TOAD_R) ?? {x: walker.x + Math.cos(walker.h)*90, y: walker.y + Math.sin(walker.h)*90}; hex(fury, a, lv);
+    for (const t of foesNear(at.x, at.y, TOAD_R)) t.hit(TOAD_HIT); soulHit(); muds.push(mudPatch(at.x, at.y)); muds = keepMuds(muds);
+    for (let k = 0; k < 10; k++) sparks.push({x: at.x + (Math.random() - .5)*TOAD_R*1.6, y: at.y + (Math.random() - .5)*TOAD_R*1.6, vx: 0, vy: 0, z: 90 + Math.random()*40, vz: -160, age: 0, life: .6, c: k % 2 ? '#6FBF4A' : '#4E9A34'});
+    sfx.hop(); addText(at.x, at.y, 40, 'Ribbit!', '#9CE07A', 15, .9); }
+  hudWarrior(); }
+/** Her minions distract, the terriers come back one at a time, and the mud slows. */
+function updateWitchDoctor(dt){ for (const z of zaps) z.t += dt/.18; zaps = zaps.filter(z => z.t < 1);
+  if (dims.cls === 'witchdoctor' && packCalled && allies.count('terrier') < terriersAt(dimLv())){ terrierBackT += dt;
+    if (terrierBackT >= TERRIER_BACK){ terrierBackT = 0; allies.call(walker.x + 20, walker.y + 20, 'terrier', false, Infinity); addText(walker.x + 20, walker.y + 20, 30, 'Woof!', '#E89A80', 14, .8); } }
+  distractT -= dt; if (distractT <= 0){ distractT = DISTRACT_EVERY;
+    for (const a of allies.list){ if (a.state !== 'fight' || (a.kind !== 'patches' && a.kind !== 'terrier')) continue;
+      for (const t of foesNear(a.x, a.y, a.kind === 'patches' ? PATCHES_PULL : TERRIER_PULL)){ const s = t.boss ? bossStun(fury, DISTRACT_HOLD) : DISTRACT_HOLD; if (s > 0) t.stun(s); }
+      if (a.kind === 'patches') addText(a.x, a.y, 70, '♥', '#FF9FC8', 14, .8); } }
+  for (const m of muds) if (tickMud(m, dt)) for (const t of foesNear(m.x, m.y, TOAD_R)){ const s = t.boss ? bossStun(fury, MUD_HOLD) : MUD_HOLD; if (s > 0) t.stun(s); }
+  muds = keepMuds(muds); }
+function drawMuds(){ for (const m of muds){ drawView.isoEllipse(m.x, m.y, TOAD_R, 0); ctx.fillStyle = `rgba(92,64,34,${Math.min(.55, m.t*.2).toFixed(2)})`; ctx.fill(); } }
+/** The glitter lightning, zig-zagging neon purple, and the little skull itself while she is the Witch Doctor. */
+function drawZaps(){ for (const z of zaps){ const a = 1 - z.t; ctx.strokeStyle = `rgba(255,90,240,${a.toFixed(2)})`; ctx.lineWidth = 3*Z; ctx.shadowColor = '#C46BFF'; ctx.shadowBlur = 10*Z;
+    ctx.beginPath(); const n = 6; for (let i = 0; i <= n; i++){ const f = i/n, x = z.x0 + (z.x1 - z.x0)*f, y = z.y0 + (z.y1 - z.y0)*f, zz = z.z0 + (z.z1 - z.z0)*f, j = i && i < n ? Math.sin(z.seed + i*7.3)*9 : 0;
+      const sx = px(x, y) + j*Z, sy = py(x, y, zz) + Math.cos(z.seed + i*3.1)*6*Z; if (i) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); } ctx.stroke(); ctx.shadowBlur = 0; }
+  if (dim && dims.cls === 'witchdoctor' && walker.state === 'ashore'){ const s = familiarAt(), x = px(s.x, s.y), y = py(s.x, s.y, s.z);
+    ctx.fillStyle = 'rgba(196,107,255,.35)'; ctx.beginPath(); ctx.arc(x, y, 9*Z, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#F4EEDC'; ctx.beginPath(); ctx.arc(x, y - 1*Z, 5*Z, 0, Math.PI*2); ctx.fill(); ctx.fillRect(x - 3*Z, y + 2*Z, 6*Z, 3*Z);
+    ctx.fillStyle = '#C46BFF'; ctx.beginPath(); ctx.arc(x - 2*Z, y - 1*Z, 1.4*Z, 0, Math.PI*2); ctx.arc(x + 2*Z, y - 1*Z, 1.4*Z, 0, Math.PI*2); ctx.fill(); } }
+/* The Healer (data/healer.ts), the owner's own, after a discipline priest: she heals by hurting. Shooting Stars,
+ * Moonbeams, Sunshine once a round, and Saturn's Rings. */
+let stars = 0, sunUsed = false, sunT = 0;
+const STAR_PIP = (on) => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2l1.9 4.3 4.7.4-3.6 3.1 1.1 4.6L8 11.2 3.9 13.6 5 9 1.4 5.9l4.7-.4z" fill="${on ? '#FFE680' : '#B8AFA4'}" opacity="${on ? 1 : .45}" stroke="#5A4A10" stroke-width=".9" stroke-linejoin="round"/></svg>`;
+const HEALER_ICON = {moon: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M19 5a10 10 0 1 0 6 16A8 8 0 0 1 19 5z" fill="#fff"/><path d="M4 8l3 1M5 14l3 0M4 20l3-1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  sun: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="6" fill="#fff"/><path d="M15 2v4M15 24v4M2 15h4M24 15h4M5.8 5.8l2.8 2.8M21.4 21.4l2.8 2.8M5.8 24.2l2.8-2.8M21.4 8.6l2.8-2.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  rings: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="5" fill="#fff"/><ellipse cx="15" cy="15" rx="12" ry="4.5" fill="none" stroke="#fff" stroke-width="2" transform="rotate(-20 15 15)"/><ellipse cx="15" cy="15" rx="4.5" ry="12" fill="none" stroke="#fff" stroke-width="1.6" opacity=".7" transform="rotate(25 15 15)"/></svg>'};
+/** A five-pointed star, turned by a. */
+function starShape(x, y, r, a, c){ ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i < 10; i++){ const rr = i % 2 ? r*.45 : r, an = a + i*Math.PI/5 - Math.PI/2; const sx = x + Math.cos(an)*rr, sy = y + Math.sin(an)*rr; if (i) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); } ctx.closePath(); ctx.fill(); }
+/** Shooting Stars at the nearest in reach. */
+function healerBasic(){ if (!dim || T < reloadAt || walker.state !== 'ashore') return; const t = nearestFoe(STAR_RANGE); if (!t) return;
+  reloadAt = T + STAR_RELOAD; walker.throwAt(t.x, t.y); sfx.twinkle();
+  bolts.push({kind: 'star', x: walker.x, y: walker.y, z: walker.z + 28, t, p: starPower(dimLv())}); }
+function healerLight(slot){ audio(); const a = LIGHTS[slot]; if (!a || !dim || tower !== BARGE || walker.state !== 'ashore') return; const lv = dimLv();
+  const no = (w) => { sfx.denied(); addText(walker.x, walker.y, 44, w, '#F4F1E6', 14, 1); }, why = noLight(fury, a, sunUsed);
+  if (why){ no(why === 'round' ? 'Sunshine comes back next round' : 'Not yet!'); return; }
+  if (a === 'moon'){ const foes = foesNear(walker.x, walker.y, MOON_RANGE).sort((p, q) => Math.hypot(p.x - walker.x, p.y - walker.y) - Math.hypot(q.x - walker.x, q.y - walker.y));
+    if (!foes.length){ no('Nothing in reach'); return; } shine(fury, a, sunUsed); const p = moonPower(lv);
+    for (let i = 0; i < MOON_BOLTS; i++) bolts.push({kind: 'moon', x: walker.x, y: walker.y, z: walker.z + 30, t: foes[i % foes.length], p, wob: (i - 2)*.6, age: -i*.06});
+    sfx.pew(); setTimeout(() => sfx.pew(), 120); addText(walker.x, walker.y, 56, 'Pew pew!', '#D8E0FF', 16, 1); }
+  else if (a === 'sun'){ shine(fury, a, sunUsed); sunUsed = true; sunT = 1.2;
+    for (const t of foesNear(walker.x, walker.y, SUN_R)){ t.hit(sunPower(lv, !!t.sunshy)); if (t.sunshy) addText(t.x, t.y, 40, 'Sizzle!', '#FFB040', 13, .9); } soulHit();
+    furyRing(walker.x, walker.y, SUN_R, '255,220,90'); furyRing(walker.x, walker.y, SUN_R*.6, '255,255,220'); shake = Math.max(shake, .5);
+    for (let k = 0; k < 24; k++){ const an = k/24*Math.PI*2; sparks.push({x: walker.x, y: walker.y, vx: Math.cos(an)*140, vy: Math.sin(an)*140, z: 20, vz: 40, age: 0, life: .7, c: k % 2 ? '#FFE070' : '#FFF6D0'}); }
+    heartsBack(SUN_HEAL); sfx.sunburst(); addText(walker.x, walker.y, 80, 'SUNSHINE!', '#FFE070', 24, 1.4); }
+  else { shine(fury, a, sunUsed); ward = RINGS_HITS; wardT = RINGS_TIME; sfx.tierUp(); addText(walker.x, walker.y, 56, 'Saturn’s Rings!', '#E8D8FF', 15, 1); }
+  hudWarrior(); }
+/** Saturn's Rings spinning round her like a gyroscope, and the sun in the sky as Sunshine bursts. */
+/** You, found at a glance in the crowd (the owner's: "I can never see my player... under a mountain of companions"): a ring
+ * at your feet and a bobbing arrow over your head, drawn over everyone else. */
+function drawYouMarker(){ if (!dim || walker.state !== 'ashore') return; const pulse = .5 + .5*Math.sin(T*5);
+  drawView.isoEllipse(walker.x, walker.y, 17 + 2*pulse, walker.z); ctx.strokeStyle = 'rgba(42,24,60,.75)'; ctx.lineWidth = 6*Z; ctx.stroke(); ctx.strokeStyle = `rgba(255,240,140,${(.75 + .25*pulse).toFixed(2)})`; ctx.lineWidth = 3.2*Z; ctx.stroke();
+  const x = px(walker.x, walker.y), y = py(walker.x, walker.y, walker.z + 78) + Math.sin(T*4)*4*Z;
+  ctx.beginPath(); ctx.moveTo(x - 12*Z, y - 14*Z); ctx.lineTo(x + 12*Z, y - 14*Z); ctx.lineTo(x, y + 3*Z); ctx.closePath();
+  ctx.fillStyle = '#FFF08C'; ctx.strokeStyle = '#2A183C'; ctx.lineWidth = 3*Z; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fill(); }
+function drawHealerSky(){ if (!dim || dims.cls !== 'healer' || walker.state !== 'ashore') return;
+  const x = px(walker.x, walker.y), y = py(walker.x, walker.y, walker.z + 22);
+  if (ward > 0){ const a = (.8 + .15*Math.sin(T*5)).toFixed(2); ctx.lineWidth = 3.2*Z;
+    for (let i = 0; i < 3; i++){ ctx.strokeStyle = i === 1 ? `rgba(255,214,140,${a})` : `rgba(200,180,255,${a})`; ctx.beginPath(); ctx.ellipse(x, y, 26*Z, (7 + 6*Math.abs(Math.sin(T*1.6 + i)))*Z, T*(.8 + i*.5) + i*1.05, 0, Math.PI*2); ctx.stroke(); }
+    ctx.fillStyle = `rgba(255,236,190,${a})`; for (let i = 0; i < ward; i++){ const an = T*2.4 + i/ward*Math.PI*2; ctx.beginPath(); ctx.arc(x + Math.cos(an)*26*Z, y + Math.sin(an)*8*Z, 2.6*Z, 0, Math.PI*2); ctx.fill(); } }
+  if (sunT > 0){ const k = sunT/1.2, sx = x, sy = y - (70 + 30*(1 - k))*Z, r = (16 + 10*(1 - k))*Z; ctx.globalAlpha = Math.min(1, k*2);
+    ctx.fillStyle = 'rgba(255,220,90,.3)'; ctx.beginPath(); ctx.arc(sx, sy, r*1.8, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#FFD84A'; ctx.lineWidth = 3*Z; ctx.beginPath(); for (let i = 0; i < 12; i++){ const an = i/12*Math.PI*2 + T; ctx.moveTo(sx + Math.cos(an)*r*1.2, sy + Math.sin(an)*r*1.2); ctx.lineTo(sx + Math.cos(an)*r*1.7, sy + Math.sin(an)*r*1.7); } ctx.stroke();
+    ctx.fillStyle = '#FFE680'; ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1; } }
+/* The Druid (data/druid.ts), the kid's: as himself, his staff up close and a forest ball from range on the main button,
+ * Call of the Forest's roots, and the Ground Golem; and a button for each animal he turns into, the owl, the griffon and
+ * the bear, each with its claws on the main button and a power of its own. */
+let vines = [], druidForm = null, owlDodges = 0;
+/** The animal he is just now, or null as himself (or not the Druid, or not in the dimension). */
+function formNow(){ return dim && dims.cls === 'druid' ? druidForm : null; }
+/** A button's name, wait and which wait it is: his powers, a form's power, or changing shape. */
+function druidSpec(a){ if (GROVE_SPECS[a]) return {name: GROVE_SPECS[a].name, every: GROVE_SPECS[a].every, cd: a}; if (MOVE_SPECS[a]) return {name: MOVE_SPECS[a].name, every: MOVE_SPECS[a].every, cd: a};
+  return {name: a === 'human' ? 'Back to the Druid' : `Turn into the ${FORM_SPECS[a].name.toLowerCase()}`, every: SHIFT_WAIT, cd: 'shift'}; }
+const DRUID_ICON = {roots: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 27c0-7 5-8 3-15M15 27c0-9-4-11 1-20M22 27c0-6-5-7-2-13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="9.5" cy="15" rx="3.2" ry="1.6" fill="#fff" transform="rotate(-30 9.5 15)"/><ellipse cx="19" cy="10" rx="3.2" ry="1.6" fill="#fff" transform="rotate(30 19 10)"/><path d="M3 27h24" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  owl: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 5l3 5M22 5l-3 5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="15" cy="17" rx="9" ry="10" fill="#fff"/><circle cx="11.3" cy="13.5" r="3" fill="#7A5A2E"/><circle cx="18.7" cy="13.5" r="3" fill="#7A5A2E"/><circle cx="11.3" cy="13.5" r="1.2" fill="#fff"/><circle cx="18.7" cy="13.5" r="1.2" fill="#fff"/><path d="M14 17h2l-1 2.5z" fill="#7A5A2E"/></svg>',
+  griffon: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 9c6 0 10 3 12 9-5 0-9-3-12-9z" fill="#fff"/><circle cx="20" cy="11" r="5" fill="#fff"/><path d="M24 9.5l5 2-5 2.5z" fill="#fff"/><circle cx="21" cy="10" r="1.1" fill="#7A5A2E"/><ellipse cx="17" cy="21" rx="9" ry="4.5" fill="#fff"/><path d="M11 24v4M22 24v4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  bear: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="#fff"/><circle cx="22" cy="8" r="4" fill="#fff"/><circle cx="15" cy="16" r="10" fill="#fff"/><ellipse cx="15" cy="20" rx="4.5" ry="3.5" fill="#7A5A2E" opacity=".35"/><ellipse cx="15" cy="18.6" rx="2" ry="1.4" fill="#7A5A2E"/><circle cx="11" cy="13.5" r="1.3" fill="#7A5A2E"/><circle cx="19" cy="13.5" r="1.3" fill="#7A5A2E"/></svg>',
+  human: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="13" cy="7" r="4" fill="#fff"/><path d="M13 12v9M9 27l4-6 4 6M8 16h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 5v23" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="22" cy="4.5" r="2.6" fill="none" stroke="#fff" stroke-width="1.8"/></svg>',
+  swoop: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M4 5c2 12 8 17 19 18" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M19 18l5 5-6 3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 10l4-2M6 15l4-2" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".7"/></svg>',
+  dive: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3v16" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><path d="M9 14l6 6 6-6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="15" cy="25" rx="11" ry="3" fill="none" stroke="#fff" stroke-width="2"/></svg>',
+  maul: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M7 5c6 5 7 13 4 21M14 4c6 5 7 13 4 21M21 5c5 5 6 12 3 19" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  golem: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="15" cy="16" rx="8" ry="7.5" fill="#fff"/><circle cx="15" cy="6.5" r="4" fill="#fff"/><ellipse cx="5.5" cy="17" rx="3" ry="5" fill="#fff"/><ellipse cx="24.5" cy="17" rx="3" ry="5" fill="#fff"/><ellipse cx="10.5" cy="25" rx="3.2" ry="3" fill="#fff"/><ellipse cx="19.5" cy="25" rx="3.2" ry="3" fill="#fff"/><circle cx="13.4" cy="6.5" r="1" fill="#4F7A2E"/><circle cx="16.6" cy="6.5" r="1" fill="#4F7A2E"/></svg>'};
+/** A puff of leaves. */
+function leafBurst(x, y, z, n){ for (let k = 0; k < n; k++){ const a = Math.random()*Math.PI*2, sp = 40 + Math.random()*70; sparks.push({x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, z, vz: 30 + Math.random()*50, age: 0, life: .55, c: ['#5FA83A', '#8FD45E', '#3F7A2A', '#C8E68A'][k % 4]}); } }
+/** The staff when something is in its reach, else a forest ball at the nearest in range. */
+function druidBasic(){ if (!dim || T < reloadAt || furyMove || walker.state !== 'ashore') return; const lv = dimLv(), k = carrotT > 0 ? CARROT_POWER : 1, f = formNow();
+  if (f){ const sp = FORM_SPECS[f], t = nearestFoe(sp.reach); if (!t) return; reloadAt = T + sp.every; walker.throwAt(t.x, t.y); t.hit(clawPower(f, lv)*k); soulHit(); sfx.spearHit(); stabFlash(t, t.head ?? 20); return; }
+  const near = nearestFoe(STAFF_REACH);
+  if (near){ reloadAt = T + STAFF_RELOAD; walker.throwAt(near.x, near.y); near.hit(staffPower(lv)*k); soulHit(); sfx.spearHit(); furyRing(near.x, near.y, 14, '150,220,100'); leafBurst(near.x, near.y, 16, 4); return; }
+  const t = nearestFoe(FOREST_RANGE); if (!t) return;
+  reloadAt = T + FOREST_RELOAD; walker.throwAt(t.x, t.y); sfx.rustle();
+  bolts.push({kind: 'forest', x: walker.x, y: walker.y, z: walker.z + 30, t, p: forestPower(lv)*k}); }
+function druidPower(slot){ audio(); const f = formNow(), a = druidButtons(f)[slot]; if (!a || !dim || tower !== BARGE || walker.state !== 'ashore' || furyMove) return; const lv = dimLv();
+  const no = (w) => { sfx.denied(); addText(walker.x, walker.y, 44, w, '#F4F1E6', 14, 1); };
+  if (a === 'human' || FORMS.includes(a)){ druidShift(a === 'human' ? null : a, no); return; }
+  if (MOVE_SPECS[a]){ formMove(a, lv, no); return; }
+  if (noGrove(fury, a)){ no('Not yet!'); return; }
+  if (a === 'roots'){ grove(fury, a); const p = rootsPower(lv);
+    for (const t of foesNear(walker.x, walker.y, ROOTS_R)){ t.hit(p); const st = t.boss ? bossStun(fury, ROOTS_HOLD) : ROOTS_HOLD; if (st > 0){ t.stun(st); vines.push({t, x: t.x, y: t.y, life: st, max: st, seed: Math.random()*9}); } } soulHit();
+    furyRing(walker.x, walker.y, ROOTS_R, '110,190,70'); furyRing(walker.x, walker.y, ROOTS_R*.55, '160,220,110'); leafBurst(walker.x, walker.y, 6, 18); shake = Math.max(shake, .3);
+    sfx.rustle(); addText(walker.x, walker.y, 64, 'Call of the Forest!', '#A6F07E', 16, 1.2); }
+  else { if (allies.count('golem')){ no('Your golem is already here'); return; } grove(fury, a); const an = walker.h + Math.PI/2;
+    const g = allies.call(walker.x + Math.cos(an)*30, walker.y + Math.sin(an)*30, 'golem', false, Infinity); g.hp = golemHits(lv);
+    sfx.rumble(); shake = Math.max(shake, .4); addText(g.x, g.y, 74, 'Ground Golem!', '#C8E0A0', 17, 1.2); }
+  hudWarrior(); }
+/** Into an animal, or back to himself: his hurts come with him (hearts lost stay lost). */
+function druidShift(to, no){ const from = formNow(), why = noShift(fury, from, to);
+  if (why){ no(why === 'same' ? `You are the ${FORM_SPECS[to].name.toLowerCase()}!` : 'Not yet!'); return; }
+  const before = maxHearts(); shift(fury, from, to); druidForm = to; hearts = heartsAfterShift(hearts, before, maxHearts()); hudHearts();
+  walker.throwT = 0; leafBurst(walker.x, walker.y, 18, 16); furyRing(walker.x, walker.y, 44, '120,200,90'); shake = Math.max(shake, .2);
+  if (to === 'owl') sfx.owlHoot(); else if (to === 'griffon') sfx.screech(); else if (to === 'bear') sfx.growl(); else sfx.rustle();
+  addText(walker.x, walker.y, 60, to ? `${FORM_SPECS[to].name}!` : 'Druid!', '#C8E68A', 18, 1); hudWarrior(); }
+/** The form's own power: the owl's Swoop, the griffon's Dive, the bear's Maul. */
+function formMove(m, lv, no){ if (noMove(fury, m)){ no('Not yet!'); return; }
+  if (m === 'swoop'){ const t = nearestFoe(SWOOP_RANGE); if (!t){ no('Nothing to swoop on'); return; } useMove(fury, m); furyMove = {kind: 'swoop', t, time: 0}; walker.held = true; invulnT = Math.max(invulnT, .5); sfx.screech(); addText(walker.x, walker.y, 50, 'Swoop!', '#F2D9A8', 17, .9); }
+  else if (m === 'dive'){ const spot = leapSpot(walker, foesNear(walker.x, walker.y, DIVE_RANGE)); if (!spot){ no('Nobody to dive on'); return; } useMove(fury, m);
+    const dx = spot.x - walker.x, dy = spot.y - walker.y, d = Math.hypot(dx, dy) || 1, back = Math.min(16, d);
+    furyMove = {kind: 'dive', x0: walker.x, y0: walker.y, x1: spot.x - dx/d*back, y1: spot.y - dy/d*back, k: 0}; walker.held = true; walker.h = Math.atan2(dy, dx); invulnT = Math.max(invulnT, DIVE_TIME + .3); sfx.screech(); }
+  else { useMove(fury, m); const p = maulPower(lv); walker.throwAt(walker.x + Math.cos(walker.h), walker.y + Math.sin(walker.h));
+    for (const t of foesNear(walker.x, walker.y, MAUL_R)) t.hit(p); soulHit(); furyRing(walker.x, walker.y, MAUL_R, '200,150,90'); furyRing(walker.x, walker.y, MAUL_R*.6, '255,240,220');
+    shake = Math.max(shake, .6); sfx.whump(); sfx.growl(); addText(walker.x, walker.y, 60, 'MAUL!', '#E8B07A', 22, 1.1); }
+  hudWarrior(); }
+/** The owl's Swoop lands: claws, and what it hits dazed. */
+function owlStrike(t){ walker.throwAt(t.x, t.y); t.hit(swoopPower(dimLv())); const s = t.boss ? bossStun(fury, SWOOP_DAZE) : SWOOP_DAZE; if (s > 0) t.stun(s); soulHit(); stabFlash(t, t.head ?? 20);
+  furyRing(t.x, t.y, 26, '242,217,168'); shake = Math.max(shake, .3); sfx.clang(); }
+/** The griffon's Dive lands: everything round where he lands hit and dazed. */
+function griffonDive(){ const p = divePower(dimLv());
+  for (const t of foesNear(walker.x, walker.y, DIVE_R)){ t.hit(p); const s = t.boss ? bossStun(fury, DIVE_DAZE) : DIVE_DAZE; if (s > 0) t.stun(s); } soulHit();
+  furyRing(walker.x, walker.y, DIVE_R, '232,179,42'); furyRing(walker.x, walker.y, DIVE_R*1.25, '255,255,255'); leafBurst(walker.x, walker.y, 6, 10);
+  shake = Math.max(shake, .7); sfx.whump(); sfx.clang(); addText(walker.x, walker.y, 70, 'DIVE!', '#FFE08A', 26, 1.2); }
+/** The vines hold on to what they caught, and let go when the hold is over or it is beaten. */
+function updateDruid(dt){ for (const v of vines){ v.life -= dt; v.x = v.t.x; v.y = v.t.y; } vines = vines.filter(v => v.life > 0 && foesNear(v.x, v.y, 12).length > 0); }
+/** A forest ball: a green ball of leaves, two more spinning round it. */
+function drawForestBall(x, y){ ctx.fillStyle = 'rgba(120,210,90,.35)'; ctx.beginPath(); ctx.arc(x, y, 10*Z, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#4F8A2E'; ctx.beginPath(); ctx.arc(x, y, 5.5*Z, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#7CC44E'; ctx.beginPath(); ctx.arc(x - 1*Z, y - 1*Z, 4.2*Z, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#B8E890'; ctx.beginPath(); ctx.arc(x - 2*Z, y - 2*Z, 1.6*Z, 0, Math.PI*2); ctx.fill();
+  for (let i = 0; i < 2; i++){ const a = T*10 + i*Math.PI; ctx.fillStyle = i ? '#5FA83A' : '#8FD45E'; ctx.beginPath(); ctx.ellipse(x + Math.cos(a)*8*Z, y + Math.sin(a)*4*Z, 2.6*Z, 1.2*Z, a, 0, Math.PI*2); ctx.fill(); } }
+/** Call of the Forest's vines, curling up round what they hold, a mat of roots under it. */
+function drawVines(){ for (const v of vines){ const grow = Math.min(1, (v.max - v.life)/.25, v.life/.3), h = 24*grow;
+    drawView.isoEllipse(v.x, v.y, 13, 0); ctx.fillStyle = `rgba(92,64,34,${(.4*grow).toFixed(2)})`; ctx.fill();
+    for (let i = 0; i < 3; i++){ const a0 = v.seed + i*2.1, bx = v.x + Math.cos(a0)*10, by = v.y + Math.sin(a0)*10, tx = v.x + Math.cos(a0 + 1.4)*6, ty = v.y + Math.sin(a0 + 1.4)*6;
+      const X0 = px(bx, by), Y0 = py(bx, by, 0), X1 = px(tx, ty), Y1 = py(tx, ty, h), cx = px(v.x + Math.cos(a0 + .7)*14, v.y + Math.sin(a0 + .7)*14), cy = py(v.x, v.y, h*.5);
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#3F7A2A'; ctx.lineWidth = 2.8*Z; ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.quadraticCurveTo(cx, cy, X1, Y1); ctx.stroke();
+      ctx.strokeStyle = '#7CC44E'; ctx.lineWidth = 1*Z; ctx.beginPath(); ctx.moveTo(X0 - .8*Z, Y0); ctx.quadraticCurveTo(cx - .8*Z, cy, X1 - .8*Z, Y1); ctx.stroke();
+      if (grow > .5){ ctx.fillStyle = i % 2 ? '#5FA83A' : '#8FD45E'; ctx.beginPath(); ctx.ellipse((X0 + cx)/2 + (cx - X0)*.3, (Y0 + cy)/2, 2.8*Z, 1.3*Z, a0, 0, Math.PI*2); ctx.fill(); } } } }
+/* The Mage (data/mage.ts), the kid's trickster: a quick bolt, Blink and its decoys, Polymorph into a sheep, Slow Time
+ * (a grandfather clock falls from the sky and GONGS) and mage armor. */
+let sheep = [], slowT = 0, slowPulse = 0, gclock = null;
+function isMage(){ return dims.cls === 'mage'; }
+/** Slow Time running for him: he walks, strikes and waits twice as fast. */
+function hasted(){ return !!dim && tower === BARGE && isMage() && slowT > 0; }
+const MAGE_ICON = {blink: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="21" cy="10" r="4" fill="#fff"/><path d="M17 27c0-5 1.6-9 4-9s4 4 4 9" fill="#fff"/><circle cx="8" cy="13" r="3" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 1.6"/><path d="M4 27c0-4 1.6-8 4-8s4 4 4 8" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 1.6"/></svg>',
+  sheep: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="11" cy="14" r="5" fill="#fff"/><circle cx="17" cy="12" r="5" fill="#fff"/><circle cx="19" cy="17" r="5" fill="#fff"/><circle cx="12" cy="18" r="5" fill="#fff"/><ellipse cx="24" cy="13" rx="3.4" ry="4" fill="#2A2238"/><path d="M11 22v5M18 22v5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  slow: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="9" y="3" width="12" height="25" rx="2" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="15" cy="10" r="4" fill="#fff" fill-opacity=".35" stroke="#fff" stroke-width="1.6"/><path d="M15 10V7.6M15 10l1.8 1" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><path d="M15 15v7" stroke="#fff" stroke-width="1.4"/><circle cx="15" cy="23" r="1.8" fill="#fff"/></svg>',
+  armor: ABILITY_ICON.guard};
+/** The Mage bolt at the nearest in reach: quick and weak, twice as quick in Slow Time. */
+function mageBasic(){ if (!dim || T < reloadAt || walker.state !== 'ashore') return; const t = nearestFoe(BOLT_RANGE); if (!t) return;
+  reloadAt = T + BOLT_RELOAD/(hasted() ? HASTE : 1); walker.throwAt(t.x, t.y); sfx.zap();
+  bolts.push({kind: 'mage', x: walker.x, y: walker.y, z: walker.z + 26, t, p: boltPower(dimLv())}); }
+function mageTrickDo(slot){ audio(); const a = MAGE_TRICKS[slot]; if (!a || !dim || tower !== BARGE || walker.state !== 'ashore') return;
+  const no = (w) => { sfx.denied(); addText(walker.x, walker.y, 44, w, '#F4F1E6', 14, 1); };
+  if (noMageTrick(fury, a)){ no('Not yet!'); return; }
+  if (a === 'blink'){ mageTrick(fury, a); const x0 = walker.x, y0 = walker.y, moving = Math.hypot(walker.vx, walker.vy) > 20 ? {x: walker.vx, y: walker.vy} : null;
+    const to = mistyTo(walker, moving, nearestFoe(400), ROOMS[BARGE.first]); mistPuff(x0, y0); walker.x = to.x; walker.y = to.y; walker.vx = walker.vy = 0; mistPuff(to.x, to.y);
+    for (let i = 0; i < DECOYS; i++){ const an = i/DECOYS*Math.PI*2 + .5; allies.call(x0 + Math.cos(an)*18, y0 + Math.sin(an)*18, 'decoy', false, Infinity).life = DECOY_LIFE; }
+    invulnT = Math.max(invulnT, .3); sfx.portal(); addText(x0, y0, 50, 'Which one?', '#CBB8FF', 14, 1); }
+  else if (a === 'sheep'){ const t = nearestUnsheeped(SHEEP_RANGE); if (!t){ no(nearestFoe(SHEEP_RANGE)?.boss ? 'Bosses can’t be sheep!' : 'Nobody to baa'); return; } mageTrick(fury, a);
+    const s = SHEEP_TIME; t.stun(s); sheep.push({t, x: t.x, y: t.y, life: s, size: Math.max(1.35, (t.head ?? 20)/16)}); mistPuff(t.x, t.y); sfx.baa(); addText(t.x, t.y, 50, 'Baa!', '#FFFFFF', 18, 1.1); }
+  else if (a === 'slow'){ mageTrick(fury, a); gclock = {x: walker.x + 34, y: walker.y - 26, t: 0}; slowT = 0; sfx.portal(); addText(walker.x, walker.y, 56, 'Slow Time!', '#CBB8FF', 16, 1); }
+  else { mageTrick(fury, a); ward = ARMOR_HITS; wardT = ARMOR_TIME; sfx.tierUp(); addText(walker.x, walker.y, 56, 'Mage armor!', '#9CC4FF', 15, 1); }
+  hudWarrior(); }
+/** The nearest in reach that is not already a sheep, nor a boss (his: Polymorph never works on a boss). */
+function nearestUnsheeped(r){ let best = null, bd = r; eachTarget(walker.x, walker.y, (t, d) => { if (d <= bd && !t.boss && !sheep.some(s => Math.hypot(s.x - t.x, s.y - t.y) < 10)){ bd = d; best = t; } }); return best; }
+/** Sheep wearing off, the clock falling and gonging, and Slow Time holding everyone else in half-second pulses. */
+function updateMage(dt){ for (const s of sheep){ s.life -= dt; s.x = s.t.x; s.y = s.t.y; if (!foesNear(s.x, s.y, 10).length) s.life = 0; } sheep = sheep.filter(s => s.life > 0);
+  if (gclock){ const was = gclock.t; gclock.t += dt;
+    CLOCK_HITS.forEach((h, i) => { if (was >= h || gclock.t < h) return; furyRing(gclock.x, gclock.y, i ? 40 : 90, '200,170,255'); shake = Math.max(shake, i ? .2 : .6);
+      if (!i){ sfx.gong(); addText(gclock.x, gclock.y, 110, 'GONG!', '#E8DCFF', 26, 1.4); slowT = SLOW_TIME; slowPulse = 0; } });
+    if (gclock.t > CLOCK_HITS[0] + SLOW_TIME + .4) gclock = null; }
+  if (slowT > 0){ slowT = Math.max(0, slowT - dt); slowPulse -= dt; if (slowPulse <= 0){ slowPulse = SLOW_PULSE;
+    for (const t of foesNear(walker.x, walker.y, 4000)){ const s = t.boss ? bossStun(fury, SLOW_HOLD) : SLOW_HOLD; if (s > 0) t.stun(s); } } } }
+/** A sheep where a foe stood: a fluffy white cloud on four little legs, a dark face, big enough to hide it. */
+function drawSheep(){ for (const s of sheep){ const x = px(s.x, s.y), y = py(s.x, s.y, 0), k = s.size*Z, bob = Math.sin(T*5 + s.x)*1.2*k;
+    ctx.fillStyle = '#2A2238'; for (const lx of [-9, -4, 4, 9]) ctx.fillRect(x + lx*k - 1.5*k, y - 8*k, 3*k, 8*k);
+    ctx.fillStyle = '#FFFFFF'; for (const [cx, cy, r] of [[-8, -16, 8], [0, -20, 9], [8, -16, 8], [-4, -11, 7], [5, -11, 7], [0, -26, 6]]){ ctx.beginPath(); ctx.arc(x + cx*k, y + cy*k + bob, r*k, 0, Math.PI*2); ctx.fill(); }
+    ctx.fillStyle = '#2A2238'; ctx.beginPath(); ctx.ellipse(x + 15*k, y - 18*k + bob, 5*k, 6*k, .3, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x + 16.5*k, y - 19.5*k + bob, 1.2*k, 0, Math.PI*2); ctx.fill(); } }
+/** The grandfather clock: dropping from the sky, bouncing, then standing there ticking until Slow Time ends. */
+function drawClock(){ if (!gclock) return; const z = clockHeight(gclock.t), end = CLOCK_HITS[0] + SLOW_TIME, a = Math.max(0, Math.min(1, (end + .4 - gclock.t)/.4));
+  const x = px(gclock.x, gclock.y), y = py(gclock.x, gclock.y, z), k = Z; ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; drawView.isoEllipse(gclock.x, gclock.y, 16, 0); ctx.fill();
+  ctx.fillStyle = '#6B3E22'; ctx.fillRect(x - 11*k, y - 70*k, 22*k, 70*k); ctx.fillStyle = '#8A5530'; ctx.fillRect(x - 13*k, y - 74*k, 26*k, 6*k); ctx.fillRect(x - 13*k, y - 4*k, 26*k, 4*k);
+  ctx.fillStyle = '#F4ECD8'; ctx.beginPath(); ctx.arc(x, y - 56*k, 8*k, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = '#3A2414'; ctx.lineWidth = 1.4*k; ctx.stroke();
+  const hand = -gclock.t*(slowT > 0 ? .8 : 6); ctx.beginPath(); ctx.moveTo(x, y - 56*k); ctx.lineTo(x + Math.sin(hand)*6*k, y - 56*k - Math.cos(hand)*6*k); ctx.moveTo(x, y - 56*k); ctx.lineTo(x + Math.sin(hand/12)*4*k, y - 56*k - Math.cos(hand/12)*4*k); ctx.stroke();
+  ctx.fillStyle = '#2E1A0E'; ctx.fillRect(x - 6*k, y - 44*k, 12*k, 34*k);
+  const sw = Math.sin(T*(slowT > 0 ? 1.6 : 3.2))*.35; ctx.strokeStyle = '#E2B54A'; ctx.lineWidth = 1.6*k; ctx.beginPath(); ctx.moveTo(x, y - 42*k); ctx.lineTo(x + Math.sin(sw)*20*k, y - 42*k + Math.cos(sw)*20*k); ctx.stroke();
+  ctx.fillStyle = '#E2B54A'; ctx.beginPath(); ctx.arc(x + Math.sin(sw)*20*k, y - 42*k + Math.cos(sw)*20*k, 3*k, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1; }
+/** While Slow Time runs, a faint violet wash over the floor. */
+function drawSlowFloor(){ if (slowT <= 0) return; drawView.isoEllipse(walker.x, walker.y, 500, 0); ctx.fillStyle = `rgba(150,120,255,${(.07 + .03*Math.sin(T*2)).toFixed(3)})`; ctx.fill(); }
+/* The Necromancer (data/necromancer.ts): a bouncing death ball that steals life, the scythe of doom, Raise Dead,
+ * Grave Burst and the Gorebeast. */
+let souls = 0, corpses = [], goreHits = 0;
+const SOUL = (on) => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5c3.6 0 5.8 2.4 5.8 5.6 0 2-1 3.2-2.2 3.9V13H4.4v-2C3.2 10.3 2.2 9.1 2.2 7.1 2.2 3.9 4.4 1.5 8 1.5z" fill="${on ? '#9CFFA8' : '#B8AFA4'}" opacity="${on ? 1 : .45}" stroke="#1F3A22" stroke-width="1"/><circle cx="5.8" cy="7.4" r="1.4" fill="#1F3A22"/><circle cx="10.2" cy="7.4" r="1.4" fill="#1F3A22"/></svg>`;
+const NECRO_ICON = {scythe: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M9 27L19 5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M19 5c-6-1-12 2-14 8 4-3 9-4 14-2z" fill="#fff"/></svg>',
+  raise: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="15" cy="11" rx="6.5" ry="7" fill="#fff"/><circle cx="12.5" cy="10.5" r="1.8" fill="#3F6B3A"/><circle cx="17.5" cy="10.5" r="1.8" fill="#3F6B3A"/><path d="M5 26c3-4 17-4 20 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M10 20v4M15 19v5M20 20v4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  burst: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 4l2.5 6 6-2.5-2.5 6 6 2.5-6 2.5 2.5 6-6-2.5L15 28l-2.5-6-6 2.5 2.5-6-6-2.5 6-2.5-2.5-6 6 2.5z" fill="#fff" fill-opacity=".4" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  gorebeast: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="15" cy="16" rx="9" ry="10" fill="#E8607A"/><ellipse cx="15" cy="19" rx="4" ry="2.6" fill="#3A0610"/><circle cx="12" cy="12" r="1.6" fill="#FFE070"/><circle cx="18" cy="12" r="1.6" fill="#FFE070"/><path d="M5 18c-2 2-2 5 0 6M25 18c2 2 2 5 0 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>'};
+/** His death ball at the nearest in reach, bouncing on to two more close by; each hit a soul toward a heart. */
+function necroBasic(){ if (!dim || T < reloadAt || walker.state !== 'ashore') return; const t = nearestFoe(BALL_RANGE); if (!t) return;
+  reloadAt = T + BALL_RELOAD; walker.throwAt(t.x, t.y); sfx.zap();
+  bolts.push({kind: 'death', x: walker.x, y: walker.y, z: walker.z + 26, t, p: ballPower(dimLv()), hops: BALL_BOUNCES, hitAt: [], age: 0}); }
+function necroRite(slot){ audio(); const a = RITES[slot]; if (!a || !dim || tower !== BARGE || walker.state !== 'ashore') return; const lv = dimLv();
+  const no = (w) => { sfx.denied(); addText(walker.x, walker.y, 44, w, '#F4F1E6', 14, 1); }, why = noRite(fury, a, lv);
+  if (why){ no(why === 'level' ? `The ${RITE_SPECS[a].name} comes at level ${RITE_SPECS[a].from}` : 'Not yet!'); return; }
+  if (a === 'scythe'){ rite(fury, a, lv); for (const t of foesNear(walker.x, walker.y, SCYTHE_R)) t.hit(scythePower(lv)); soulHit();
+    furyRing(walker.x, walker.y, SCYTHE_R, '170,255,170'); shake = Math.max(shake, .35); sfx.whump(); addText(walker.x, walker.y, 50, 'SWISH!', '#C8FFC8', 16, .9); }
+  else if (a === 'raise'){ const missing = bonesFor(lv).filter(k => !allies.count(k)); if (!missing.length){ no('All your skeletons are up'); return; } rite(fury, a, lv);
+    missing.forEach((k, i) => { const ang = i*1.6 + .4; allies.call(walker.x + Math.cos(ang)*26, walker.y + Math.sin(ang)*26, k, false, Infinity); });
+    sfx.portal(); addText(walker.x, walker.y, 56, 'Rise!', '#9CFFA8', 18, 1.1); }
+  else if (a === 'burst'){ corpses = corpses.filter(c => T - c.t < CORPSE_TIME); let c = null, cd = BURST_REACH;
+    for (const q of corpses){ const d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d <= cd){ cd = d; c = q; } }
+    if (!c){ no('No fallen to burst'); return; } rite(fury, a, lv); corpses = corpses.filter(q => q !== c);
+    for (const t of foesNear(c.x, c.y, BURST_R)) t.hit(burstPower(lv)); soulHit();
+    furyRing(c.x, c.y, BURST_R, '160,255,140'); furyRing(c.x, c.y, BURST_R*.5, '255,255,255'); for (let k = 0; k < 16; k++){ const an = k/16*Math.PI*2; sparks.push({x: c.x, y: c.y, vx: Math.cos(an)*90, vy: Math.sin(an)*90, z: 10, vz: 60, age: 0, life: .6, c: k % 2 ? '#EDE8DA' : '#9CFFA8'}); }
+    shake = Math.max(shake, .5); sfx.whump(); addText(c.x, c.y, 40, 'GRAVE BURST!', '#C8FFC8', 16, 1.1); }
+  else { if (allies.count('gorebeast')){ no('Your Gorebeast is still up'); return; } rite(fury, a, lv); allies.call(walker.x + 30, walker.y + 20, 'gorebeast', false, Infinity);
+    shake = Math.max(shake, .5); sfx.gorillaRoar(); addText(walker.x + 30, walker.y + 20, 60, 'GOREBEAST!', '#FF8090', 18, 1.2); }
+  hudWarrior(); }
+/* The Assassin (data/assassin.ts): quick daggers, Vanish and the sneak attack out of it, throwing knives, a smoke
+ * bomb and shadow step. */
+let vanishT = 0;
+const ASSASSIN_ICON = {vanish: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="10" r="4.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="3 2.4"/><path d="M7 26c0-5 3.6-8 8-8s8 3 8 8" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="3 2.4" stroke-linecap="round"/></svg>',
+  knives: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M6 24L22 8M10 26L26 14M4 18L18 4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  smoke: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="11" cy="17" r="6" fill="#fff" fill-opacity=".35" stroke="#fff" stroke-width="2"/><circle cx="19" cy="14" r="7" fill="#fff" fill-opacity=".35" stroke="#fff" stroke-width="2"/><circle cx="16" cy="22" r="5" fill="#fff" fill-opacity=".35" stroke="#fff" stroke-width="2"/></svg>',
+  shadow: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 22c6-1 9-6 11-12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 3"/><circle cx="21" cy="9" r="4" fill="#fff"/><path d="M17 17l8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>'};
+/** Seen, or as a flicker while he has vanished. */
+function drawWalkerSeen(){ if (vanishT > 0 && dim){ ctx.globalAlpha = .25 + .1*Math.sin(T*14); walker.draw(drawView, 'solids'); ctx.globalAlpha = 1; } else walker.draw(drawView, 'solids'); }
+/** His daggers at the nearest in reach; out of Vanish, his sneak attack, which dazes, and he is seen again. */
+function assassinBasic(){ if (!dim || T < reloadAt || walker.state !== 'ashore') return; const t = nearestFoe(DAGGER_REACH); if (!t) return; const lv = dimLv();
+  reloadAt = T + DAGGER_RELOAD; walker.stabAt(t.x, t.y); stabFlash(t, t.head ?? 20);
+  if (vanishT > 0){ vanishT = 0; t.hit(sneakPower(lv)); const s = t.boss ? bossStun(fury, SNEAK_DAZE) : SNEAK_DAZE; if (s > 0) t.stun(s);
+    shake = Math.max(shake, .35); sfx.clang(); addText(t.x, t.y, 50, 'SNEAK ATTACK!', '#D9CCFF', 16, 1.1); }
+  else { t.hit(daggerPower(lv) * (carrotT > 0 ? CARROT_POWER : 1)); sfx.spearHit(); }
+  soulHit(); hudWarrior(); }
+function assassinTrick(slot){ audio(); const a = TRICKS[slot]; if (!a || !dim || tower !== BARGE || walker.state !== 'ashore') return;
+  const no = (w) => { sfx.denied(); addText(walker.x, walker.y, 44, w, '#F4F1E6', 14, 1); };
+  if (a === 'vanish' && vanishT > 0){ no('Already unseen'); return; } if (noTrick(fury, a)){ no('Not yet!'); return; } const lv = dimLv();
+  if (a === 'vanish'){ trick(fury, a); vanishT = VANISH_TIME; mistPuff(walker.x, walker.y); sfx.portal(); addText(walker.x, walker.y, 50, 'Vanished!', '#C8C0E8', 14, 1); }
+  else if (a === 'knives'){ const foes = foesNear(walker.x, walker.y, KNIFE_RANGE).sort((p, q) => Math.hypot(p.x - walker.x, p.y - walker.y) - Math.hypot(q.x - walker.x, q.y - walker.y));
+    if (!foes.length){ no('Nothing in reach'); return; } trick(fury, a); walker.throwAt(foes[0].x, foes[0].y); sfx.spearThrow();
+    for (let i = 0; i < KNIVES; i++) bolts.push({kind: 'knife', x: walker.x, y: walker.y, z: walker.z + 24, t: foes[i % foes.length], p: knifePower(lv), age: 0}); }
+  else if (a === 'smoke'){ trick(fury, a); for (const t of foesNear(walker.x, walker.y, SMOKE_R)){ const s = t.boss ? bossStun(fury, SMOKE_DAZE) : SMOKE_DAZE; if (s > 0){ t.stun(s); addText(t.x, t.y, (t.head ?? 20) + 14, '?!', '#E0E0E8', 14, 1); } }
+    for (let k = 0; k < 3; k++) mistPuff(walker.x + (k - 1)*24, walker.y + (k % 2)*20); furyRing(walker.x, walker.y, SMOKE_R, '200,200,215'); sfx.whump(); }
+  else { const t = nearestFoe(SHADOW_RANGE); if (!t){ no('Nobody to step behind'); return; } trick(fury, a); const to = shadowSpot(walker, t, ROOMS[BARGE.first]);
+    mistPuff(walker.x, walker.y); walker.x = to.x; walker.y = to.y; walker.vx = walker.vy = 0; walker.h = Math.atan2(t.y - to.y, t.x - to.x); mistPuff(to.x, to.y); invulnT = Math.max(invulnT, .3); sfx.portal(); }
+  hudWarrior(); }
+/* The Paladin (data/paladin.ts): a mace, a holy sword, holy light, healing light, and his two blessings. */
+let blessings = noBlessings();
+const PALADIN_ICON = {sword: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3v18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M9 20h12M15 21v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M10 6l-3-2M20 6l3-2M15 1v1" stroke="#FFE9A0" stroke-width="2" stroke-linecap="round"/></svg>',
+  light: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="5" fill="#FFF3C0"/><path d="M15 3v4M15 23v4M3 15h4M23 15h4M6.5 6.5l3 3M20.5 20.5l3 3M6.5 23.5l3-3M20.5 9.5l3-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  heal: ABILITY_ICON.heal, protect: ABILITY_ICON.guard,
+  disagree: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M6 24L20 10M24 24L10 10" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><path d="M19 5h6v6" fill="none" stroke="#FFE9A0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 3v5M12.5 5.5h5" stroke="#FFE9A0" stroke-width="2.2" stroke-linecap="round"/></svg>'};
+const BLESS_MARK = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#F0C544" stroke="#8A5E10" stroke-width="1.2"/><path d="M8 4.5v7M4.5 8h7" stroke="#5A3A08" stroke-width="2" stroke-linecap="round"/></svg>';
+/** His mace at the nearest in reach: the Warrior's blow, 1 more against the dead, 1 more again on a Disagreements blow. */
+function paladinBasic(){ if (!dim || T < reloadAt || walker.state !== 'ashore') return; const t = nearestFoe(MACE_REACH); if (!t) return;
+  reloadAt = T + MACE_RELOAD; walker.stabAt(t.x, t.y); stabFlash(t, t.head ?? 20); const p = macePower(dimLv(), !!t.dead) + blowMore(blessings);
+  t.hit(p * (carrotT > 0 ? CARROT_POWER : 1)); soulHit(); sfx.clang(); if (t.dead) addText(t.x, t.y, 30, 'Smite!', '#FFF0B0', 13, .8); hudWarrior(); }
+function heartsBack(n){ const was = hearts; hearts = Math.min(maxHearts(), hearts + n); if (hearts > was){ heartT = 0; hudHearts(); addText(walker.x, walker.y, 62, `+${hearts - was} ♥`, '#FF9FB0', 18, 1.2); } }
+function paladinPrayer(slot){ audio(); const a = PRAYERS[slot]; if (!a || !dim || tower !== BARGE || walker.state !== 'ashore') return;
+  const no = (w) => { sfx.denied(); addText(walker.x, walker.y, 44, w, '#F4F1E6', 14, 1); };
+  if (noPrayer(fury, a)){ no('Not yet!'); return; } const lv = dimLv();
+  if (a === 'sword'){ const t = nearestFoe(SWORD_REACH); if (!t){ no('Nothing in reach'); return; } pray(fury, a);
+    walker.stabAt(t.x, t.y); stabFlash(t, t.head ?? 20); t.hit(holySwordPower(lv) + blowMore(blessings)); soulHit(); furyRing(t.x, t.y, 30, '255,236,150'); shake = Math.max(shake, .35); sfx.clang(); addText(t.x, t.y, 50, 'HOLY SWORD!', '#FFE9A0', 16, 1); }
+  else if (a === 'light'){ pray(fury, a); for (const t of foesNear(walker.x, walker.y, LIGHT_R)){ t.hit(lightPower(!!t.dead)); const s = t.boss ? bossStun(fury, BLIND) : BLIND; if (s > 0){ t.stun(s); addText(t.x, t.y, (t.head ?? 20) + 14, '?!', '#FFF7C8', 14, 1); } }
+    soulHit(); heartsBack(LIGHT_HEAL); furyRing(walker.x, walker.y, LIGHT_R, '255,248,200'); furyRing(walker.x, walker.y, LIGHT_R*.6, '255,255,255'); sfx.tierUp(); }
+  else if (a === 'heal'){ if (hearts >= maxHearts()){ no('Hearts full'); return; } pray(fury, a); heartsBack(HEAL); furyRing(walker.x, walker.y, 40, '255,170,190'); sfx.orderFilled(); }
+  else if (a === 'protect'){ pray(fury, a); const had = blessings.protectT > 0; blessings.protectT = PROTECT_TIME; if (!had){ hearts += PROTECT_HEARTS; hudHearts(); }
+    furyRing(walker.x, walker.y, 34, '240,200,80'); sfx.upgrade(); addText(walker.x, walker.y, 60, 'Protected!', '#F0C544', 15, 1); }
+  else { pray(fury, a); blessings.disagree = DISAGREE_BLOWS; blessings.disagreeT = DISAGREE_TIME; sfx.zap(); addText(walker.x, walker.y, 60, 'Disagree!', '#F0C544', 15, 1); }
+  hudWarrior(); }
+function updatePaladin(dt){ const had = blessings.protectT > 0; tickBlessings(blessings, dt); if (had && blessings.protectT <= 0){ hearts = Math.min(hearts, maxHearts()); hudHearts(); } }
+$('pepperBtn').addEventListener('click', () => { audio(); if (!dim || dims.peppers <= 0) return; if (peppered(fury)){ sfx.denied(); return; }
+  dims = {...dims, peppers: dims.peppers - 1}; eatPepper(fury); sfx.tierUp(); shake = Math.max(shake, .3); addText(walker.x, walker.y, 60, 'HOT!', '#FF5A3A', 26, 1.4); toasts.clear();
+  toast('Hot! Your next 4 cooldowns are skipped, for 8 seconds. Charge, Leap, Charge, Leap!', 2800, 2); hudWarrior(); save(); });
+/** A round's elite, ringed in gold on the floor under it, the ring pulsing. */
+function drawEliteRing(){ const e = dim && dim.elite; if (!e || dim.down.has(e)) return; const g = .6 + .3*Math.sin(T*5);
+  drawView.isoEllipse(e.x, e.y, 28, 0); ctx.fillStyle = `rgba(255,214,90,${(g*.35).toFixed(2)})`; ctx.fill();
+  ctx.strokeStyle = `rgba(255,200,40,${g.toFixed(2)})`; ctx.lineWidth = 4*Z; ctx.stroke();
+  ctx.lineWidth = 2*Z; drawView.isoEllipse(e.x, e.y, 36, 0); ctx.stroke(); }
+/** Whether the portal gun can be fired from here, now: wherever the Battle Barge could be opened. */
+function dimCan(){ return tryOn(experimental, 'dimensions') && dims.gun && bargeCan(); }
+let portalShown = false;
+$('portalBtn').addEventListener('click', () => firePortal());
+/** Fire the portal gun: first the card, to pick how hard (and, to come, who you are), then through it. */
+function firePortal(){ audio(); if (!dimCan()){ sfx.denied(); toasts.clear(); toast('Not now: finish what you are doing first.', 2400, 2); return; }
+  sfx.click(); renderDim(); $('dimCard').hidden = false; }
+function closeDim(){ $('dimCard').hidden = true; }
+function renderDim(){ const L = levelOf(dims.kills);
+  $('dimLevel').textContent = `You are level ${L.lv}, with ${heartsAt(L.lv)} hearts here. ` + (L.need ? `Beat ${L.need - L.into} more enemies for level ${L.lv + 1}.` : 'The top level!') + (dims.best ? ` Your best: round ${dims.best}.` : '');
+  // Your class (data/classes.ts): picked going in, changed between rounds. Mid-fight the difficulty stays as it is.
+  $('dimClass').innerHTML = CLASSES.map(c => `<button class="rchip cls${dims.cls === c ? ' on' : ''}" data-cls="${c}" aria-pressed="${dims.cls === c}" aria-label="${CLASS_NAMES[c]}: ${CLASS_ROLES[c].map(r => ROLE_NAMES[r]).join(', ')}">${CLASS_NAMES[c]}<span class="roles">${CLASS_ROLES[c].map(r => `<i class="role r-${r}">${ROLE_NAMES[r]}</i>`).join('')}</span></button>`).join('');
+  $('dimClassSay').textContent = CLASS_BLURBS[dims.cls]; $('dimDiffRow').hidden = !!dim; $('dimGo').textContent = dim ? 'Fight on!' : 'Through the portal!';
+  $('dimDiff').innerHTML = DIFFICULTIES.map(d => { const [lo, hi] = DIFF_BANDS[d]; return `<button class="rchip${dims.diff === d ? ' on' : ''}" data-diff="${d}" aria-pressed="${dims.diff === d}">${DIFF_NAMES[d]}<small>enemy level ${lo}–${hi}</small></button>`; }).join(''); }
+$('dimDiff').addEventListener('click', e => { const b = e.target.closest('[data-diff]'); if (!b) return; dims = {...dims, diff: b.dataset.diff}; sfx.click(); renderDim(); save(); });
+$('dimClose').addEventListener('click', () => { sfx.click(); closeDim(); if (dim) classIn(); });
+$('dimClass').addEventListener('click', e => { const b = e.target.closest('[data-cls]'); if (!b) return; dims = {...dims, cls: b.dataset.cls}; sfx.click(); renderDim(); save(); });
+$('dimGo').addEventListener('click', () => { if (dim){ sfx.click(); closeDim(); classIn(); return; } enterDim(); });
+/** Into the fight as the class picked: its waits, rage and armor fresh, the pepper's skips gone. */
+function classIn(){ fury = freshFury(); furyMove = null; walker.held = false; walker.lift = 0; ward = 0; wardT = 0; bolts = []; blessings = noBlessings(); vanishT = 0; souls = 0; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; if (hearts > maxHearts()) hearts = maxHearts(); hudHearts(); hudWarrior();
+  toasts.clear(); toast(`You are the ${CLASS_NAMES[dims.cls]}. ${CLASS_BLURBS[dims.cls]}`, 2600, 1); }
+/** Through the portal into the dimension's arena, round 1 coming. The Battle Barge's fight, rounds of it. */
+function enterDim(){ audio(); closeDim(); if (!dimCan()){ sfx.denied(); return; }
+  closeBarge(); const room = ARENAS.medium;
+  bargeFrom = {aboard: walker.aboard, dock: walker.dock, x: walker.x, y: walker.y}; BARGE.dock = walker.dock; BARGE.door = {x: walker.x, y: walker.y};
+  if (walker.aboard){ boat.v = 0; walker.landIn(BARGE_DOCK, walker.x, walker.y); walkView = 1; }
+  resetTowers(); towerWon = false; bargeWon = false; BARGE.first = room; dim = {round: 1, nextT: 0, diff: dims.diff, seen: new Set(), down: new Set(), elite: null}; fury = freshFury(); furyMove = null; bolts = []; puddles = []; ward = 0; wardT = 0; blessings = noBlessings(); vanishT = 0; souls = 0; corpses = []; goreHits = 0; muds = []; zaps = []; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0;
+  tower = BARGE; toRoom(room); fillBarge(room, roundPick(1)); hearts = maxHearts(); hudHearts(); sfx.portal(); shake = Math.max(shake, .4); toasts.clear();
+  toast(`Through the portal, into a new dimension, as the ${CLASS_NAMES[dims.cls]}! ${DIFF_NAMES[dim.diff]}. Round 1: ${bargeTotal(roundPick(1))} to beat. Fight!`, 3000, 2); }
+/** Everyone on the field now, whether still up, and whether a boss: the round's own and all they have called up. */
+function dimFoes(){ const room = BARGE.first, out = [], fell = (u) => u.state === 'fall' || u.state === 'gone';
+  for (const u of hordes[room].list) out.push([u, !fell(u), false]);
+  for (const c of Object.values(bargeCamps[room])) for (const m of c.list) out.push([m, m.state === 'idle' || m.state === 'chase', false]);
+  for (const u of [...bargeGorillas.list, ...bargeGators.list, ...bargeLancers.list, ...bargeMen.list, ...bargeBeasts.list]) out.push([u, !fell(u), false]);
+  for (const f of bargeFighters) out.push([f, f.state !== 'gone', false]);
+  for (const f of bargeTar.list) out.push([f, f.state !== 'melt' && f.state !== 'gone', false]);
+  for (const b of bargeBosses()) out.push([b, !bossOut(b), true]);
+  return out; }
+/** Each one new on the field takes his table's extra hits (an elite's and a boss's from the second column); each one
+ * down counts toward your level. */
+function dimWatch(){ const lvl = enemyLevel(dim.diff, dim.round);
+  for (const [o, up, boss] of dimFoes()){
+    if (!dim.seen.has(o)){ if (!up) continue; dim.seen.add(o); const elite = !boss && !dim.elite && eliteRound(dim.round); if (elite) dim.elite = o;
+      if (typeof o.hp === 'number' && Number.isFinite(o.hp)) o.hp += boss || elite ? bossAdds(lvl) : mobAdds(lvl); continue; }
+    if (!up && !dim.down.has(o)){ dim.down.add(o); dimKill(o); } } }
+/** Anyone seen and gone from the lists without being counted (beaten and cleared away the same moment), counted now. */
+function dimCountDowns(){ dimWatch(); }
+function dimKill(o){ corpses.push({x: o.x, y: o.y, t: T}); if (corpses.length > 12) corpses.shift(); const before = levelOf(dims.kills).lv; dims = {...dims, kills: dims.kills + 1}; const L = levelOf(dims.kills);
+  if (L.lv > before){ hearts = maxHearts(); hudHearts(); sfx.tierUp(); shake = Math.max(shake, .4); addText(walker.x, walker.y, 70, `Level ${L.lv}!`, '#FFE27A', 22, 2.4); toasts.clear();
+    toast(`Level ${L.lv}! You have ${heartsAt(L.lv)} hearts in the dimension now.`, 3000, 2); save(); }
+  if (o === dim.elite) addText(o.x, o.y, 60, 'Elite down!', '#FFE27A', 18, 1.6); }
+let dimShown = '';
+function hudDim(){ const el = $('dimBar'); if (!dim){ if (dimShown){ dimShown = ''; el.hidden = true; } return; }
+  const L = levelOf(dims.kills), t = `Level ${L.lv}${L.need ? ` · ${L.into}/${L.need}` : ''} · Round ${dim.round} · ${DIFF_NAMES[dim.diff]}`;
+  if (t !== dimShown){ dimShown = t; el.textContent = t; el.hidden = false; } }
+/** A round beaten: its pay, hearts full, and the next one on its way. */
+function dimWon(){ dimWatch(); bargeWon = true; const n = dim.round, pay = roundPay(n);
+  if (eliteRound(n) && dims.peppers < PEPPER_MAX){ dims = {...dims, peppers: dims.peppers + 1}; addText(walker.x, walker.y, 80, 'A hot pepper!', '#FF7A5A', 18, 2.2); } coins += pay; earned += pay; if (n > dims.best) dims = {...dims, best: n};
+  dim.nextT = ROUND_GAP; hearts = maxHearts(); hudHearts(); sfx.tierUp(); shake = Math.max(shake, .5); addText(walker.x, walker.y, 50, '+' + pay, C.coin, 24, 2.2); toasts.clear();
+  toast(`Round ${n} beaten! +${pay} coins. Round ${n + 1} is coming${bossRound(n + 1) ? ', and a boss with it' : eliteRound(n + 1) ? ', and an elite with it' : ''}. Or leave through the portal.`, ROUND_GAP*1000, 2); hud(); refreshShop(); save(); }
+function updateDim(dt){ hudDim(); hudWarrior(); if (!dim || tower !== BARGE) return; updateFury(dt); dimWatch(); if (dim.nextT <= 0 || !$('dimCard').hidden) return; dim.nextT -= dt; if (dim.nextT > 0) return;
+  dim.round++; sunUsed = false; const pick = roundPick(dim.round); const keepMinions = allies.list.filter(a => a.state === 'rise' || a.state === 'fight'); resetTowers(); allies.list.push(...keepMinions); dim.seen = new Set(); dim.down = new Set(); dim.elite = null; fillBarge(BARGE.first, pick); bargeWon = false; sfx.portal(); shake = Math.max(shake, .3); toasts.clear();
+  toast(`Round ${dim.round}: ${bargeTotal(pick)} to beat${bossRound(dim.round) ? `, a boss among them. Beat them for ${BOSS_PAY} coins` : eliteRound(dim.round) ? `, an elite among them, ringed in gold. Beat them for ${BOSS_PAY} coins` : ''}! Enemy level ${enemyLevel(dim.diff, dim.round)}.`, 2800, 2); }
 /** Whether a sea fight can start from here, now: aboard and under way, with the harpoon. */
 function seaCan(){ return started && hasHarpoon() && !seaFight && walker.state === 'aboard' && !docked && floor < 0 && !diving && !icing && !cine && swallowT <= 0 && !kingDying() && !deep.holding; }
 /** Out to the ring with the sea bosses picked, the boat at its front heading in; or, a fight won, straight into another. */
@@ -5741,9 +6514,9 @@ function renderChar(){ const cur = presetOf(charLook);
   $('charOptions').innerHTML = swatches('Skin', 'skin', SKINS) + row('Hair', 'hair', HAIRS) + swatches('Hair colour', 'hairColour', HAIR_COLOURS)
     + row('Hat', 'hat', HATS) + swatches('Hat colour', 'hatColour', HAT_COLOURS) + row('Face', 'face', FACES)
     // Outfits won on the Endless Isle, over the look; the ones still to win say how, once you have been there.
-    + (endless.seen ? `<div class="crow"><small>Outfit${charLook.outfit === 'none' ? '' : ': over your hat and clothes'}</small><div class="bchips">${OUTFITS.map(([k, name]) => { const won = outfitWon(k, endless);
+    + (endless.seen || tombIsle.skull ? `<div class="crow"><small>Outfit${charLook.outfit === 'none' ? '' : ': over your hat and clothes'}</small><div class="bchips">${OUTFITS.map(([k, name]) => { const won = outfitWon(k, wonLook());
       return `<button class="rchip${charLook.outfit === k ? ' on' : ''}${won ? '' : ' locked'}" data-key="outfit" data-val="${k}"${won ? '' : ' disabled'}>${name}</button>`; }).join('')}</div>`
-      + OUTFITS.filter(([k]) => !outfitWon(k, endless)).map(([k, name]) => `<small class="how">${name}: win it with ${OUTFIT_HOW[k]}.</small>`).join('') + '</div>' : '')
+      + OUTFITS.filter(([k]) => !outfitWon(k, wonLook()) && (k !== 'skull' || tombIsle.seen)).map(([k, name]) => `<small class="how">${name}: ${k === 'skull' ? 'buy it with' : 'win it with'} ${OUTFIT_HOW[k]}.</small>`).join('') + '</div>' : '')
     // The titles won there, shown under your name: only once there is one to show.
     + (TITLES.some(([k]) => k !== 'none' && titleWon(k, endless)) ? `<div class="crow"><small>Title</small><div class="bchips">${TITLES.filter(([k]) => titleWon(k, endless)).map(([k, name]) => `<button class="rchip${charLook.title === k ? ' on' : ''}" data-key="title" data-val="${k}">${name}</button>`).join('')}</div></div>` : '')
     // The armour from the shipwright, shown over the look or hidden so the look shows; its hearts stay either way.
@@ -5799,6 +6572,7 @@ $('testerExtras').addEventListener('click', (e) => { const b = e.target.closest(
   else if (k === 'stale'){ if (muffins.length >= MUFFIN_BOX) muffins.shift(); muffins.unshift(day + clock - LEGS_AFTER + 4/DAY_LEN); hudJunk(); }
   else if (k === 'leggy'){ while (leggy.count < LEGGY_MAX) leggy.sprout(walker.x, walker.y); }
   else if (k === 'petegg') layEgg(petSave, 'common', 'garden', Date.now() - EGG_HATCH_MS.common);
+  else if (k === 'tombisle'){ for (const p of ['net', 'hold', 'engine']) lv[p] = Math.max(lv[p], MAXLV); if (walker.aboard){ boat.x = DOCK16.x + 160; boat.y = DOCK16.y + 380; boat.h = -1.72; boat.v = 0; } }
   else if (k === 'goatisle'){ for (const p of ['net', 'hold', 'engine']) lv[p] = Math.max(lv[p], MAXLV); goatIsle = {...goatIsle, up: true}; goatRadioOwed = !goatIsle.seen; }
   else if (k === 'mend'){ hp = HP_MAX; hearts = maxHearts(); hudHull(); hudHearts(); }
   else if (k === 'snacks'){ for (const s of SNACK_KINDS) snacks[s] = Math.max(snacks[s], 3); bugSpray = Math.max(bugSpray, 12); honey = Math.max(honey, 3); hudSnacks(); }
@@ -5830,6 +6604,10 @@ $('codeCopy').addEventListener('click', () => { const t = saveCode;
 function carryCopied(ok){ if (ok){ sfx.upgrade(); toast('Copied. Open it on the other device.', 2600); }
   else { elCarryLink.focus(); elCarryLink.select(); toast('Hold on the link to copy it.', 2600); } }
 $('carryBtn').addEventListener('click', openCarry);
+// The Experimental switch (data/experimental.ts): what is still being built shows only while it is on.
+function refreshLab(){ $('labTxt').textContent = experimentsLine(); $('labOn').textContent = experimental ? 'On' : 'Off'; $('labBtn').classList.toggle('on', experimental); $('labBtn').setAttribute('aria-pressed', experimental ? 'true' : 'false'); }
+$('labBtn').addEventListener('click', () => { audio(); experimental = !experimental; sfx.click(); toasts.clear();
+  toast(experimental ? 'Experimental is on. What is still being built shows in the game now: it may change, or break.' : 'Experimental is off. Anything you bought for it is kept for when it is back on.', 3200, 1); save(); refreshShop(); });
 $('carryClose').addEventListener('click', () => { sfx.click(); elCarry.hidden = true; });
 $('carryCopy').addEventListener('click', () => { const t = elCarryLink.value; if (!t.includes('#')) return;
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(() => carryCopied(true), () => carryCopied(false)); else carryCopied(false); });
@@ -5896,32 +6674,41 @@ $('updateBtn').addEventListener('click', () => { save(); location.reload(); });
 // The sea map, the kid's: the whole sea, fogged where the boat has not been. Open, the game waits.
 const elMap = $('seamap'), elMapBtn = $('mapBtn'), mapCanvas = $('mapCanvas'), seaMap = new SeaMap();
 let mapOpen = false;
-function mapIsles(){ const green = '#EED9A4', leaf = '#6FB35A';
+// The tester's unfogged map (2026-11-08, the owner's report: "it doesn't label all the islands. and not all of them
+// show"): with the tester on and every cell of the sea opened, the map is the whole world's, every island drawn and
+// named and the far far sea shown before its crow is let go. The two surprises stay kept: Goat Isle until its fog has
+// lifted (its fog bank is marked once it is up) and the mermaids' rocks until they are found.
+function mapAll(){ return tester && sailedShare(sailed) >= 1; }
+// Each list is the map's as a player knows it; `all` is the tester's, and only the map asks for it (the others here
+// want only where the islands are, and ask often).
+function mapIsles(all = false){ const green = '#EED9A4', leaf = '#6FB35A', named = (seen, name) => seen || all ? name : null;
   return [{x: IX, y: IY, r: IR, name: 'Home', sand: green, top: leaf},
-    {...ISLE2, name: isle2Seen ? 'Island 2' : null, sand: green, top: leaf},
-    {...ISLE3, name: isle3Seen ? 'Island 3' : null, sand: '#C8AE80', top: '#8A6A44'},
-    {...ISLE4, name: isle3Stage >= 4 ? 'Island 4' : null, sand: isle3Stage >= 4 ? '#2A2430' : green, top: isle3Stage >= 4 ? '#17131B' : leaf},
-    {...ISLE5, name: isle5Seen ? 'Island 5' : null, sand: '#EDE6D3', top: '#CFC6B0'},
-    {...ISLE6, name: isle6Seen ? 'Island 6' : null, sand: green, top: leaf},
-    {...ISLE7, name: isle7Seen ? 'Island 7' : null, sand: green, top: '#7DAA55'},
+    {...ISLE2, name: named(isle2Seen, 'Island 2'), sand: green, top: leaf},
+    {...ISLE3, name: named(isle3Seen, 'Island 3'), sand: '#C8AE80', top: '#8A6A44'},
+    {...ISLE4, name: named(isle3Stage >= 4, 'Island 4'), sand: isle3Stage >= 4 ? '#2A2430' : green, top: isle3Stage >= 4 ? '#17131B' : leaf},
+    {...ISLE5, name: named(isle5Seen, 'Island 5'), sand: '#EDE6D3', top: '#CFC6B0'},
+    {...ISLE6, name: named(isle6Seen, 'Island 6'), sand: green, top: leaf},
+    {...ISLE7, name: named(isle7Seen, 'Island 7'), sand: green, top: '#7DAA55'},
     // The twins are close enough that one name serves both.
-    {...ISLE8, name: isle8Seen ? 'Islands 8 & 9' : null, sand: green, top: leaf},
+    {...ISLE8, name: named(isle8Seen, 'Islands 8 & 9'), sand: green, top: leaf},
     {...ISLE9, name: null, sand: green, top: '#5E7F55'},
-    {...ISLE10, name: isle10Seen ? 'Island 10' : null, sand: '#EED9A4', top: '#B5C46A'},
+    {...ISLE10, name: named(isle10Seen, 'Island 10'), sand: '#EED9A4', top: '#B5C46A'},
     // Island 10 is beside it on the map, its name under it, so island 11's goes over.
-    {...ISLE11, name: isle11Seen ? 'Island 11' : null, sand: '#E8D29A', top: '#3F6E36', nameAbove: true},
-    // Skull Island, in its own shape: bone white, its eyes and nose black.
+    {...ISLE11, name: named(isle11Seen, 'Island 11'), sand: '#E8D29A', top: '#3F6E36', nameAbove: true},
     // The Garden Isle, green, in its own gently wandering shape.
-    {...ISLE14, name: gardenIsle.seen ? 'Garden Isle' : null, sand: '#EED9A4', top: '#7CC36A', outline: gardenOutline(48)},
+    {...ISLE14, name: named(gardenIsle.seen, 'Garden Isle'), sand: '#EED9A4', top: '#7CC36A', outline: gardenOutline(48)},
     // Goat Isle, only once its fog has lifted: it is a surprise.
     ...(goatIsle.seen ? [{...GOAT_ISLE, name: 'Goat Isle', sand: '#F2D79B', top: '#86C474'}] : []),
-    {...ISLE12, name: isle12Seen ? 'Skull Island' : null, sand: '#E6DDC6', top: '#1A1412', outline: isle12Outline(72), pits: PITS12},
+    // Skull Island, in its own shape: bone white, its eyes and nose black. (Tomb Island is off the map, in the fog sea:
+    // the fog wall that leads there is marked.)
+    {...ISLE12, name: named(isle12Seen, 'Skull Island'), sand: '#E6DDC6', top: '#1A1412', outline: isle12Outline(72), pits: PITS12},
     // The Endless Isle, its two halves in their own shapes, a mirror: the ninjas' peak white with snow, the pirates' great tree green.
     ...['ninja', 'pirate'].map((side) => { const [x, y] = atHalf(side, HALF_C.u, HALF_C.w), [tx, ty] = atHalf(side, PEAK.u, PEAK.w);
-      return {x, y, r: 600, name: side === 'pirate' && endless.seen ? 'Endless Isle' : null, sand: side === 'pirate' ? '#EBD08C' : '#D9D3C4', top: side === 'pirate' ? '#3E8A45' : '#F6F9FC', outline: halfOutline(side, 64), pits: [{x: tx, y: ty, r: PEAK.r}]}; }),
-    {x: ICE_FLOE.x, y: ICE_FLOE.y, r: ICE_FLOE.r, name: iceSeen ? 'Ice floe' : null, sand: '#8FC3D6', top: '#EEF8FC'}]; }
+      return {x, y, r: 600, name: side === 'pirate' ? named(endless.seen, 'Endless Isle') : null, sand: side === 'pirate' ? '#EBD08C' : '#D9D3C4', top: side === 'pirate' ? '#3E8A45' : '#F6F9FC', outline: halfOutline(side, 64), pits: [{x: tx, y: ty, r: PEAK.r}]}; }),
+    {x: ICE_FLOE.x, y: ICE_FLOE.y, r: ICE_FLOE.r, name: named(iceSeen, 'Ice floe'), sand: '#8FC3D6', top: '#EEF8FC'}]; }
 // The trench to dive, marked once it has been found, or once there is scuba gear to dive it with.
-function mapMarks(){ return [...(goatIsle.up && !goatIsle.seen ? [{x: GOAT_ISLE.x, y: GOAT_ISLE.y, name: 'Fog bank'}] : []), ...(trenchSeen || hasScuba() ? [{x: TRENCH.x, y: TRENCH.y, name: 'Trench: dive here'}] : []), ...(mer.seen ? [{x: MER_ROCKS.x, y: MER_ROCKS.y, name: 'Mermaid rocks'}] : []), ...(abyssSeen ? [{x: ABYSS.x, y: ABYSS.y, name: 'Abyss: 1,000 m down'}] : []), ...(castleHQ && hq.dock ? [{x: CASTLE_LANDING.x, y: CASTLE_LANDING.y, name: 'Your castle', castle: true}] : []), ...(bridgeSeen ? [{x: METAL_BRIDGE.x, y: METAL_BRIDGE.face - METAL_BRIDGE.depth / 2, name: 'The bridge', bridge: true}] : [])]; }
+function mapMarks(all = false){
+  return [...(tombIsle.seen || all ? [{x: FOG_GATE.x, y: FOG_GATE.y, name: 'Fog wall: Tomb Island'}] : []), ...(goatIsle.up && !goatIsle.seen ? [{x: GOAT_ISLE.x, y: GOAT_ISLE.y, name: 'Fog bank'}] : []), ...(trenchSeen || hasScuba() || all ? [{x: TRENCH.x, y: TRENCH.y, name: 'Trench: dive here'}] : []), ...(mer.seen ? [{x: MER_ROCKS.x, y: MER_ROCKS.y, name: 'Mermaid rocks'}] : []), ...(abyssSeen || all ? [{x: ABYSS.x, y: ABYSS.y, name: 'Abyss: 1,000 m down'}] : []), ...(castleHQ && hq.dock ? [{x: CASTLE_LANDING.x, y: CASTLE_LANDING.y, name: 'Your castle', castle: true}] : []), ...(bridgeSeen || all ? [{x: METAL_BRIDGE.x, y: METAL_BRIDGE.face - METAL_BRIDGE.depth / 2, name: 'The bridge', bridge: true}] : [])]; }
 function drawMap(){ if (!mapOpen) return; const dpr = Math.min(2, window.devicePixelRatio || 1);
   // A square as big as fits: the planks' width, and the screen's height less the title and the note.
   const side = Math.max(120, Math.floor(Math.min(mapCanvas.parentElement.clientWidth - 20, window.innerHeight - 170)));
@@ -5930,10 +6717,14 @@ function drawMap(){ if (!mapOpen) return; const dpr = Math.min(2, window.deviceP
   if (mapCanvas.width !== w || mapCanvas.height !== h){ mapCanvas.width = w; mapCanvas.height = h; }
   // Out on the tar ocean, its own map: the bridge and the tar dock, the tar island, today's tar fish, the boat.
   if (tarSail){ const taken = tarTakenNow(); drawTarMap(mapCanvas.getContext('2d'), w, h, {boat: tarSail, schools: tarToday().filter((f, i) => leftIn(taken, i) > 0), T: performance.now() / 1000}); return; }
-  seaMap.draw(mapCanvas.getContext('2d'), w, h, {sailed, boat, isles: mapIsles(), marks: mapMarks(), beasts: mapBeasts(), fish: hq.tower ? mapFish(schools, dark) : undefined, T: performance.now() / 1000, farFar: farFarOpen()}); }
-function openMap(){ audio(); sfx.click(); mapOpen = true; elMap.hidden = false; $('mapTitle').textContent = tarSail ? 'Tar map' : 'Sea map';
+  // Out in the fog sea, its own map too: on the sea map the boat was out in the black past the sea's edge.
+  if (inFogSea(boat.x, boat.y, 300)){ drawFogMap(mapCanvas.getContext('2d'), w, h, {boat, seen: !!tombIsle.seen, T: performance.now() / 1000}); return; }
+  const all = mapAll();
+  seaMap.draw(mapCanvas.getContext('2d'), w, h, {sailed, boat, isles: mapIsles(all), marks: mapMarks(all), beasts: mapBeasts(), fish: hq.tower ? mapFish(schools, dark) : undefined, T: performance.now() / 1000, farFar: farFarOpen() || all}); }
+function openMap(){ audio(); sfx.click(); mapOpen = true; elMap.hidden = false; const inFog = !tarSail && inFogSea(boat.x, boat.y, 300); $('mapTitle').textContent = tarSail ? 'Tar map' : inFog ? 'Fog sea' : 'Sea map';
+  if (inFog){ $('mapNote').textContent = tombIsle.seen ? 'The fog sea, through the wall of fog past the white buoys. Tomb Island stands in its middle. The white ring is the wall of fog back out.' : 'The fog sea, through the wall of fog past the white buoys. Nothing but grey: follow the skull. The white ring is the wall of fog back out.'; drawMap(); return; }
   if (tarSail){ $('mapNote').textContent = 'The tar ocean, as big as the whole sea. The tar island, with the sorcerer\'s old tower on it, is out on the tar: sail to it and tie up at its jetty. The green ring is the tar dock, the way back in. The little pale fish are today\'s tar fish.'; drawMap(); return; }
-  const share = sailedShare(sailed, farFarOpen());
+  const share = sailedShare(sailed, farFarOpen() || mapAll());
   $('mapNote').textContent = (share >= 1 ? 'No fog left: the whole sea is on the map.' : `You have sailed ${Math.max(1, Math.round(share * 100))}% of the sea. Fog is where you have not been yet.`)
     + (castleHQ ? ' Your observatory marks every leviathan in red.' : '') + (hq.tower ? ' From your tower you see every fish school, each in its own colour.' : ''); drawMap(); }
 function closeMap(){ mapOpen = false; elMap.hidden = true; sfx.click(); }
@@ -6006,13 +6797,13 @@ elRst.addEventListener('click', () => {
   order = {sp:0, n:8, have:0, pay:15}; drawOrder(); market = NO_PICK; refreshMarket(); day = 1; first.fill(0);
   sharksEntity.reset();
   boat.x = DOCK.x+125; boat.y = IY+125; boat.h = .45; boat.v = 0; resetNet();
-  wood = 0; build = 0; carry = 0; hudWood(); levSeen = false; whaleSeen = false; mantaSeen = false; cthuluSeen = false; anglerSeen = false; petted = false; isle2Seen = false; isle3Seen = false; isle3Stage = 0; isle4Stage = 0; isle5Seen = false; isle5Stage = 0; isle6Seen = false; chests6 = 0; isle6Stage = 0; isle7Seen = false; soulArmour = false; isle7Stage = 0; portalOpen = 0; deep.state = 'sleep'; deep.reset(); cth.state = 'wait'; cth.reset(); king.state = 'wait'; king.reset(); anchorer.state = 'lurk'; anchorer.reset(); flag = null; gulperSeen = false; meteorSeen = false; reaperSeen = false; reaperLandSeen = false; reaperRematch = false; oldOwed = false; kingOwed = false; snacks = noSnacks(); bugSpray = 0; honey = 0; hiveDay = 0; pelicanBeaten = false; bread = 0; feederFull = false; crowsOwned = 0; crows.clear(); closeCrowCard(true); finder = false; sunkenDay = 0; sunkenFound = 0; sunkenListDay = -1; badges = noBadges(); wearBadges(); sub = false; subFound = noSubFound(); appleT = 0; carrotT = 0; reaperEgg = 0; eggDay = 0; Object.assign(crew, DEFAULT_CREW); junk = 0; muffins = []; leggy.count = 0; hudJunk(); hatchT = -1; baby.free = false; baby.state = 'away'; baby.swimming = false; landReaper.state = 'sleep'; landReaper.reset(); iceSeen = false; iceRuns = 0; if (icing) endIce(); reaper.state = 'roam'; reaper.reset(); lionSeen = false; lionCaught = 0; aquarium = false; bases = noBases(); pots = []; potHaul = 0; potTold = false; if (diving) endDive(true); trenchSeen = false; abyssSeen = false; bridgeSeen = false; bridgeIn = false; stealth1 = false; invis = false; stay = new Set(); if (rosterOpen) closeRoster(); if (tarAshore) setWalkLand(null); tarAshore = false; tarFolk.here = false; tarLeader.here = false; tarDragon.here = false; tarDragon.reset(); tarLeaderBeaten = false; tarLeader.beaten = false; eelStage = 0; tarEel.state = 'away'; tarEel.reset(); chemHp = HP_MAX; document.body.classList.remove('tarsail'); tarSail = null; tarDay = 0; tarTaken = 0; tarBucket = 0; tarCaught = 0; tarIsleSeen = false; tarRod.stop(); tarRodAt = null; hudTarCast(false); hudTar(); abyssDown = false; remoroDay = 0; hunterDay = 0; hq = noHq(); gardenDay = 0; sharp = false; trenchDeep = 0; trenchLoot = 0; iceLoot = 0; pearlDay = 0; wreckChest = false; stormSeen = false; Object.assign(storm, new Storm()); stormE = 0; lurkerSeen = false; lurkerStung = 0; charter = null; charterOffer = null; chartersRun = 0; hudCharter(); if (tankOpen) closeTank(); nagaFree = false; nagaCage = 0; isle8Seen = false; isle10Seen = false; isle11Seen = false; isle12Seen = false; catermanFree = false; catermanT = -1; skullKey = false; cryptWon = false; skrillBeaten = false; krakenBeaten = false; krakenFoot = false; castleHQ = false; scanner = 0; scanned = []; saveCode = newCode(); codeTold = 0; cloudSent = ''; cloudOffered = false; barge = defaultBarge(); bargeWins = 0; caterman.free = false; caterman.state = 'away'; brother.reset(); guide.reset(); heronStage = 0; heronFled = false; charLook = {...SKIPPER}; otter.set(0); neil.set(0); radioDay = 0; coastGuard.reset(); neilTold = false; naga.free = false; naga.state = 'away'; necroPal.free = false; necroPal.state = 'away'; lionfish.reset(); stowSeine(); seineTold = false; mendT = 0; rod.stop(); rodAt = null; serpent.state = 'haunt'; serpent.reset(); spear = 0; armour = 0; sailed.fill(0); masks = 0; towerTaken = false; turtleSeen = false; turtleSwims = 0; if (droneFly) endDrone(true); if (droneFish) endDroneFish(true); if (droneOpen) closeDroneCard(true); drone = {owned: false, colour: 0, flights: 0, bestRings: 0, traps: noTraps(), beetles: 0, up: noUpgrades()}; mer = {seen: false, pearls: 0, given: 0, night: -1, charm: false, sirens: false}; endless = {seen: false, pirate: false, ninja: false}; gardenIsle = {seen: false}; goatIsle = {up: false, seen: false}; goatLift = 0; gardenSeed = null; gardenTool = null; endMerSong(); mermaids.reset(); sirens.reset(); rockBumpT = 0; sirenPullT = -99; merSpookTold = false; merSeenT = -99; merToldNight = -1; Object.assign(driven, noDriven()); harpoonAt = 0; leaveTower(false); monkeys.reset(); monkeys7.reset(); hired8.reset(); hired9.reset(); hiredBoats.reset(); hearts = maxHearts(); shallows.reset(); hp = HP_MAX; swallowT = 0; pets.hint = true; Object.assign(gear, noGear()); Object.assign(snook, {casts:0, landed:0, kept:0, giant:0, best:0, firstDay:0}); fight = null; rareEntity.reset(); jellies.reset(); pets.reset(); clock = .13;
+  wood = 0; build = 0; carry = 0; hudWood(); levSeen = false; whaleSeen = false; mantaSeen = false; cthuluSeen = false; anglerSeen = false; petted = false; isle2Seen = false; isle3Seen = false; isle3Stage = 0; isle4Stage = 0; isle5Seen = false; isle5Stage = 0; isle6Seen = false; chests6 = 0; isle6Stage = 0; isle7Seen = false; soulArmour = false; isle7Stage = 0; portalOpen = 0; deep.state = 'sleep'; deep.reset(); cth.state = 'wait'; cth.reset(); king.state = 'wait'; king.reset(); anchorer.state = 'lurk'; anchorer.reset(); flag = null; gulperSeen = false; meteorSeen = false; reaperSeen = false; reaperLandSeen = false; reaperRematch = false; oldOwed = false; kingOwed = false; snacks = noSnacks(); bugSpray = 0; honey = 0; hiveDay = 0; pelicanBeaten = false; bread = 0; feederFull = false; crowsOwned = 0; crows.clear(); closeCrowCard(true); finder = false; sunkenDay = 0; sunkenFound = 0; sunkenListDay = -1; badges = noBadges(); wearBadges(); sub = false; subFound = noSubFound(); appleT = 0; carrotT = 0; reaperEgg = 0; eggDay = 0; Object.assign(crew, DEFAULT_CREW); junk = 0; muffins = []; leggy.count = 0; hudJunk(); hatchT = -1; baby.free = false; baby.state = 'away'; baby.swimming = false; landReaper.state = 'sleep'; landReaper.reset(); iceSeen = false; iceRuns = 0; if (icing) endIce(); reaper.state = 'roam'; reaper.reset(); lionSeen = false; lionCaught = 0; aquarium = false; bases = noBases(); pots = []; potHaul = 0; potTold = false; if (diving) endDive(true); trenchSeen = false; abyssSeen = false; bridgeSeen = false; bridgeIn = false; stealth1 = false; invis = false; stay = new Set(); if (rosterOpen) closeRoster(); if (tarAshore) setWalkLand(null); tarAshore = false; tarFolk.here = false; tarLeader.here = false; tarDragon.here = false; tarDragon.reset(); tarLeaderBeaten = false; tarLeader.beaten = false; eelStage = 0; tarEel.state = 'away'; tarEel.reset(); chemHp = HP_MAX; document.body.classList.remove('tarsail'); tarSail = null; tarDay = 0; tarTaken = 0; tarBucket = 0; tarCaught = 0; tarIsleSeen = false; tarRod.stop(); tarRodAt = null; hudTarCast(false); hudTar(); abyssDown = false; remoroDay = 0; hunterDay = 0; hq = noHq(); gardenDay = 0; sharp = false; trenchDeep = 0; trenchLoot = 0; iceLoot = 0; pearlDay = 0; wreckChest = false; stormSeen = false; Object.assign(storm, new Storm()); stormE = 0; lurkerSeen = false; lurkerStung = 0; charter = null; charterOffer = null; chartersRun = 0; hudCharter(); if (tankOpen) closeTank(); nagaFree = false; nagaCage = 0; isle8Seen = false; isle10Seen = false; isle11Seen = false; isle12Seen = false; catermanFree = false; catermanT = -1; skullKey = false; cryptWon = false; skrillBeaten = false; krakenBeaten = false; krakenFoot = false; castleHQ = false; scanner = 0; scanned = []; saveCode = newCode(); codeTold = 0; cloudSent = ''; cloudOffered = false; barge = defaultBarge(); bargeWins = 0; caterman.free = false; caterman.state = 'away'; brother.reset(); guide.reset(); heronStage = 0; heronFled = false; charLook = {...SKIPPER}; otter.set(0); neil.set(0); radioDay = 0; coastGuard.reset(); neilTold = false; naga.free = false; naga.state = 'away'; necroPal.free = false; necroPal.state = 'away'; lionfish.reset(); stowSeine(); seineTold = false; mendT = 0; rod.stop(); rodAt = null; serpent.state = 'haunt'; serpent.reset(); spear = 0; armour = 0; sailed.fill(0); masks = 0; towerTaken = false; turtleSeen = false; turtleSwims = 0; if (droneFly) endDrone(true); if (droneFish) endDroneFish(true); if (droneOpen) closeDroneCard(true); drone = {owned: false, colour: 0, flights: 0, bestRings: 0, traps: noTraps(), beetles: 0, up: noUpgrades()}; mer = {seen: false, pearls: 0, given: 0, night: -1, charm: false, sirens: false}; endless = {seen: false, pirate: false, ninja: false}; gardenIsle = {seen: false}; goatIsle = {up: false, seen: false}; goatLift = 0; tombIsle = {seen: false}; dims = noDims(); dim = null; tombFogK = 1; leverK = 0; closeStore16(); gardenSeed = null; gardenTool = null; endMerSong(); mermaids.reset(); sirens.reset(); rockBumpT = 0; sirenPullT = -99; merSpookTold = false; merSeenT = -99; merToldNight = -1; Object.assign(driven, noDriven()); harpoonAt = 0; leaveTower(false); monkeys.reset(); monkeys7.reset(); hired8.reset(); hired9.reset(); hiredBoats.reset(); hearts = maxHearts(); shallows.reset(); hp = HP_MAX; swallowT = 0; pets.hint = true; Object.assign(gear, noGear()); Object.assign(snook, {casts:0, landed:0, kept:0, giant:0, best:0, firstDay:0}); fight = null; rareEntity.reset(); jellies.reset(); pets.reset(); clock = .13;
   if (petFight) endPetFight(false, true); closeRing(); toasts.clear(); petSave = noPets(); petAwayUps = []; petWalk.on = false; hatching = null; $('hatchCard').hidden = true; padModel.reset(); if (padOpen) closePad(); if (petBookOpen) closePetBook();
   endCtf(); pirateEntity.reset(); walker.reset();
   resetSchools(schools);
   save(); hud(); refreshShop(); toast('Started over.', 1400);
 });
-$('go').addEventListener('click', () => { audio(); started = true; $('intro').classList.add('gone'); sfx.castOff(); codeReminder(); });
+$('go').addEventListener('click', () => { audio(); started = true; castOffAt = performance.now(); $('intro').classList.add('gone'); sfx.castOff(); codeReminder(); });
 // Once a week, the kid's yes: the game's save code, to write down. A new game waits its first week; a game from before
 // codes hears it at once.
 const CODE_EVERY = 7*24*3600e3;
@@ -6078,6 +6869,43 @@ function updateClock(dt){
 }
 // Goat Isle rises out of the sea at the first dawn with the flagship owned (world/goatisle.ts), hidden in a fog bank
 // until the boat sails close. Only the flagship crosses the buoys, so it is in reach the morning it appears.
+// Tomb Island's merchant (part three, data/merchant16.ts): the man in the cloak on the beach. Mean, but he sells a
+// torch for the fog, the skull cloak, and what he knows. His card is the old man's store's, in his own words.
+let store16Open = false, merchantTalk = 0, merchantN = 0;
+function wonLook(){ return {...endless, skull: tombIsle.skull === true}; }
+function merchantSays(line, small){ merchantTalk = 2.4; $('store16Say').innerHTML = '\u201C' + line + '\u201D' + (small ? `<small>${small}</small>` : ''); }
+function openStore16(){ store16Open = true; merchantSays(pickLine(SNEERS, merchantN++), 'He looks you up and down. Coins first.'); renderStore16(); $('store16').hidden = false; sfx.hoot(); }
+function closeStore16(){ if (!store16Open) return; store16Open = false; $('store16').hidden = true; sfx.click(); }
+const TORCH_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M13 13h4l-1 14h-2z" fill="#7A5432"/><path d="M15 3c3 3 4 6 1.6 9.4h-3.2C11 9 12 6 15 3z" fill="#F2A22E"/><path d="M15 6.5c1.4 1.6 1.6 3.4.6 5.4h-1.2c-1-2-.8-3.8.6-5.4z" fill="#FFE07A"/></svg>';
+const CLOAK_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 4c5 0 7 4 7 8l3 14H5l3-14c0-4 2-8 7-8z" fill="#211D26"/><ellipse cx="15" cy="12" rx="4.2" ry="4.6" fill="#ECE5D3"/><circle cx="13.3" cy="11.4" r="1.2" fill="#1A1714"/><circle cx="16.7" cy="11.4" r="1.2" fill="#1A1714"/><path d="M13.4 15h3.2" stroke="#8F887A" stroke-width=".7"/></svg>';
+const STAFF_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M9 27L19 9" stroke="#5A3E26" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="20.5" cy="7.5" rx="4.6" ry="4.9" fill="#ECE5D3"/><circle cx="19" cy="7.2" r="1.3" fill="#1A1714"/><circle cx="22.2" cy="7.2" r="1.3" fill="#1A1714"/><circle cx="20.5" cy="7.5" r="7" fill="none" stroke="#7CF0A8" stroke-width="1" opacity=".7"/></svg>';
+const HINT_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 7h20v13H13l-5 4v-4H5z" fill="#F3E7C8" stroke="#6E5338" stroke-width="1.2"/><text x="15" y="17.5" font-size="10" font-weight="800" text-anchor="middle" fill="#6E5338">?</text></svg>';
+function renderStore16(){ const t = tombIsle.torch === true, k = tombIsle.skull === true;
+  $('store16Shelf').innerHTML = `<button class="item" data-buy="torch" aria-disabled="${t || coins < TORCH16.price ? 'true' : 'false'}">${TORCH_SVG}<span><b>${TORCH16.name}</b><small>${t ? 'Yours. It burns whenever you are ashore here.' : TORCH16.blurb}</small></span><span class="buy">${t ? 'Yours' : TORCH16.price}</span></button>`
+    + `<button class="item" data-buy="skull" aria-disabled="${k || coins < SKULL_CLOAK.price ? 'true' : 'false'}">${CLOAK_SVG}<span><b>${SKULL_CLOAK.name}</b><small>${k ? 'Yours. Put it on in Your character.' : SKULL_CLOAK.blurb}</small></span><span class="buy">${k ? 'Yours' : SKULL_CLOAK.price}</span></button>`
+    + `<button class="item" data-buy="staff" aria-disabled="${tombIsle.staff || coins < STAFF16.price ? 'true' : 'false'}">${STAFF_SVG}<span><b>${STAFF16.name}</b><small>${tombIsle.staff ? 'Yours. Ashore anywhere, tap the skull or the vampire by the spear.' : STAFF16.blurb}</small></span><span class="buy">${tombIsle.staff ? 'Yours' : STAFF16.price.toLocaleString('en')}</span></button>`
+    + `<button class="item" data-buy="hint" aria-disabled="${coins < HINT_PRICE ? 'true' : 'false'}">${HINT_SVG}<span><b>Ask what he knows</b><small>${HINT_BLURB}</small></span><span class="buy">${HINT_PRICE}</span></button>`; }
+$('store16Close').addEventListener('click', closeStore16);
+$('store16Shelf').addEventListener('click', (e) => { const b = e.target.closest('[data-buy]'); if (!b) return; const k = b.dataset.buy;
+  const price = k === 'torch' ? TORCH16.price : k === 'skull' ? SKULL_CLOAK.price : k === 'staff' ? STAFF16.price : HINT_PRICE;
+  if ((k === 'torch' && tombIsle.torch) || (k === 'skull' && tombIsle.skull) || (k === 'staff' && tombIsle.staff)) { sfx.denied(); return; }
+  if (coins < price){ sfx.denied(); merchantSays(BROKE); return; }
+  coins -= price; hud(); sfx.upgrade();
+  if (k === 'torch'){ tombIsle = {...tombIsle, torch: true}; merchantSays(pickLine(PAID, merchantN++), 'The torch is yours. Ashore here, the fog stays further back from you.'); }
+  else if (k === 'staff'){ tombIsle = {...tombIsle, staff: true}; merchantSays(pickLine(PAID, merchantN++), 'The summoning staff is yours. Ashore anywhere, tap the skull or the vampire by your spear and up they come, on your side.'); }
+  else if (k === 'skull'){ tombIsle = {...tombIsle, skull: true}; merchantSays(pickLine(PAID, merchantN++), 'The skull cloak is yours. Put it on in Your character, in the shop.'); }
+  else { const r = nextHint16(tombIsle.hints ?? 0); tombIsle = {...tombIsle, hints: r.told}; merchantSays(r.line, pickLine(PAID, merchantN++)); }
+  save(); renderStore16(); });
+// Tomb Island's lever (part two): pulled, the fog rolls back off the island for good. The bank round it at sea stays.
+// The secret passage (world/tombisle.ts PASSAGE16): once Necromanda is first beaten, the door beside the way in and its
+// twin in the castle square's west wall take the figure straight through, past the maze, its companions with it.
+function passageNear(){ for (const k of ['out', 'in']){ const [x, y] = PASSAGE16[k].at; if (Math.hypot(walker.x - x, walker.y - y) < PASSAGE_REACH) return k; } return null; }
+function takePassage(){ const from = passageNear(); if (!from) return; const [x, y] = PASSAGE16[from === 'out' ? 'in' : 'out'].at;
+  walker.x = x; walker.y = y; walker.vx = walker.vy = 0; cam.x = x; cam.y = y; fogFlash = .8; sfx.portal();
+  for (const p of [warlock, tarling, cat, warrior, bonesPal, naga, necroPal, baby, caterman, bunSan]){ p.x = x; p.y = y; if (Array.isArray(p.trail)) p.trail.length = 0; }
+  toasts.clear(); toast(from === 'out' ? 'Through the secret passage, under the maze... and up into the castle square.' : 'Through the secret passage, under the maze... and out by the way in.', 2800, 1); }
+function pullLever(){ if (tombIsle.lever) return; tombIsle = {...tombIsle, lever: true}; save(); sfx.clang(); sfx.whump(); toasts.clear();
+  toast('You heave the lever over. Chains rattle somewhere under the island... and the fog rolls back off the maze. Now you can see where you are going.', 5600, 2); }
 function riseGoatIsle(){ if (goatIsle.up || tier() !== TIER_NAME.length-1) return;
   goatIsle = {...goatIsle, up: true}; save();
   setTimeout(goatRadio, 3600); }
@@ -6209,6 +7037,31 @@ $('diveBtn').addEventListener('click', startDive);
 $('surfaceBtn').addEventListener('click', () => { audio(); diver.surface(); });
 $('rodcast').addEventListener('click', useRod);
 const elAshore = $('ashore'), elAboard = $('aboard'); let shopOpen = false, aboardShown = false;
+// The shop's close (2026-11-13: a friend of the owner's, legally blind, sat at the dock under the shop and did not know
+// how to move). Shut, it stays shut while the boat stays at this dock; the Shop button opens it again, and sailing
+// out and back in opens it as ever.
+let shopShut = false, shopShutTold = false, shopBtnShown = false;
+function shutShop(){ if (!shopOpen) return; shopShut = true; steeredSinceShut = false; audio(); sfx.click();
+  if (!shopShutTold && newSailor()){ shopShutTold = true; toast('To sail, drag anywhere on the water the way you want to go. At the dock, the Shop button opens the shop again.', 5200); } }
+$('shopClose').addEventListener('click', shutShop);
+$('shopBtn').addEventListener('click', () => { shopShut = false; audio(); sfx.click(); });
+// How to sail, big (the same friend, who had steered into the dock and then could not tell how to get out), for a new
+// player only (not yet 15 seconds of steering, not yet 100 coins), so it is one and done (the owner, 2026-11-14: it
+// came up every time she left Goat Isle's dock): until the next drag or key right after the shop is shut, and
+// whenever the boat sits still 8 seconds without one. With the shop up it would cover the cards, and for a
+// new game the shop covers nearly all the water anyway, so then the shop's close glows instead, with a line under it
+// (a toast would be under the shop).
+const elSteerHint = $('steerHint'), elShopClose = $('shopClose');
+let castOffAt = 0, lastSteerAt = 0, steerSecs = 0, steeredSinceShut = true, steerHintShown = false, closeNudged = false;
+function newSailor(){ return steerSecs < 15 && earned < 100; }
+function updateSteerHint(dt){ const steering = joy.on || keys.size > 0, now = performance.now();
+  if (steering){ lastSteerAt = now; steerSecs += dt; steeredSinceShut = true; }
+  const idle = now - Math.max(lastSteerAt, castOffAt) > 8000, isNew = newSailor();
+  const ready = started && walker.aboard && !cine && !mapOpen && !steering;
+  const show = ready && !shopOpen && isNew && ((shopShut && !steeredSinceShut) || idle);
+  if (show !== steerHintShown){ steerHintShown = show; elSteerHint.hidden = !show; }
+  const nudge = ready && shopOpen && isNew && idle;
+  if (nudge !== closeNudged){ closeNudged = nudge; elShopClose.classList.toggle('nudge', nudge); $('shopNudge').hidden = !nudge; } }
 let dockHere = HOME_DOCK; // the dock the boat is in, or was in last
 const POST_MID = {x: (POST.x0+POST.x1)/2, y: (POST.y0+POST.y1)/2};
 /** Where the camera leans, tied up at the dock the boat is in: home's trading post, or each island's post or crates. */
@@ -6223,6 +7076,7 @@ function dockFocus(){ const d = dockHere;
   if (d === ISLE12_DOCK) return {x: CRATES12.x, y: CRATES12.y + 60};
   if (d === GARDEN_DOCK) return {x: CRATES14.x - 40, y: CRATES14.y + 40};
   if (d === GOAT_DOCK) return {x: CRATES15.x + 30, y: CRATES15.y - 30};
+  if (d === TOMB_DOCK){ const [x, y] = fromTomb(WAY_IN16.u, WAY_IN16.v + 30); return {x, y}; }
   if (d === ENDLESS_P_DOCK) return {x: CRATES13.pirate.x, y: CRATES13.pirate.y + 60};
   if (d === ENDLESS_N_DOCK) return {x: CRATES13.ninja.x, y: CRATES13.ninja.y + 60};
   return {x: TX, y: TY - 30}; }
@@ -6262,6 +7116,10 @@ elClimb.addEventListener('click', () => { audio(); const a = climbAction(); if (
   if (a && tower === GOAT_CASTLE){ useGoatCastle(a); return; }
   if (a === 'gcastle'){ audio(); intoGoatCastle(); return; }
   if (a === 'gcave'){ startCave(); return; }
+  if (a === 'tlever'){ audio(); pullLever(); return; }
+  if (a === 'tpassage'){ audio(); takePassage(); return; }
+  if (a === 'tsealed'){ audio(); sfx.denied(); toasts.clear(); toast('A heavy stone door with a skull over it, sealed from the other side. Whoever sealed it is in the castle.', 3800, 1); return; }
+  if (a === 'tmerchant'){ audio(); openStore16(); return; }
   if (a && a.startsWith('grave-')){ audio(); readGrave(+a.slice(6)); return; }
   if (a && a.startsWith('pick-')){ pickGarden(a.slice(5)); return; }
   if (a && a.startsWith('trophy-')){ lookAtTrophy(+a.slice(7)); return; }
@@ -6277,6 +7135,7 @@ elClimb.addEventListener('click', () => { audio(); const a = climbAction(); if (
 elLeave.addEventListener('click', () => { audio(); if (th){ endTreehouse(); return; } if (gc){ endCave(); return; } if (ski){ endSlalom(); return; } if (droneFly){ endDrone(); return; } if (droneFish){ endDroneFish(); return; } if (tarSail){ if (tarRing) endTarRing(false); else if (tarAshore) tarBoard(); else endTarSail(); return; } if (seaFight){ if (swallowT <= 0) endSea(false); return; } if (tunnels){ leaveTunnels('Out of the tunnels. Come back and try again any time.'); return; } if (floor < 0) return;
   if (tower === BARGE){ endBarge(false); return; }
   if (tower === BRIDGE_TOWER){ outOfBridge(); return; }
+  if (tower === TOMB_CASTLE){ leaveTower(); sfx.hop(); toasts.clear(); toast('Out through the great door, into the square.', 2400, 1); return; }
   if (tower === GOAT_CASTLE){ leaveTower(); sfx.hop(); toast('Out through the gate, on the hill above the village.', 2400, 1); return; }
   // Island 7's tower beaten: down the stairs and out at its door, to see the portal wake.
   if (towerWon && tower && tower.boss === boss7){ leaveTower(); return; }
@@ -6290,7 +7149,7 @@ elLeave.addEventListener('click', () => { audio(); if (th){ endTreehouse(); retu
 // It throws on the press, not the click: on a phone the other thumb is on the stick, and an iPhone makes no click of a
 // tap while another finger is down, so a diver swimming and throwing threw nothing. A click with no press behind it
 // (the keyboard's, detail 0) still throws; a tap's own click after its press does not throw twice.
-function throwNow(){ audio(); if (diving) diveThrow(); else if (tarSail && !tarAshore) fireEelHarpoon(); else if (walker.state === 'ashore') throwSpear(); else fireHarpoon(); }
+function throwNow(){ audio(); if (diving) diveThrow(); else if (tarSail && !tarAshore) fireEelHarpoon(); else if (walker.state === 'ashore'){ if (dim){ if (dims.cls === 'druid') druidBasic(); else if (dims.cls === 'healer') healerBasic(); else if (dims.cls === 'mage') mageBasic(); else if (dims.cls === 'witchdoctor') wdBasic(); else if (dims.cls === 'necromancer') necroBasic(); else if (dims.cls === 'assassin') assassinBasic(); else if (dims.cls === 'paladin') paladinBasic(); else if (isWizard()) wizardBasic(); else warriorBasic(); } else throwSpear(); } else fireHarpoon(); }
 elThrow.addEventListener('pointerdown', e => { if (e.button > 0) return; throwNow(); });
 elThrow.addEventListener('click', e => { if (e.detail === 0) throwNow(); });
 // The portable scanner, the Forgotten One's gift (data/scans.ts): it scans what the spear would aim at ashore, or what
@@ -6502,7 +7361,7 @@ function update(dt){
   world.T = T; world.started = started && tower !== BARGE && !seaFight; world.docked = docked || !walker.aboard; // tied up at the tar's edge too, with nobody aboard
   /* input and boat: the stick points; the keys drive or point, by setting */
   updateCine(dt);
-  if (fight || swallowT > 0 || cine || kingDying() || deep.holding || seaBoss.deep.some(d => d.holding)){ steerBoat(boat, 0, 0, SPEED[lv.engine], dt); }
+  if (fight || swallowT > 0 || cine || kingDying() || deep.holding || seaBoss.deep.some(d => d.holding) || fogBones.some(d => d.holding)){ steerBoat(boat, 0, 0, SPEED[lv.engine], dt); }
   else if (!walker.aboard){ steerBoat(boat, 0, 0, SPEED[lv.engine], dt);
     // Ashore the stick walks, and the keys always point: driving a person by turning them reads as a tank.
     let ix = 0, iy = 0;
@@ -6533,6 +7392,7 @@ function update(dt){
   pushOut(boat, BEACH.x, BEACH.y, BEACH.r+24*k);
   pushOut(boat, ISLE2.x, ISLE2.y, ISLE2.r+24*k);
   if (goatIsle.up) pushOut(boat, GOAT_ISLE.x, GOAT_ISLE.y, GOAT_ISLE.r+24*k);
+  pushOffIsle16(boat, 24*k);
   for (const r of ROCKS) pushOut(boat, r.x, r.y, r.r+20*k);
   // On their rocks while the sirens hold them, the hull takes a knock.
   if (sirens.perched.length && !mer.charm && walker.aboard && T >= rockBumpT && swallowT <= 0) for (const r of ROCKS) if (Math.hypot(boat.x - r.x, boat.y - r.y) < r.r + 20*k + 3){
@@ -6561,6 +7421,8 @@ function update(dt){
     if (d > max){ boat.x = SEA_ARENA.x + dx/d*max; boat.y = SEA_ARENA.y + dy/d*max; boat.v *= .9;
       if (rangeToastT <= 0){ rangeToastT = 9; toast('The Battle Barge\'s buoys: the fight is inside them. Leave the Battle Barge to go home.', 3000, 1); } }
     for (const c of seaFight.solid){ const i = capsuleNear(c, boat.x, boat.y); pushOut(boat, i.x, i.y, c.r + 24*bk()); } }
+  // In the fog sea (world/fogsea.ts): held in by its fog, every way but back out through its wall.
+  else if (inFogSea(boat.x, boat.y, 300)){ if (holdInFogSea(boat) && rangeToastT <= 0){ rangeToastT = 9; toast('Fog, fog and more fog, every way. The way back is the wall of fog you came in by: follow the white marker.', 3400, 1); sfx.rangeEdge(); } }
   else { const flag = tier() === TIER_NAME.length-1, m = seaEdge(flag, farOpen(), farFarOpen()), x0 = boat.x, y0 = boat.y;
     boat.x = clamp(boat.x, 40-m, WS-40+m); boat.y = clamp(boat.y, 40-m, WS-40+m);
     if ((boat.x !== x0 || boat.y !== y0) && rangeToastT <= 0){ rangeToastT = 9;
@@ -6568,10 +7430,16 @@ function update(dt){
         : m > DEEP ? 'The far far buoys. Past them the sea goes on and on, and nobody knows where land is. Sailors used to take a bird along and let it go, because a bird flies for land. Island 10\'s crows might know the way.'
         : isle3Stage >= 4 ? 'An anchor chain runs between the far buoys, and nothing gets past it. Whatever holds the anchor is on the tar island.'
         : 'An anchor chain runs between the far buoys, and nothing gets past it. For now.', 3400, 1); sfx.rangeEdge(); } }
-  { const far = pastFar(boat.x, boat.y); farToastT -= dt;
+  // Through a wall of fog: from the far far sea into the fog sea, or back out.
+  if (walker.aboard && !seaFight && swallowT <= 0){ const into = Math.hypot(boat.x - FOG_GATE.x, boat.y - FOG_GATE.y) < FOG_GATE.r, out = Math.hypot(boat.x - FOG_EXIT.x, boat.y - FOG_EXIT.y) < FOG_EXIT.r;
+    if (into || out){ const to = into ? FOG_IN : FOG_OUT; boat.x = to.x; boat.y = to.y; boat.h = to.h; resetNet(); cam.x = boat.x; cam.y = boat.y; fogFlash = 1; sfx.whump();
+      if (wboat.free){ wboat.x = boat.x + 60; wboat.y = boat.y + 60; }
+      toasts.clear(); toast(into ? (tombIsle.seen ? 'Through the wall of fog, into the fog sea. Tomb Island is out there somewhere: follow the skull.' : 'Through the wall of fog... and out into a whole sea of it. Grey, every way you look. Something is out there.') : 'Back out through the wall of fog, past the white buoys.', 4200, 1); } }
+  fogFlash = Math.max(0, fogFlash - dt*1.5);
+  { const far = pastFar(boat.x, boat.y) && !inFogSea(boat.x, boat.y, 300); farToastT -= dt;
     if (far && !wasFar && farToastT <= 0){ farToastT = 60; toast(isle5Seen ? 'Past the far buoys, into the far deep. Marlin school at its corners.' : 'Past the far buoys, into the far deep. An island of bones is out here: follow the white marker. Marlin school at its corners.', 3600, 1); }
     wasFar = far; }
-  { const ff = pastFarFar(boat.x, boat.y); farFarToastT -= dt;
+  { const ff = pastFarFar(boat.x, boat.y) && !inFogSea(boat.x, boat.y, 300); farFarToastT -= dt;
     if (ff && !wasFarFar && farFarToastT <= 0){ farFarToastT = 60; toast(isle11Seen ? 'Past the far far buoys, into the far far sea. Island 11 is out here, past island 10.' : 'Past the far far buoys, into the far far sea. No land in sight, any way you look. Let a crow go: a crow flies for land.', 4200, 1); }
     wasFarFar = ff; }
   { const deep = pastBuoys(boat.x, boat.y); deepToastT -= dt;
@@ -6589,6 +7457,9 @@ function update(dt){
     toast('Land ho: island 11! A big island, all jungle, with black water in it and old grey stones among the trees.' + (guide.state === 'perch' ? ' Your crow is waiting on the beach, by the pier.' : ' There is a pier on the side toward home.'), 6000, 2); }
   if (!gardenIsle.seen && nearIsle14(boat.x, boat.y, SIGHT14)){ gardenIsle = {...gardenIsle, seen: true}; save(); refreshShop(); sfx.tierUp(); toasts.clear();
     toast('Land ho: the Garden Isle! Green fields, fruit trees and a windmill turning. By its pier someone has dug a plot, ready for planting, and there are stalls with striped awnings.', 6000, 2); }
+  // Tomb Island, sighted from inside its fog bank: only from past the buoys, where the flagship can reach it.
+  if (!tombIsle.seen && walker.aboard && pastBuoys(boat.x, boat.y) && nearIsle16(boat.x, boat.y, SIGHT16)){ tombIsle = {...tombIsle, seen: true}; save(); sfx.tierUp(); sfx.hoot(); toasts.clear(); revealT = REVEAL16_T; revealAt = 'tomb';
+    toast('Land ho, in the middle of the fog sea: Tomb Island! Big, bigger than island 6. Grey stone walls loom out of the fog, tombs set into them, a maze of them. In the middle, a dark castle with a green light in its windows. There is a jetty on this side.', 6400, 2); }
   if (goatIsle.up && !goatIsle.seen && nearIsle15(boat.x, boat.y, SIGHT15)){ goatIsle = {...goatIsle, seen: true}; goatLift = LIFT15; save(); refreshShop(); sfx.tierUp(); sfx.bleat(); toasts.clear(); revealT = REVEAL15_T; revealAt = 'goat';
     toast('The fog lifts... an island! Little houses with goats on every roof, and a goat on the harbourmaster\'s hut, staring right at you. A sign on the beach: Welcome to Goat Isle.', 6400, 2); }
   if (!isle12Seen && nearIsle12(boat.x, boat.y, SIGHT12)){ isle12Seen = true; save(); refreshShop(); sfx.tierUp(); toasts.clear(); revealT = REVEAL12_T; revealAt = 'skull';
@@ -6616,14 +7487,16 @@ function update(dt){
   updateSchools(schools, {T, dt, dark, net, sunk: stormSunk, netWidth: nw, catching: catching && !jellies.inNet, zoom: Z, onScreen, hasRoom: () => holdTotal < cap}, catchFish);
 
   /* dock */
-  const dk0 = dockAt(boat.x, boat.y), dk = dk0 === GOAT_DOCK && !goatIsle.seen ? null : dk0, inDock = !!dk; if (dk) dockHere = dk;
-  if (inDock !== docked){ docked = inDock; if (!docked && charter && !charter.left){ charter.left = true; save(); }
+  const dk0 = dockAt(boat.x, boat.y), dk = (dk0 === GOAT_DOCK && !goatIsle.seen) || (dk0 === TOMB_DOCK && (!tombIsle.seen || (revealAt === 'tomb' && revealT > 0))) ? null : dk0, inDock = !!dk; if (dk) dockHere = dk;
+  if (inDock !== docked){ docked = inDock; if (!docked) shopShut = false; if (!docked && charter && !charter.left){ charter.left = true; save(); }
     // The dock clears what was being said, then the charter's passengers pay, so their word is the one that shows.
     if (docked){ refreshShop(); toasts.clear(); renderToast(); if (charter && charter.left) endCharter(); if (net.torn > 0){ net.torn = 0; addText(boat.x, boat.y, 40, 'Net mended', '#9CF0C0', 17, 1.4); }
     if (jellies.inNet){ const n = jellies.shakeOut(); toast(n === 1 ? 'Shook a jellyfish out of the net.' : `Shook ${n} jellyfish out of the net.`, 2400); sfx.jelliesOut(); } } }
   // The shop is the dock while aboard; ashore it folds away so the stick has the screen.
-  { const open = docked && walker.aboard && !cine && !kingDying(); if (open !== shopOpen){ shopOpen = open; if (open) refreshShop();
-      elShop.classList.toggle('open', open); elShop.setAttribute('aria-hidden', String(!open)); elAshore.hidden = !open; elMapBtn.hidden = open; } }
+  { const here = docked && walker.aboard && !cine && !kingDying(), open = here && !shopShut; if (open !== shopOpen){ shopOpen = open; if (open) refreshShop();
+      elShop.classList.toggle('open', open); elShop.setAttribute('aria-hidden', String(!open)); elAshore.hidden = !open; elMapBtn.hidden = open; }
+    const btn = here && shopShut; if (btn !== shopBtnShown){ shopBtnShown = btn; $('shopBtn').hidden = !btn; } }
+  updateSteerHint(dt);
   if (started && walker.aboard && !seaFight) sail(sailed, boat.x, boat.y);
   if (swallowT > 0){ swallowT -= dt; boat.v = 0; if (swallowT <= 0) spitOut(); }
   irisT = Math.max(0, irisT - dt);
@@ -6631,7 +7504,7 @@ function update(dt){
   // Tied up at the Garden Isle, the compost bin (part ten) takes the fish it keeps before the crates buy the rest.
   if (docked && holdTotal > 0 && dockHere === GARDEN_DOCK && gardenIsle.binKeep){ const took = fillBin(gardenIsle, hold), n = took.reduce((a, b) => a + (b ?? 0), 0);
     if (n){ holdTotal -= n; hud(); save(); toast(`The compost bin keeps ${n === 1 ? 'a fish' : n + ' fish'} for your beds.`, 2400); } }
-  if (docked && holdTotal > 0){
+  if (docked && holdTotal > 0 && dockHere !== TOMB_DOCK){
     sellT -= dt;
     while (sellT <= 0 && holdTotal > 0){ sellOne(); sellT += .045; }
     if (holdTotal === 0) finishSale();
@@ -6639,22 +7512,22 @@ function update(dt){
 
   dolphinToastT -= dt; dogToastT -= dt; pirateEntity.held = coastGuard.out; mermaids.clock = clock; sirens.clock = clock; sirens.charm = mer.charm; sirens.topSpeed = SPEED[lv.engine]; scene.update(dt, world);
   if (walker.nearBoat !== aboardShown){ aboardShown = walker.nearBoat; elAboard.hidden = !aboardShown; }
-  walker.armed = spear > 0 || !!ctf;
+  walker.form = formNow(); walker.staff = !!dim && dims.cls === 'druid' && !walker.form; walker.armed = (spear > 0 || !!ctf) && !walker.staff && !walker.form;
   invulnT = Math.max(0, invulnT - dt); walker.blink = invulnT > 0; spotToldT -= dt;
   { const fighting = inFight(); heartT += dt;
     if (hearts < maxHearts() && (!walker.shown || (!fighting && heartT > 6))){ hearts = walker.shown ? hearts + 1 : maxHearts(); heartT = 0; }
     hudHearts(); }
   // With the survival knife and a foe within its reach, the button shows the knife: it stabs, or throws the knife.
   // In a battle it strikes, or for a healer throws (its own icon, so the healer knows it reaches).
-  { const t = fgScene ? null : spearTarget(), show = t ? (ctf ? (ctf.you.kit.thrown ? 'fling' : 'strike') : knifeUse(armour, Math.hypot(t.x - walker.x, t.y - walker.y)) ? 'knife' : 'spear') : harpoonTarget() ? 'harpoon' : null;
+  { const t = fgScene ? null : dim ? nearestFoe(isWizard() ? FIRE_RANGE : dims.cls === 'mage' ? BOLT_RANGE : dims.cls === 'healer' ? STAR_RANGE : dims.cls === 'druid' ? (formNow() ? FORM_SPECS[formNow()].reach : FOREST_RANGE) : dims.cls === 'witchdoctor' ? ZAP_RANGE : dims.cls === 'necromancer' ? BALL_RANGE : dims.cls === 'paladin' ? MACE_REACH : dims.cls === 'assassin' ? DAGGER_REACH : BASIC_REACH) : spearTarget(), show = t ? (ctf || dim ? (ctf?.you.kit.thrown ? 'fling' : 'strike') : knifeUse(armour, Math.hypot(t.x - walker.x, t.y - walker.y)) ? 'knife' : 'spear') : harpoonTarget() ? 'harpoon' : null;
     if (show !== throwShown){ throwShown = show; elThrow.hidden = !show; elThrow.classList.toggle('harpoon', show === 'harpoon'); elThrow.classList.toggle('knife', show === 'knife' || show === 'strike'); elThrow.classList.toggle('fling', show === 'fling');
       if (show) elThrow.setAttribute('aria-label', show === 'harpoon' ? 'Fire the harpoon' : show === 'knife' ? 'Use the knife' : show === 'strike' ? 'Strike' : show === 'fling' ? 'Throw' : 'Throw the spear'); }
     const wait = !!show && T < (show === 'harpoon' ? harpoonAt : reloadAt);
     if (wait !== throwWait){ throwWait = wait; elThrow.classList.toggle('wait', wait); } }
   { const show = !!scanning || !!scanTarget(); if (show !== scanShown){ scanShown = show; elScan.hidden = !show; } elScan.classList.toggle('busy', !!scanning); }
-  { const a = climbAction(); if (a !== climbShown){ climbShown = a; elClimb.hidden = !a; if (a) elClimb.textContent = a.startsWith('g-') ? gardenLabel(gardenIsle, a, gardenSeed, gardenNow(), gardenTool) : tarSail ? tarLabel(a) : tunnels ? (a === 'kick' ? 'Kick him off!' : 'Backstab!') : tower === BRIDGE_TOWER ? (a === 'bmission' && stealth1 ? (eelStage < 2 ? 'Mission 2: the tar eel' : 'Mission 1 again') : bridgeLabel(a)) : a === 'pethouse' ? 'Visit your pets' : a === 'boo' ? 'Boo!' : a === 'gcastle' ? 'Into the castle' : a === 'gcave' ? 'Into the cave' : a.startsWith('grave-') ? 'Read the headstone' : a === 'gthrone' ? 'Into the throne room' : a.startsWith('gplaque-') ? 'Read the plaque' : a === 'gjoke' ? 'Ask for a joke' : a === 'petring' ? 'Pet battle' : a === 'aquarium' ? 'Look in the aquarium' : a === 'tar' ? 'Into the tar' : a === 'bridge' ? 'Onto the bridge' : a === 'isle' ? 'Step ashore' : a === 'temple' ? 'Into the temple' : a === 'door' ? 'Climb the tower' : a === 'dive' ? 'Dive' : a === 'portal' || a === 'castle' || a === 'oldplace' ? 'Into the portal' : a === 'workshop' ? 'Caterman\'s workshop' : a === 'onward' ? 'Through the door' : a === 'skull' ? 'Open the skull door' : a === 'fgtour' ? 'Go with him' : a === 'scope' ? 'Look through the telescope' : a === 'bed' ? 'Sleep till morning' : a === 'plans' ? 'Look at the castle plans' : a === 'roster' ? 'Choose who comes with you' : a === 'captain' ? `Talk to ${LEADER_NAME.pirate}` : a === 'master' ? `Bow to ${LEADER_NAME.ninja}` : a === 'lift' ? 'Ride the chairlift' : a === 'tree' ? 'Climb the great tree' : a.startsWith('trophy-') ? trophyLabel(+a.slice(7)) : a.startsWith('hall-') ? (hallWon(a.slice(5), endless) ? `Look at ${HALL_PIECES[a.slice(5)].name}` : 'Look at the empty stand') : a === 'fishwall' ? `Look at your fish (${fishCaught()} of ${SPECIES.length})` : a.startsWith('armoury-') ? armouryLabel(a.slice(8)) : a === 'heap' ? heapLabel() : a === 'forge' ? 'Sharpen your weapons' : a === 'tower' ? 'Climb the tower' : a === 'landing' ? 'Through the castle gate' : a === 'bridgein' ? 'In through the door' : a === 'pick-apple' ? 'Pick an apple' : a === 'pick-carrot' ? 'Pull up a carrot' : a === 'pick-banana' ? 'Pick a banana' : a === 'skrill' ? 'Through Skrill\'s door' : tower && floor + 1 === tower.roof && ROOMS[tower.roof].roof ? 'Up to the roof' : 'Climb the stairs'; } }
-  { const l = ctf ? null : tarSail ? (tarAshore ? 'tarboat' : 'tarsea') : seaFight && walker.state === 'aboard' ? 'sea' : tunnels && walker.state === 'ashore' ? (tunnels.kickT >= 0 ? null : 'tunnels') : floor >= 0 && walker.state === 'ashore' && !fgScene ? (tower === BARGE ? 'barge' : tower === BRIDGE_TOWER ? 'gate' : tower === GOAT_CASTLE ? 'castle15' : inGigantis() ? (tower === CASTLE && viaLanding ? 'gate' : 'home') : towerWon ? (tower && tower.boss === boss7 ? 'down' : 'jump') : tower === DEPTHS || tower === TEMPLE_DEEP ? 'swim' : 'leave') : null;
-    if (l !== leaveShown){ leaveShown = l; elLeave.hidden = !l; if (l) elLeave.textContent = l === 'jump' ? 'Back to the boat' : l === 'down' ? 'Down to the portal' : l === 'home' ? 'Back through the portal' : l === 'gate' ? 'Back to your boat' : l === 'barge' ? 'Leave the barge' : l === 'sea' ? 'Leave the Battle Barge' : l === 'swim' ? 'Swim up' : l === 'tunnels' ? 'Leave the tunnels' : l === 'tarboat' ? 'Back to the chemistry boat' : l === 'tarsea' ? 'Back to the bridge' : l === 'castle15' ? 'Leave the castle' : 'Leave the tower'; } }
+  { const a = climbAction(); if (a !== climbShown){ climbShown = a; elClimb.hidden = !a; if (a) elClimb.textContent = a.startsWith('g-') ? gardenLabel(gardenIsle, a, gardenSeed, gardenNow(), gardenTool) : tarSail ? tarLabel(a) : tunnels ? (a === 'kick' ? 'Kick him off!' : 'Backstab!') : tower === BRIDGE_TOWER ? (a === 'bmission' && stealth1 ? (eelStage < 2 ? 'Mission 2: the tar eel' : 'Mission 1 again') : bridgeLabel(a)) : a === 'pethouse' ? 'Visit your pets' : a === 'boo' ? 'Boo!' : a === 'gcastle' ? 'Into the castle' : a === 'gcave' ? 'Into the cave' : a === 'tlever' ? 'Pull the lever' : a === 'tpassage' ? 'Take the secret passage' : a === 'tsealed' ? 'A sealed stone door' : a === 'tmerchant' ? 'Talk to the man in the cloak' : a.startsWith('grave-') ? 'Read the headstone' : a === 'gthrone' ? 'Into the throne room' : a.startsWith('gplaque-') ? 'Read the plaque' : a === 'gjoke' ? 'Ask for a joke' : a === 'petring' ? 'Pet battle' : a === 'aquarium' ? 'Look in the aquarium' : a === 'tar' ? 'Into the tar' : a === 'bridge' ? 'Onto the bridge' : a === 'isle' ? 'Step ashore' : a === 'temple' ? 'Into the temple' : a === 'door' ? (towerAtDoor() === TOMB_CASTLE ? 'Into the castle' : 'Climb the tower') : a === 'dive' ? 'Dive' : a === 'portal' || a === 'castle' || a === 'oldplace' ? 'Into the portal' : a === 'workshop' ? 'Caterman\'s workshop' : a === 'onward' ? 'Through the door' : a === 'skull' ? 'Open the skull door' : a === 'fgtour' ? 'Go with him' : a === 'scope' ? 'Look through the telescope' : a === 'bed' ? 'Sleep till morning' : a === 'plans' ? 'Look at the castle plans' : a === 'roster' ? 'Choose who comes with you' : a === 'captain' ? `Talk to ${LEADER_NAME.pirate}` : a === 'master' ? `Bow to ${LEADER_NAME.ninja}` : a === 'lift' ? 'Ride the chairlift' : a === 'tree' ? 'Climb the great tree' : a.startsWith('trophy-') ? trophyLabel(+a.slice(7)) : a.startsWith('hall-') ? (hallWon(a.slice(5), endless) ? `Look at ${HALL_PIECES[a.slice(5)].name}` : 'Look at the empty stand') : a === 'fishwall' ? `Look at your fish (${fishCaught()} of ${SPECIES.length})` : a.startsWith('armoury-') ? armouryLabel(a.slice(8)) : a === 'heap' ? heapLabel() : a === 'forge' ? 'Sharpen your weapons' : a === 'tower' ? 'Climb the tower' : a === 'landing' ? 'Through the castle gate' : a === 'bridgein' ? 'In through the door' : a === 'pick-apple' ? 'Pick an apple' : a === 'pick-carrot' ? 'Pull up a carrot' : a === 'pick-banana' ? 'Pick a banana' : a === 'skrill' ? 'Through Skrill\'s door' : tower && floor + 1 === tower.roof && ROOMS[tower.roof].roof ? 'Up to the roof' : 'Climb the stairs'; } }
+  { const l = ctf ? null : tarSail ? (tarAshore ? 'tarboat' : 'tarsea') : seaFight && walker.state === 'aboard' ? 'sea' : tunnels && walker.state === 'ashore' ? (tunnels.kickT >= 0 ? null : 'tunnels') : floor >= 0 && walker.state === 'ashore' && !fgScene ? (tower === BARGE ? (dim ? 'dim' : 'barge') : tower === BRIDGE_TOWER ? 'gate' : tower === GOAT_CASTLE ? 'castle15' : inGigantis() ? (tower === CASTLE && viaLanding ? 'gate' : 'home') : towerWon ? (tower && tower.boss === boss7 ? 'down' : 'jump') : tower === DEPTHS || tower === TEMPLE_DEEP ? 'swim' : 'leave') : null;
+    if (l !== leaveShown){ leaveShown = l; elLeave.hidden = !l; if (l) elLeave.textContent = l === 'jump' ? 'Back to the boat' : l === 'down' ? 'Down to the portal' : l === 'home' ? 'Back through the portal' : l === 'gate' ? 'Back to your boat' : l === 'barge' ? 'Leave the barge' : l === 'dim' ? 'Leave the dimension' : l === 'sea' ? 'Leave the Battle Barge' : l === 'swim' ? 'Swim up' : l === 'tunnels' ? 'Leave the tunnels' : l === 'tarboat' ? 'Back to the chemistry boat' : l === 'tarsea' ? 'Back to the bridge' : l === 'castle15' ? 'Leave the castle' : 'Leave the tower'; } }
   if (isle5Stage >= 1 && king.state !== 'dead' && king.state !== 'dying') king.dead();
   // His last words, owed to a game the tester skipped past him: he is up dying ahead of the boat as it nears his reef.
   if (kingOwed && king.state === 'dead' && walker.aboard && !cine && !seaFight && Math.hypot(boat.x - ISLE5_REEF.x, boat.y - ISLE5_REEF.y) < ISLE5_REEF.notice){
@@ -6665,7 +7538,7 @@ function update(dt){
   if (floor === NEST9 && heron9.state === 'gone' && !towerWon) towerWon = true;
   heron9.shielded = nest.lit; blockToldT -= dt;
   if (isle6Stage >= 2 && cth.state !== 'gone' && cth.state !== 'fall') cth.beaten();
-  for (const d of [deep, ...seaBoss.deep]) if (d.up > .3 && d.state !== 'down') pushOut(boat, d.x, d.y, DEEP_BODY + 24*bk());
+  for (const d of [deep, ...seaBoss.deep, ...fogBones.filter(b => b instanceof DeepOne && !seaGone(b))]) if (d.up > .3 && d.state !== 'down') pushOut(boat, d.x, d.y, DEEP_BODY + 24*bk());
   // Nothing walks through your treasure heap.
   if (floor === HALL_B && castleHQ && walker.state === 'ashore'){ const dx = walker.x - HQ_HEAP.x, dy = walker.y - HQ_HEAP.y, d = Math.hypot(dx, dy);
     if (d < HEAP_R && d > 0) walkStep(walker, dx/d*(HEAP_R - d), dy/d*(HEAP_R - d), build); }
@@ -6673,7 +7546,7 @@ function update(dt){
     if (d < HALL_SOLID && d > 0) walkStep(walker, dx/d*(HALL_SOLID - d), dy/d*(HALL_SOLID - d), build); }
   if (floor === TEMPLE6 && cth.state !== 'gone' && walker.state === 'ashore'){ const dx = walker.x - cth.x, dy = walker.y - cth.y, d = Math.hypot(dx, dy);
     if (d < CTH_R && d > 0) walkStep(walker, dx/d*(CTH_R - d), dy/d*(CTH_R - d), build); }
-  jawsT -= dt; { const k = [king, ...seaBoss.king].find(s => s.state === 'stalk'); if (k && jawsT <= 0){ sfx.jaws(); jawsT = k.angry ? .7 : 1.1; } }
+  jawsT -= dt; { const k = [king, ...seaBoss.king, ...fogBones.filter(b => b instanceof SharkKing && !seaGone(b))].find(s => s.state === 'stalk'); if (k && jawsT <= 0){ sfx.jaws(); jawsT = k.angry ? .7 : 1.1; } }
   openChests();
   cat.free = had('cat'); warrior.free = had('warrior');
   bonesPal.free = had('bones');
@@ -6689,7 +7562,8 @@ function update(dt){
   baby.free = had('baby'); updateEgg(dt); updatePetEggs(dt); updatePetFight(dt);
   { const any = RIDERS.some(r => flotilla.free(r)); if (any !== boatsShown){ boatsShown = any; $('boatsBtn').hidden = !any; } }
   // The Battle Barge's crossed swords: with a spear, wherever a fight could start, or on the barge once it is won.
-  { const b = !shopOpen && (bargeCan() || (tower === BARGE && bargeWon) || (!!seaFight && seaWon)); if (b !== bargeShown){ bargeShown = b; $('bargeBtn').hidden = !b; } $('bargeOpen').hidden = !spear; }
+  { const b = !shopOpen && (bargeCan() || (tower === BARGE && bargeWon && !dim) || (!!seaFight && seaWon)); if (b !== bargeShown){ bargeShown = b; $('bargeBtn').hidden = !b; }
+    const p = !shopOpen && dimCan(); if (p !== portalShown){ portalShown = p; $('portalBtn').hidden = !p; } $('bargeOpen').hidden = !spear; }
   { const any = BADGE_KINDS.some(k => owned(badges, k)); if (any !== badgesShown){ badgesShown = any; $('badgesBtn').hidden = !any; } }
   otter.reason = otterReason(); otterSeenT -= dt;
   neil.danger = neil.free && swallowT <= 0 && dangerNear();
@@ -6722,14 +7596,14 @@ function update(dt){
   warlock.free = had('warlock'); benchStaying(); hurtWarlock(dt); spreadPals(dt); wboat.free = warlock.free; wboat.crewed = !warlock.shown;
   if (wboat.free){ const wk = .85; pushOut(wboat, IX, IY, IR+24*wk); for (const b of PIER_BUMPS) pushOut(wboat, b[0], b[1], 20+20*wk);
     for (const b of BRIDGE_BUMPS) pushOut(wboat, b[0], b[1], 18+20*wk); pushOut(wboat, BEACH.x, BEACH.y, BEACH.r+24*wk);
-    pushOut(wboat, ISLE2.x, ISLE2.y, ISLE2.r+24*wk); if (goatIsle.up) pushOut(wboat, GOAT_ISLE.x, GOAT_ISLE.y, GOAT_ISLE.r+24*wk); for (const r of ROCKS) pushOut(wboat, r.x, r.y, r.r+20*wk); pushOut(wboat, ISLE5.x, ISLE5.y, ISLE5.r+24*wk); pushOffIsle6(wboat, 24*wk); pushOffIsle7(wboat, 24*wk); pushOffTwins(wboat, 24*wk); pushOffIsle10(wboat, 24*wk); pushOffIsle11(wboat, 24*wk); pushOffIsle12(wboat, 24*wk); pushOffEndless(wboat, 24*wk); pushOffIsle14(wboat, 24*wk); pushOffTown(wboat, 4+20*wk); pushOut(wboat, ISLE4.x, ISLE4.y, Math.max(ISLE4.r, TAR_R*isle4Look().spread) + 24*wk); pushOut(wboat, boat.x, boat.y, 36*k);
-    wboat.x = clamp(wboat.x, 40-DEEP-FAR-FARFAR, WS-40+DEEP+FAR+FARFAR); wboat.y = clamp(wboat.y, 40-DEEP-FAR-FARFAR, WS-40+DEEP+FAR+FARFAR); }
+    pushOut(wboat, ISLE2.x, ISLE2.y, ISLE2.r+24*wk); if (goatIsle.up) pushOut(wboat, GOAT_ISLE.x, GOAT_ISLE.y, GOAT_ISLE.r+24*wk); pushOffIsle16(wboat, 24*wk); for (const r of ROCKS) pushOut(wboat, r.x, r.y, r.r+20*wk); pushOut(wboat, ISLE5.x, ISLE5.y, ISLE5.r+24*wk); pushOffIsle6(wboat, 24*wk); pushOffIsle7(wboat, 24*wk); pushOffTwins(wboat, 24*wk); pushOffIsle10(wboat, 24*wk); pushOffIsle11(wboat, 24*wk); pushOffIsle12(wboat, 24*wk); pushOffEndless(wboat, 24*wk); pushOffIsle14(wboat, 24*wk); pushOffTown(wboat, 4+20*wk); pushOut(wboat, ISLE4.x, ISLE4.y, Math.max(ISLE4.r, TAR_R*isle4Look().spread) + 24*wk); pushOut(wboat, boat.x, boat.y, 36*k);
+    if (!inFogSea(wboat.x, wboat.y, 300)){ wboat.x = clamp(wboat.x, 40-DEEP-FAR-FARFAR, WS-40+DEEP+FAR+FARFAR); wboat.y = clamp(wboat.y, 40-DEEP-FAR-FARFAR, WS-40+DEEP+FAR+FARFAR); } else holdInFogSea(wboat); }
   if (pullT > 0){ pullT -= dt; if (pullT <= 0 && floor === HALL) intoDemons(); }
   redFlash = Math.max(0, redFlash - dt*1.2); if (cageOpen > 0 && cageOpen < 1) cageOpen = Math.min(1, cageOpen + dt/1.2);
   { const near = walker.state === 'ashore' && walker.dock === ISLE3_DOCK && floor < 0 && isle3Stage < 1 && Math.hypot(walker.x - DIVE3.x, walker.y - DIVE3.y) < STEP;
     if (near && !gapTold){ gapTold = true; toast('A gap in the seaweed, and deep water under it. You would need scuba gear.', 3200, 1); } }
   updateFishing(dt);
-  lionfish.here = shipwrightOpen(tier()); lionfish.sweeps = gear.lionnet; updateMend(dt); updateRadio(); updateSeine(dt); updatePots(dt); updateTrench(dt); updateCrowGo(); updateIsle11(); updateIsle12(); updateGardenIsle(); goatLift = Math.max(0, goatLift - dt); updateGoats(dt); updateKing(dt); updateFloe(dt); updateRod(dt); updatePond(dt); updateLily(dt); updateMerSong(dt); updateHoney(dt); updateScope(dt); updateSnacks(dt); updateCtf(dt); updateTunnels(dt); updateSpider(dt); hudSpray(); updateCharter(); updateStorm(dt);
+  lionfish.here = shipwrightOpen(tier()); lionfish.sweeps = gear.lionnet; updateMend(dt); updateDim(dt); updateRadio(); updateSeine(dt); updatePots(dt); updateTrench(dt); updateCrowGo(); updateIsle11(); updateIsle12(); updateGardenIsle(); goatLift = Math.max(0, goatLift - dt); updateTombUndead(); updateNecromanda(dt); if (floor === TRAP_FLOOR && walker.state === 'ashore'){ const sp = spikeAt(walker.x, walker.y); if (sp && spikesUp(sp.set, T) > .5) bonked('lance', 1); } if (tombIsle.lever){ tombFogK = Math.max(0, tombFogK - dt/FOG_LIFT16); leverK = Math.min(1, leverK + dt*4); } updateGoats(dt); updateKing(dt); updateFloe(dt); updateRod(dt); updatePond(dt); updateLily(dt); updateMerSong(dt); updateHoney(dt); updateScope(dt); updateSnacks(dt); updateCtf(dt); updateTunnels(dt); updateSpider(dt); hudSpray(); updateCharter(); updateStorm(dt);
   for (let i=sparks.length-1;i>=0;i--){ const q = sparks[i]; q.age += dt; q.x += q.vx*dt; q.y += q.vy*dt; q.z += q.vz*dt; q.vz -= 120*dt; if (q.age > q.life) sparks.splice(i,1); }
   // The egg's scene comes in close on the bow; the Battle Barge stands further back, to take in its arena. At sea it
   // frames the fight: the boat and every boss still in it, near enough, between the top bar and the buttons.
@@ -6740,7 +7614,7 @@ function update(dt){
   if (seaFight){ const f = seaFrame(seaFramePoints(), W, H), zSea = Zbase*(1 - .02*tier());
     seaCam.k += (clamp(f.zoom/zSea, SEA_ZOOM_MIN, SEA_ZOOM_MAX) - seaCam.k)*Math.min(1, dt*1.2);
     seaCam.x += (f.dx - seaCam.x)*Math.min(1, dt*2); seaCam.y += (f.dy - seaCam.y)*Math.min(1, dt*2); }
-  Z += (Zbase*(1 - .02*tier())*(1 - .2*dockView)*(1 + WALK_ZOOM*walkView)*(1 + PF_ZOOM*pfView)*(1 + PLOT_ZOOM*plotView)*(1 + (cine && cine.kind === 'egg' ? 2.2*cineK() : 0))*(1 - (1 - bargeZoom(ROOMS[BARGE.first]?.r ?? 150))*bargeView)*(1 - (1 - seaCam.k)*seaView)*(1 - (1 - (revealAt === 'endless' ? revealZoom13(W, H, Zbase) : revealAt === 'goat' ? revealZoom15(W, Zbase) : revealZoom12(W, Zbase)))*revealView) - Z)*Math.min(1, dt*4);
+  Z += (Zbase*(1 - .02*tier())*(1 - .2*dockView)*(1 + WALK_ZOOM*walkView)*(1 + PF_ZOOM*pfView)*(1 + PLOT_ZOOM*plotView)*(1 + (cine && cine.kind === 'egg' ? 2.2*cineK() : 0))*(1 - (1 - bargeZoom(ROOMS[BARGE.first]?.r ?? 150))*bargeView)*(1 - (1 - seaCam.k)*seaView)*(1 - (1 - (revealAt === 'endless' ? revealZoom13(W, H, Zbase) : revealAt === 'goat' ? revealZoom15(W, Zbase) : revealAt === 'tomb' ? revealZoom16(W, Zbase) : revealZoom12(W, Zbase)))*revealView) - Z)*Math.min(1, dt*4);
 
   /* bits */
   wakeT -= dt;
@@ -6748,7 +7622,9 @@ function update(dt){
   for (let i=wakes.length-1;i>=0;i--){ const w = wakes[i]; w.age += dt; w.x += w.vx*dt; w.y += w.vy*dt; if (w.age > w.life) wakes.splice(i,1); }
   for (let i=flies.length-1;i>=0;i--){ const f = flies[i]; f.t += dt/f.dur; if (f.t >= 1) flies.splice(i,1); }
   for (let i=texts.length-1;i>=0;i--){ const t = texts[i]; t.age += dt; if (t.age > t.life) texts.splice(i,1); }
-  shake = Math.max(0, shake - dt*2.5);
+  // A crash big enough to shake the screen frightens a pet that faints, as a thunderclap does a fainting goat.
+  if (shake > .4 && lastShake <= .4 && petWalk.startle()) sfx.bleat();
+  shake = Math.max(0, shake - dt*2.5); lastShake = shake;
   shx = (Math.random()-.5)*shake*14; shy = (Math.random()-.5)*shake*14;
 
   /* camera leads the boat a little */
@@ -6770,8 +7646,8 @@ function update(dt){
     lx += (ax - lx)*bargeView; ly += (ay - ly)*bargeView; }
   // At sea, on the middle of the fight.
   if (seaView > .001){ lx += (boat.x + seaCam.x - lx)*seaView; ly += (boat.y + seaCam.y - ly)*seaView; }
-  if (revealView > .001){ const at = revealAt === 'endless' ? REVEAL13 : revealAt === 'goat' ? REVEAL15 : REVEAL12; lx += (at.x - lx)*revealView; ly += (at.y - ly)*revealView; }
-  if (cine){ const c = cineK(), e = cine.kind === 'egg' ? eggSeat() : cine.kind === 'heron' ? ESCAPE_VIEW : {x: ISLE4.x - 70, y: ISLE4.y - 70}; lx = lx*(1-c) + e.x*c; ly = ly*(1-c) + e.y*c; }
+  if (revealView > .001){ const at = revealAt === 'endless' ? REVEAL13 : revealAt === 'goat' ? REVEAL15 : revealAt === 'tomb' ? REVEAL16 : REVEAL12; lx += (at.x - lx)*revealView; ly += (at.y - ly)*revealView; }
+  if (cine){ const c = cineK(), e = cine.kind === 'egg' ? eggSeat() : cine.kind === 'heron' ? ESCAPE_VIEW : cine.kind === 'fog' ? boat : {x: ISLE4.x - 70, y: ISLE4.y - 70}; lx = lx*(1-c) + e.x*c; ly = ly*(1-c) + e.y*c; }
   if (kingDying()){ const c = clamp(Math.min(king.t, 12 - king.t)/.8, 0, 1); lx = lx*(1-c) + king.x*c; ly = ly*(1-c) + king.y*c; }
   // The sorcerer kicked off his tower: over to the portal in the tar far below, where he falls and the Heron calls.
   if (tunnels && tunnels.kickT >= 0){ const c = clamp(tunnels.kickT/.8, 0, 1)*.7, ex = PORTAL_AT.x + TOWER_H, ey = PORTAL_AT.y + TOWER_H; lx = lx*(1-c) + ex*c; ly = ly*(1-c) + ey*c; }
@@ -6804,6 +7680,7 @@ function drawSea(){
   ctx.restore();
   // Island 2's shallows, out in the deep.
   if (goatIsle.seen) drawGoatSea(drawView, C.shallow, C.shore);
+  drawTombSea(drawView);
   if (onScreen(ISLE2.x, ISLE2.y, (ISLE2.r+340)*Z)){
     isoEllipse(ISLE2.x,ISLE2.y,ISLE2.r+330); ctx.fillStyle = '#20808B'; ctx.fill();
     isoEllipse(ISLE2.x,ISLE2.y,ISLE2.r+180); ctx.fillStyle = C.shallow; ctx.fill();
@@ -6834,7 +7711,7 @@ function drawSea(){
     for (let gy = Math.max(-GE,Math.floor(y0/G)*G); gy <= Math.min(WS+GE,y1); gy += G){
       const hsh = Math.sin(gx*12.9898+gy*78.233)*43758.5453, r = hsh - Math.floor(hsh);
       const wx = gx + r*90, wy = gy + ((r*7)%1)*90;
-      if (Math.hypot(wx-IX, wy-IY) < IR+30 || Math.hypot(wx-ISLE2.x, wy-ISLE2.y) < ISLE2.r+30 || (goatIsle.seen && Math.hypot(wx-GOAT_ISLE.x, wy-GOAT_ISLE.y) < GOAT_ISLE.r+30) || Math.hypot(wx-MAT.x, wy-MAT.y) < MAT.r+20 || onPlanks(wx, wy) || Math.hypot(wx-ISLE4.x, wy-ISLE4.y) < ISLE4.r+30 || Math.hypot(wx-ISLE5.x, wy-ISLE5.y) < ISLE5.r+30 || Math.hypot(wx-ISLE6.x, wy-ISLE6.y) < shore6(Math.atan2(wy-ISLE6.y, wx-ISLE6.x))+30 || Math.hypot(wx-ISLE7.x, wy-ISLE7.y) < ISLE7.r+30 || nearTwins(wx, wy, 30) || insideIsle11(wx, wy, 30) || insideIsle12(wx, wy, 30) || insideEndless(wx, wy, 30) || insideIsle14(wx, wy, 30) || (wx > BAR.x0 - 30 && wx < BAR.x1 + 30 && wy > BAR.y0 && wy < BAR.y1)) continue;
+      if (Math.hypot(wx-IX, wy-IY) < IR+30 || Math.hypot(wx-ISLE2.x, wy-ISLE2.y) < ISLE2.r+30 || (goatIsle.seen && Math.hypot(wx-GOAT_ISLE.x, wy-GOAT_ISLE.y) < GOAT_ISLE.r+30) || nearIsle16(wx, wy, 30) || Math.hypot(wx-MAT.x, wy-MAT.y) < MAT.r+20 || onPlanks(wx, wy) || Math.hypot(wx-ISLE4.x, wy-ISLE4.y) < ISLE4.r+30 || Math.hypot(wx-ISLE5.x, wy-ISLE5.y) < ISLE5.r+30 || Math.hypot(wx-ISLE6.x, wy-ISLE6.y) < shore6(Math.atan2(wy-ISLE6.y, wx-ISLE6.x))+30 || Math.hypot(wx-ISLE7.x, wy-ISLE7.y) < ISLE7.r+30 || nearTwins(wx, wy, 30) || insideIsle11(wx, wy, 30) || insideIsle12(wx, wy, 30) || insideEndless(wx, wy, 30) || insideIsle14(wx, wy, 30) || (wx > BAR.x0 - 30 && wx < BAR.x1 + 30 && wy > BAR.y0 && wy < BAR.y1)) continue;
       const sx = px(wx,wy), sy = py(wx,wy); if (sx<-40||sx>W+40||sy<-40||sy>H+40) continue;
       if (pastBuoys(wx, wy)){ // the deep's swell: bigger, slower, and every other one
         if (r > .5) continue;
@@ -6859,6 +7736,7 @@ function drawSea(){
   isoEllipse(BEACH.x,BEACH.y,BEACH.r); ctx.fillStyle = C.sand; ctx.fill();
   isoEllipse(IX-25,IY-12,150); ctx.fillStyle = C.grass; ctx.fill();
   if (goatIsle.seen) drawGoatFlat(drawView, C.foam, C.sand);
+  drawTombFlat(drawView, C.foam);
   if (onScreen(ISLE2.x, ISLE2.y, (ISLE2.r+40)*Z)){
     isoEllipse(ISLE2.x,ISLE2.y,ISLE2.r+9+Math.sin(T*1.3+4)*3); ctx.strokeStyle = C.foam; ctx.globalAlpha = .7; ctx.lineWidth = 4*Z; ctx.stroke(); ctx.globalAlpha = 1;
     isoEllipse(ISLE2.x,ISLE2.y,ISLE2.r); ctx.fillStyle = C.sand; ctx.fill();
@@ -7060,12 +7938,27 @@ function drawShip(s,o){
   if (o.sail){ const a = Lp(5,-15), b = Lp(5,15);
     ctx.beginPath(); ctx.moveTo(px(a[0],a[1]),py(a[0],a[1],z1+8*k)); ctx.lineTo(px(b[0],b[1]),py(b[0],b[1],z1+8*k));
     ctx.lineTo(px(b[0],b[1]),py(b[0],b[1],z1+40*k)); ctx.lineTo(px(a[0],a[1]),py(a[0],a[1],z1+40*k)); ctx.closePath();
-    ctx.fillStyle = o.sail; ctx.fill(); }
+    ctx.fillStyle = o.sail; ctx.fill();
+    if (o.jolly){ const a0 = [px(a[0],a[1]), py(a[0],a[1],z1+8*k)], b0 = [px(b[0],b[1]), py(b[0],b[1],z1+8*k)], a1y = py(a[0],a[1],z1+40*k);
+      drawJollySail([(a0[0]+b0[0])/2, (a0[1]+b0[1])/2 - (a0[1]-a1y)/2], [(b0[0]-a0[0])/2, (b0[1]-a0[1])/2], [0, (a0[1]-a1y)/2], o.sail); } }
   ctx.strokeStyle = o.mast; ctx.lineWidth = 2.2*Z; ctx.beginPath(); ctx.moveTo(mx,myB); ctx.lineTo(mx,myT); ctx.stroke();
   const fw = Math.sin(T*5 + s.x*.02)*3*Z;
   if (o.design){ drawFlagAt(mx, myT, 17*Z*k, 11*Z*k, o.design, fw, -1); return; }
   ctx.beginPath(); ctx.moveTo(mx,myT); ctx.lineTo(mx-15*Z*k, myT+5*Z*k+fw); ctx.lineTo(mx, myT+10*Z*k); ctx.closePath();
   ctx.fillStyle = o.flag; ctx.fill();
+}
+// A pirate's sail (ShipLook.jolly): a skull and crossbones in bone white, drawn in the sail's own frame (c its middle
+// on the screen, u half across it, v half down it) so it turns with the sail as the ship comes about.
+function drawJollySail(c, u, v, sail){
+  ctx.save(); ctx.transform(u[0], u[1], v[0], v[1], c[0], c[1]);
+  ctx.fillStyle = ctx.strokeStyle = '#EDE6D2'; ctx.lineCap = 'round'; ctx.lineWidth = .17;
+  ctx.beginPath(); ctx.moveTo(-.6, .14); ctx.lineTo(.6, .74); ctx.moveTo(.6, .14); ctx.lineTo(-.6, .74); ctx.stroke();
+  for (const [x, y] of [[-.6, .14], [.6, .74], [.6, .14], [-.6, .74]]){ ctx.beginPath(); ctx.arc(x, y, .11, 0, Math.PI*2); ctx.fill(); }
+  ctx.beginPath(); ctx.arc(0, -.3, .44, 0, Math.PI*2); ctx.fill(); ctx.fillRect(-.25, -.06, .5, .3);
+  ctx.fillStyle = sail; for (const x of [-.17, .17]){ ctx.beginPath(); ctx.arc(x, -.28, .12, 0, Math.PI*2); ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(0, -.13); ctx.lineTo(-.06, -.02); ctx.lineTo(.06, -.02); ctx.closePath(); ctx.fill();
+  for (const x of [-.09, .09]) ctx.fillRect(x - .02, .1, .04, .14);
+  ctx.restore();
 }
 // A designed flag at a screen point on its pole, w by h, flying left (dir -1) or right, rippled by wave.
 function drawFlagAt(sx, sy, w, h, f, wave, dir){
@@ -7332,10 +8225,11 @@ function drawWorldObjects(){
   if (leggy.count > 0 && !leggy.list.length){ const p = crateSeat(); list.push({d: boat.x+boat.y+.5, f: () => drawStinkCrate(drawView, p.x, p.y, p.z, leggy.count)}); }
   if (walker.shown) leggy.list.forEach((m, i) => { if (onScreen(m.x, m.y, 40*Z)) list.push({d: walkerDepth(m.x, m.y, build, pierD, null), f: () => drawLeggy(drawView, m, groundZ(m.x, m.y), i)}); });
   { const dp = petWalk.on && !(petFight && pfKey === petSave.walk) ? walkingDrawn() : null; if (dp){ const r = doodleRig(dp), w = petWalk;
-    if (walker.shown){ if (w.ashore && onScreen(w.x, w.y, 40*Z)) list.push({d: walkerDepth(w.x, w.y, build, pierD, null), f: () => drawWalking(drawView, r, w.x, w.y, groundZ(w.x, w.y), w.h, w.ph, w.walk, w.love, PET_LOVE_T)}); }
-    else { const p = petSeat(); list.push({d: boat.x+boat.y+.45, f: () => drawWalking(drawView, r, p.x, p.y, p.z, boat.h, w.ph, Math.min(1, Math.abs(boat.v)/80)*.4, w.love, PET_LOVE_T, .8)}); } } }
+    if (walker.shown){ if (w.ashore && onScreen(w.x, w.y, 40*Z)) list.push({d: walkerDepth(w.x, w.y, build, pierD, null), f: () => drawWalking(drawView, r, w.x, w.y, groundZ(w.x, w.y), w.h, w.ph, w.walk, w.love, PET_LOVE_T, 1, w.tipped())}); }
+    else { const p = petSeat(); list.push({d: boat.x+boat.y+.45, f: () => drawWalking(drawView, r, p.x, p.y, p.z, boat.h, w.ph, Math.min(1, Math.abs(boat.v)/80)*.4, w.love, PET_LOVE_T, .8, w.tipped())}); } } }
   if (deep.state !== 'down') list.push({d: deep.x + deep.y, f: () => deep.drawBody(drawView)});
   for (const d of seaBoss.deep) if (d.state !== 'down') list.push({d: d.x + d.y, f: () => d.drawBody(drawView)});
+  for (const d of fogBones) if (d instanceof DeepOne && !seaGone(d) && d.state !== 'down') list.push({d: d.x + d.y, f: () => d.drawBody(boneView(drawView))});
   list.push(...isle4Solids(drawView, isle4Look()));
   list.push(...isle5Solids(drawView, isle5Stage >= 1));
   list.push(...isle6Solids(drawView, (i) => (chests6 & (1 << i)) !== 0, (i, sx, sy) => drawPerched(drawView, birds6, i, sx, sy)));
@@ -7349,6 +8243,8 @@ function drawWorldObjects(){
   list.push(...isle11Solids(drawView, !catermanFree, isle7Stage >= 4));
   list.push(...isle12Solids(drawView));
   list.push(...gardenSolids(drawView));
+  list.push(...tombSolids(drawView, coffinsBurst, tombDoorOpen(), !!tombIsle.boss));
+  if (floor < 0 && onScreen(TOMB_ISLE.x, TOMB_ISLE.y, (TOMB_ISLE.r + 200)*Z)) for (const h of TOMB_HORDES) for (const u of h.list) if (u.state !== 'gone' && onScreen(u.x, u.y, 60*Z)) list.push({d: walkerDepth(u.x, u.y, build, pierD, null), f: () => h.drawUnit(drawView, u)}); { const l = leverSolid(drawView, leverK); if (l) list.push(l); } list.push(...merchantSolids16(drawView, merchantTalk));
   if (goatIsle.seen){ list.push(...goatSolids(drawView), ...goatHerdSolids(drawView, goatHerds.goats)); const c = cheeseCastleSolid(drawView); if (c) list.push(c); list.push(...goatyardSolids(drawView, gotchaT)); }
   list.push(...gardenPlantSolids(drawView, gardenIsle, gardenNow(), walker.state === 'ashore' && walker.dock === GARDEN_DOCK));
   list.push(...endlessSolids(drawView, walker.state === 'ashore' ? walker : boat, ctf ? {home: {pirate: ctf.flags.pirate.at === 'home', ninja: ctf.flags.ninja.at === 'home'}, shut: ctf.phase === 'gates'} : null));
@@ -7400,7 +8296,7 @@ function drawWorldObjects(){
   // The Honor Guard look, picked on the character screen, shows over whatever armour is worn; the hearts are the armour's.
   walker.armour = wornArmour(charLook, ARMOURS[HONOR_GUARD - 1].look, armourAt(armour)?.look ?? null); walker.knife = hasKnife(armour); walker.look = charLook;
   if (walker.shown){ walker.shirt = PAINTS[paint].hull;
-    list.push({d: walker.sortDepth(build, pierD, dog ? {x: dog.x, y: dog.y, d: pets.depth()} : null), f: () => { if (ctf) drawMyFlag(); walker.draw(drawView, 'solids'); if (wrapped()) drawCocoon(drawView, walker.x, walker.y, walker.z, T); }}); }
+    list.push({d: walker.sortDepth(build, pierD, dog ? {x: dog.x, y: dog.y, d: pets.depth()} : null), f: () => { if (ctf) drawMyFlag(); drawWalkerSeen(); if (wrapped()) drawCocoon(drawView, walker.x, walker.y, walker.z, T); }}); }
   list.sort((a,b) => a.d-b.d); for (const o of list) o.f();
 }
 function drawBuoys(){
@@ -7582,7 +8478,7 @@ function draw(){
       front: (c, X, Y, s) => { if (diver.cage) drawCageFront(c, X, Y, s, shaken(diver.cage)); },
       over: (c, X, Y, s) => { drawGiantGlow(c, X, Y, s, giants, diveT); drawFloorGulperGlow(c, X, Y, s, floorGulper, diveT); drawHunterGlow(c, X, Y, s, hunter, diveT); drawRemoroGlint(c, X, Y, s, remoro, diveT); }}
       : {loot: TRENCH_LOOT, found: (i) => lootTaken(trenchLoot, i), pearl: pearlReady(pearlDay, day), lurker})}); drawStick(); return; }
-  drawSea(); scene.draw(drawView, 'underwater'); drawFish(); drawSnookShadow(); scene.draw(drawView, 'surface'); drawTrenchMark(); drawAbyssMark(drawView); drawFloe(drawView, T); drawWakes(); drawNet(); { const st = seineStern(); drawSeine(drawView, seine, st.x, st.y); } for (const p of pots) if (onScreen(p.x, p.y, 60*Z)) drawPot(drawView, p, PAINTS[paint].hull); drawBuoys(); scene.draw(drawView, 'afloat'); drawWorldObjects(); drawFishing(); drawRod(); scene.draw(drawView, 'air'); if (goatIsle.up) drawGoatFog(drawView, goatIsle.seen ? goatLift / LIFT15 : 1); drawBirds6Air(drawView, birds6); if (onScreen(ISLE10.x, ISLE10.y, (ISLE10.r + 200)*Z)) drawPrairieAir(drawView, prairie10.flies); if (sprayFx) drawSprayPuff(drawView, sprayFx.x0, sprayFx.y0, sprayFx.x1, sprayFx.y1, sprayFx.t / .45); if (pondAt && pondLine.state !== 'idle') drawPondLine(drawView, px(walker.x, walker.y) + 4*Z, py(walker.x, walker.y, groundZ(walker.x, walker.y) + 14), pondAt.x, pondAt.y, pondLine.state, T); if (lilyAt && lilyLine.state !== 'idle') drawPondLine(drawView, px(walker.x, walker.y) + 4*Z, py(walker.x, walker.y, groundZ(walker.x, walker.y) + 14), lilyAt.x, lilyAt.y, lilyLine.state, T); if (koiNow) drawKoiLine(); drawFlies();
+  drawSea(); scene.draw(drawView, 'underwater'); drawFish(); drawSnookShadow(); scene.draw(drawView, 'surface'); drawTrenchMark(); drawAbyssMark(drawView); drawFloe(drawView, T); drawWakes(); drawNet(); { const st = seineStern(); drawSeine(drawView, seine, st.x, st.y); } for (const p of pots) if (onScreen(p.x, p.y, 60*Z)) drawPot(drawView, p, PAINTS[paint].hull); drawBuoys(); scene.draw(drawView, 'afloat'); drawWorldObjects(); drawFishing(); drawRod(); scene.draw(drawView, 'air'); if (goatIsle.up) drawGoatFog(drawView, goatIsle.seen ? goatLift / LIFT15 : 1); { const ashore = !walker.aboard && walker.dock === TOMB_DOCK, at = ashore ? walker : boat; drawTombFog(drawView, at.x, at.y, ashore ? CLEAR_LAND16 : CLEAR_SEA16, tombFogK); if (ashore && floor < 0){ drawTombSight(drawView, px(walker.x, walker.y), py(walker.x, walker.y, 10), tombIsle.torch ? TORCH_SIGHT16 : SIGHT_LAND16, tombFogK); drawLeverLamp(drawView, tombIsle.lever === true); } else if (walker.aboard && inFogSea(boat.x, boat.y, 300)) drawTombSight(drawView, px(boat.x, boat.y), py(boat.x, boat.y, 10), SIGHT_SEA, .94*(1 - revealView)); drawFogWall(drawView, FOG_GATE); drawFogWall(drawView, FOG_EXIT); if (fogFlash > 0){ ctx.fillStyle = `rgba(232,238,236,${fogFlash})`; ctx.fillRect(0, 0, W, H); } } drawBirds6Air(drawView, birds6); if (onScreen(ISLE10.x, ISLE10.y, (ISLE10.r + 200)*Z)) drawPrairieAir(drawView, prairie10.flies); if (sprayFx) drawSprayPuff(drawView, sprayFx.x0, sprayFx.y0, sprayFx.x1, sprayFx.y1, sprayFx.t / .45); if (pondAt && pondLine.state !== 'idle') drawPondLine(drawView, px(walker.x, walker.y) + 4*Z, py(walker.x, walker.y, groundZ(walker.x, walker.y) + 14), pondAt.x, pondAt.y, pondLine.state, T); if (lilyAt && lilyLine.state !== 'idle') drawPondLine(drawView, px(walker.x, walker.y) + 4*Z, py(walker.x, walker.y, groundZ(walker.x, walker.y) + 14), lilyAt.x, lilyAt.y, lilyLine.state, T); if (koiNow) drawKoiLine(); drawFlies();
 
   drawBoil();
   if (dark > .01 || warm > .01) drawNight();
@@ -7611,6 +8507,8 @@ function draw(){
   if (walker.aboard && (guide.state === 'out' || guide.state === 'perch')) indicator(guide.x, guide.y, '#DCE6F2', 'crow', !isle11Seen); // the crow let go, flying for land or waiting there
   else if (walker.aboard && isle11Seen && pastFar(boat.x, boat.y) && !(docked && dockHere === ISLE11_DOCK)) indicator(DOCK11.x, DOCK11.y, '#8FD08A', 'dock', false); // island 11, once found
   // Goat Isle past the buoys; its fog bank, still to sail into, from anywhere (the owner drove about and could not find it).
+  if (walker.aboard && inFogSea(boat.x, boat.y, 300)){ if (!(docked && dockHere === TOMB_DOCK)) indicator(DOCK16.x, DOCK16.y, '#B9C0B4', 'skull', !tombIsle.seen); indicator(FOG_EXIT.x, FOG_EXIT.y, '#EEF1F2', 'dock', false); }
+  else if (walker.aboard && pastBuoys(boat.x, boat.y) && tier() === TIER_NAME.length-1 && farFarOpen()) indicator(FOG_GATE.x, FOG_GATE.y, '#B9C0B4', 'skull', !tombIsle.seen); // the fog wall to Tomb Island's sea, past the white buoys, so only once they let the boat by // Tomb Island's jetty, in its fog
   if (walker.aboard && goatIsle.up && (pastBuoys(boat.x, boat.y) || !goatIsle.seen) && !(docked && dockHere === GOAT_DOCK)) indicator(DOCK15.x, DOCK15.y, '#EEF1F2', 'dock', !goatIsle.seen);
   if (walker.aboard && pastBuoys(boat.x, boat.y) && farOpen() && !(docked && dockHere === GARDEN_DOCK)) indicator(DOCK14.x, DOCK14.y, '#A8DC8E', 'sprout', !gardenIsle.seen); // the Garden Isle, out in the far deep
   if (walker.aboard && isle11Seen && pastFarFar(boat.x, boat.y) && !(docked && dockHere === ISLE12_DOCK)) indicator(DOCK12.x, DOCK12.y, '#E6DDC6', 'skull', !isle12Seen);
@@ -7653,7 +8551,7 @@ function drawStick(){ if (!joy.on || !started) return;
 // A stone room lit by torches, or the roof under the sky: the floor, the back wall, the stairs once open,
 // then whoever is in it in depth order, the spears, coconuts and bolts, and the floating text.
 function drawRoom(){
-  const R = ROOMS[floor], roof = R.roof, sunk = tower && tower.boss === boss3, under = R.kind === 'hall' || R.kind === 'demon' || R.kind === 'temple', skull = R.kind === 'skull';
+  const R = ROOMS[floor], roof = R.roof, sunk = tower && tower.boss === boss3, under = R.kind === 'hall' || R.kind === 'demon' || R.kind === 'temple', skull = R.kind === 'skull', tombR = R.kind === 'tomb' || R.kind === 'tombtop';
   const castle = R.kind === 'court' || R.kind === 'castle' || R.kind === 'throne' || R.kind === 'ruins' || R.kind === 'crypt';
   if (castle){ if (R.kind === 'court'){ drawCourtBack(drawView, R, W, H); drawPortal7(drawView, 1, GATE_PORTAL); } else if (R.kind === 'ruins') drawRuinsBack(drawView, R, W, H); else drawCastleBack(drawView, R, W, H);
     if (floor === THRONE) drawLockedDoor(drawView, LOCKED.x, LOCKED.y, isle7Stage >= 3); else if (floor === RUINS) drawSkullDoor(drawView, SKULL_DOOR.x, SKULL_DOOR.y, skullKey && isle7Stage >= 4);
@@ -7661,7 +8559,7 @@ function drawRoom(){
   else if (R.kind === 'nest'){ drawNestBack(drawView, R, W, H, nest.lit);
     if (towerWon){ ctx.strokeStyle = C.wood; ctx.lineWidth = 2.4*Z; ctx.beginPath(); ctx.moveTo(px(R.x,R.y),py(R.x,R.y,0)); ctx.lineTo(px(R.x,R.y),py(R.x,R.y,60)); ctx.stroke();
       drawFlagAt(px(R.x,R.y), py(R.x,R.y,60), 22*Z, 15*Z, flag || START_FLAG, Math.sin(T*5)*3*Z, 1); } }
-  else if (R.kind === 'arena') drawArenaBack(drawView, R, W, H);
+  else if (R.kind === 'arena'){ if (dim){ drawDimBack(drawView, R, W, H); drawEliteRing(); drawWizardFloor(); drawMuds(); drawSlowFloor(); drawFury(); } else drawArenaBack(drawView, R, W, H); }
   else if (R.kind === 'skrill'){ drawSkrillTop(drawView, R, W, H);
     // Beaten, your flag flies over his tower.
     if (skrillBeaten){ ctx.strokeStyle = C.wood; ctx.lineWidth = 2.4*Z; ctx.beginPath(); ctx.moveTo(px(R.x,R.y),py(R.x,R.y,0)); ctx.lineTo(px(R.x,R.y),py(R.x,R.y,60)); ctx.stroke();
@@ -7675,21 +8573,21 @@ function drawRoom(){
   else if (roof){ const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1A1440'); g.addColorStop(1, '#4B2E83'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let i=0;i<40;i++){ const hx = Math.sin(i*12.9898)*43758.5453, x = (hx - Math.floor(hx))*W, hy = Math.sin(i*78.233)*12345.678, y = (hy - Math.floor(hy))*H*.6;
       ctx.globalAlpha = .4 + .4*Math.sin(T*2 + i); ctx.fillRect(x, y, 2, 2); } ctx.globalAlpha = 1; }
-  else { ctx.fillStyle = sunk ? '#121A1A' : skull ? '#0E0A12' : '#15181D'; ctx.fillRect(0, 0, W, H); }
+  else { ctx.fillStyle = sunk ? '#121A1A' : skull ? '#0E0A12' : tombR ? '#0A100C' : '#15181D'; ctx.fillRect(0, 0, W, H); }
   // The back wall, its inside facing us, with torches.
   if (!roof){ for (let i=0;i<24;i++){ const a0 = Math.PI*.75 + i*Math.PI/24, a1 = a0 + Math.PI/24, h = 70;
       const x0 = R.x + Math.cos(a0)*R.r, y0 = R.y + Math.sin(a0)*R.r, x1 = R.x + Math.cos(a1)*R.r, y1 = R.y + Math.sin(a1)*R.r;
-      ctx.fillStyle = sunk ? (i%2 ? '#34433F' : '#3B4B46') : skull ? (i%2 ? '#1F1A26' : '#25202D') : i%2 ? '#3A3F46' : '#40464E'; ctx.beginPath(); ctx.moveTo(px(x0,y0),py(x0,y0,0)); ctx.lineTo(px(x1,y1),py(x1,y1,0)); ctx.lineTo(px(x1,y1),py(x1,y1,h)); ctx.lineTo(px(x0,y0),py(x0,y0,h)); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = sunk ? (i%2 ? '#34433F' : '#3B4B46') : skull ? (i%2 ? '#1F1A26' : '#25202D') : tombR ? (i%2 ? '#1E2620' : '#232C25') : i%2 ? '#3A3F46' : '#40464E'; ctx.beginPath(); ctx.moveTo(px(x0,y0),py(x0,y0,0)); ctx.lineTo(px(x1,y1),py(x1,y1,0)); ctx.lineTo(px(x1,y1),py(x1,y1,h)); ctx.lineTo(px(x0,y0),py(x0,y0,h)); ctx.closePath(); ctx.fill(); }
     for (const a of [Math.PI*.95, Math.PI*1.25, Math.PI*1.55]){ const x = R.x + Math.cos(a)*(R.r-2), y = R.y + Math.sin(a)*(R.r-2), fl = Math.sin(T*11 + a*3)*1.5;
-      ctx.globalCompositeOperation = 'lighter'; glow(x, y, 44, 60, skull ? 'rgba(170,90,255,.38)' : 'rgba(255,170,80,.35)'); ctx.globalCompositeOperation = 'source-over';
+      ctx.globalCompositeOperation = 'lighter'; glow(x, y, 44, 60, skull ? 'rgba(170,90,255,.38)' : tombR ? 'rgba(110,255,130,.36)' : 'rgba(255,170,80,.35)'); ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#5E3D1C'; ctx.fillRect(px(x,y)-1.5*Z, py(x,y,36), 3*Z, 8*Z);
-      ctx.fillStyle = skull ? '#C98BFF' : '#FFB347'; ctx.beginPath(); ctx.arc(px(x,y), py(x,y,46+fl), 3.4*Z, 0, Math.PI*2); ctx.fill(); } }
+      ctx.fillStyle = skull ? '#C98BFF' : tombR ? '#9CFF8A' : '#FFB347'; ctx.beginPath(); ctx.arc(px(x,y), py(x,y,46+fl), 3.4*Z, 0, Math.PI*2); ctx.fill(); } }
   // Island 3's walls are wet and weedy: strands hang down them, and the floor shines with puddles.
   if (sunk && !roof) for (let i=0;i<12;i++){ const a = Math.PI*.8 + i*Math.PI/14, x = R.x + Math.cos(a)*(R.r-1), y = R.y + Math.sin(a)*(R.r-1);
       ctx.strokeStyle = '#3F5A2A'; ctx.lineWidth = 2.4*Z; ctx.beginPath(); ctx.moveTo(px(x,y), py(x,y,70)); ctx.quadraticCurveTo(px(x,y)+Math.sin(T*1.5+i)*3*Z, py(x,y,52), px(x,y), py(x,y,38 + (i*7)%14)); ctx.stroke(); }
   // The floor.
-  isoEllipse(R.x, R.y, R.r); ctx.fillStyle = perch ? '#C9B48C' : roof ? (sunk ? '#A49C86' : '#7C848C') : sunk ? '#50605B' : skull ? '#3A3442' : '#59616B'; ctx.fill();
-  if (skull) drawSkullRoom(drawView, R);
+  isoEllipse(R.x, R.y, R.r); ctx.fillStyle = perch ? '#C9B48C' : roof ? (sunk ? '#A49C86' : '#7C848C') : sunk ? '#50605B' : skull ? '#3A3442' : tombR ? '#343A33' : '#59616B'; ctx.fill();
+  if (skull) drawSkullRoom(drawView, R); if (tombR) drawTombRoom16(drawView, R, floor, tombLidOff);
   if (sunk && !roof) for (const [dx, dy, r] of [[-40, 20, 18], [30, -35, 12], [50, 40, 15]]){ isoEllipse(R.x+dx, R.y+dy, r); ctx.fillStyle = 'rgba(150,200,210,.18)'; ctx.fill(); }
   for (const k of [.75, .5, .25]){ isoEllipse(R.x, R.y, R.r*k); ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 2*Z; ctx.stroke(); }
   if (roof){ for (let i=0;i<16;i++){ const a = i/16*Math.PI*2, x = R.x + Math.cos(a)*(R.r+4), y = R.y + Math.sin(a)*(R.r+4); if (Math.sin(a) + Math.cos(a) > .3) continue; box(x-6, y-6, 12, 12, 0, 12, sunk || perch ? '#B9AF95' : '#8F9893', sunk || perch ? '#D8D0BA' : '#B9C1BC'); }
@@ -7702,7 +8600,7 @@ function drawRoom(){
     for (let k=0;k<4;k++) box(st.x-16+k*5, st.y-16+k*5, 26-k*5, 26-k*5, 0, 6+k*6, '#8F9893', '#C3CAC5');
     isoEllipse(st.x, st.y, 24 + Math.sin(T*4)*2); ctx.strokeStyle = 'rgba(156,240,192,.7)'; ctx.lineWidth = 2.5*Z; ctx.stroke(); }
   // Who is in the room, back to front.
-  const actors = [{d: walker.x + walker.y, f: () => { walker.draw(drawView, 'solids'); if (wrapped()) drawCocoon(drawView, walker.x, walker.y, walker.z, T); }}];
+  const actors = [{d: walker.x + walker.y, f: () => { drawWalkerSeen(); if (wrapped()) drawCocoon(drawView, walker.x, walker.y, walker.z, T); }}];
   if (hordes[floor]) for (const u of hordes[floor].list) if (u.state !== 'gone') actors.push({d: u.x + u.y, f: () => hordes[floor].drawUnit(drawView, u)});
   if (floor === RUINS){ actors.push({d: POOL.x + POOL.y, f: () => oldOne.drawBody(drawView)});
     for (const c of COLUMNS) actors.push({d: c.x + c.y + c.r, f: () => drawColumn(drawView, c.x, c.y, c.r, c.h)});
@@ -7801,7 +8699,7 @@ function drawRoom(){
   if (R.kind === 'nest') drawNestFront(drawView, R);
   // The front rim, so the room reads as a room.
   if (!roof && R.kind !== 'demon' && R.kind !== 'arena'){ isoEllipse(R.x, R.y, R.r+4); ctx.strokeStyle = R.kind === 'hall' ? '#24413F' : '#2A2E34'; ctx.lineWidth = 6*Z; ctx.stroke(); }
-  scene.draw(drawView, 'air'); if (floor === RUINS) oldOne.draw(drawView, 'air'); drawFgBits(); if (sprayFx && tower === BARGE) drawSprayPuff(drawView, sprayFx.x0, sprayFx.y0, sprayFx.x1, sprayFx.y1, sprayFx.t / .45); drawFlies();
+  scene.draw(drawView, 'air'); if (floor === RUINS) oldOne.draw(drawView, 'air'); drawFgBits(); if (dim && tower === BARGE){ drawBolts(); drawZaps(); drawSheep(); drawClock(); drawHealerSky(); drawVines(); drawYouMarker(); } if (sprayFx && tower === BARGE) drawSprayPuff(drawView, sprayFx.x0, sprayFx.y0, sprayFx.x1, sprayFx.y1, sprayFx.t / .45); drawFlies();
   for (const q of sparks){ ctx.globalAlpha = 1 - q.age/q.life; ctx.fillStyle = q.c || (Math.random() < .5 ? '#FFFFFF' : '#E8D9FF'); star(px(q.x,q.y), py(q.x,q.y,q.z), 4*Z); } ctx.globalAlpha = 1;
   drawTexts();
   if (redFlash > 0){ ctx.fillStyle = `rgba(200,20,30,${redFlash*.8})`; ctx.fillRect(0, 0, W, H); }
@@ -7824,6 +8722,6 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__np = {toast, get goatIsle(){ return goatIsle; }, set goatIsle(v){ goatIsle = v; }, riseGoatIsle, GOAT_DOCK, goatHerds, CASTLE15_DOOR, GRAVES15, CAVE15_DOOR, get gc(){ return gc; }, GOAT_HALL, GOAT_THRONE, get camAt(){ return {x: cam.x, y: cam.y}; }, get endless(){ return endless; }, set endless(v){ endless = v; }, get ctf(){ return ctf; }, startCtf, endCtf, get ski(){ return ski; }, startSlalom, endSlalom, LIFT13, get th(){ return th; }, startTreehouse, endTreehouse, pressJump, TREE13, thAt(x, y){ const f = climbFrame(W, H, thTop, th, thCam, thRoom); return [f.X(x), f.Y(y)]; }, jacks, bunSan, squawk, poofs, LEADER13, get endlessTalk(){ return endlessTalk; }, DOCK13, ENDLESS_P_DOCK, ENDLESS_N_DOCK, fromEndless, toEndless, mermaids, sirens, get hpNow(){ return hp; }, set hpNow(v){ hp = v; hudHull(); }, get merSong(){ return merSong; }, startMerSong, get merSinger(){ return merSinger; }, get paint(){ return paint; }, get mer(){ return mer; }, set mer(v){ mer = v; }, MER_ROCKS, ROCKS, get droneFish(){ return droneFish; }, startDroneFish, pressDrone, get droneFly(){ return droneFly; }, get drone(){ return drone; }, set drone(v){ drone = v; }, get droneOpen(){ return droneOpen; }, openDroneCard, startDrone, endDrone, get tarRing(){ return tarRing; }, startTarRing, TAR_ARENA, get kingOwed(){ return kingOwed; }, ISLE5_REEF, kraken, KRAKEN_LAIR: LAIR, get krakenBeaten(){ return krakenBeaten; }, set krakenBeaten(v){ krakenBeaten = v; }, get krakenFoot(){ return krakenFoot; }, krakenAshore, skrill, prison, SKRILL_TOP, get skrillBeaten(){ return skrillBeaten; }, set skrillBeaten(v){ skrillBeaten = v; }, tarEel, tarTents, get eelStage(){ return eelStage; }, set eelStage(v){ eelStage = v; }, get chemHp(){ return chemHp; }, setChemHp(n){ chemHp = n; hudChem(); }, tarEelAt(){ const e = tarEel; return [px(e.x, e.y), py(e.x, e.y, 60)]; }, tarDragon, tarDragonAt(){ const d = tarDragon; return [px(d.x, d.y), py(d.x, d.y, tarIsleZ(d.x, d.y) + d.z + 14)]; }, tarLeader, get tarLeaderBeaten(){ return tarLeaderBeaten; }, set tarLeaderBeaten(v){ tarLeaderBeaten = v; }, tarFolk, tarFolkAt(i){ const g = tarFolk.list[i]; return g ? [px(g.x, g.y), py(g.x, g.y, 20)] : null; }, get tarSail(){ return tarSail; }, get tarAshore(){ return tarAshore; }, get tarIsleSeen(){ return tarIsleSeen; }, TAR_ISLE, ISLE_BERTH, JETTY_END, TOWER_DOOR, get tarFish(){ return {schools: tarToday(), taken: tarTakenNow(), bucket: tarBucket, caught: tarCaught, day}; }, tarRod, useTarRod, TAR_BERTH, startTarSail, HQ_HEAP, armouryAt: (id) => { const i = +id.slice(1), p = id[0] === 'a' ? armourStandAt(i) : weaponRackAt(i); return {x: ROOMS[THRONE].x + p.dx, y: ROOMS[THRONE].y + p.dy}; }, HQ_FISH_FRONT, get fishCaught(){ return fishCaught(); }, trophyStand: (i) => { const t = standAt(i); return {x: ROOMS[HALL_B].x + t.dx, y: ROOMS[HALL_B].y + t.dy}; }, get trophiesWon(){ return trophiesWon(beaten()); }, HQ_ROSTER, HQ_WAIT, get stay(){ return [...stay]; }, get rosterOpen(){ return rosterOpen; }, get friendsHad(){ return haveFriends(); }, enterTunnels, get tunnels(){ return tunnels; }, STEALTH_START, STEALTH_GOAL, ROOF_START, SORC_AT, BRIDGE_MISSIONS, BRIDGE_TARDOCK, get stealth1(){ return stealth1; }, get invis(){ return invis; }, get invisT(){ return invisT; }, METAL_BRIDGE, BRIDGE_DOOR, get bridgeSeen(){ return bridgeSeen; }, get bridgeIn(){ return bridgeIn; }, BRIDGE_OBS, BRIDGE_HUB: HUB_DOORS.map(d => ({to: d.to, ...doorStep(BRIDGE_OBS, d.a)})), bridgeBack: (i) => doorStep(i, BACK_A), BRIDGE_THINGS, CASTLE_LANDING, get viaLanding(){ return viaLanding; }, get mapFishN(){ return hq.tower ? mapFish(schools, dark).length : 0; }, HQ_TOWER_DOOR, get sharp(){ return sharp; }, HQ_FORGE, get hq(){ return hq; }, get gardenDay(){ return gardenDay; }, HQ_PLANS, HQ_GARDEN, get hqOpen(){ return hqOpen; }, ABYSS, abyssSh, remoro, giants, floorGulper, hunter, get hunterDay(){ return hunterDay; }, get remoroDay(){ return remoroDay; }, set remoroDay(v){ remoroDay = v; }, get abyssSeen(){ return abyssSeen; }, get abyssDown(){ return abyssDown; }, get seaReapers(){ return seaReapers; }, get seaStars(){ return seaStars; }, get seaIsle(){ return !!seaIsleNear(); }, get seaTarK(){ return seaTarK(); }, get seaDock(){ return !!seaDockNear(); }, get seaFight(){ return seaFight; }, get seaWon(){ return seaWon; }, seaBoss, endSea, SEA_ARENA, HQ_BED, screenOf(x, y){ return [px(x, y), py(x, y, 0)]; }, get viewSize(){ return [W, H]; }, get scope(){ return scope ? {i: scope.i, name: seenLeviathans()[scope.i]?.name ?? ''} : null; }, openScope, closeScope, turnScope, HQ_SCOPE, mapBeasts, get honey(){ return honey; }, set honey(v){ honey = v; }, get hiveDay(){ return hiveDay; }, HIVE10, hiveAt, tapHive, honeyNow, get honeyAt(){ const t = honeyTarget(); return t === reaper ? 'sea' : t ? 'land' : null; }, get barge(){ return barge; }, set barge(v){ barge = v; }, get bargeWins(){ return bargeWins; }, startBarge, openBarge, bargeCamps, bargeGorillas, bargeGators, bargeLancers, get bargeFighters(){ return bargeFighters; }, bargeBoss, ARENAS, get bargeOn(){ return tower === BARGE; }, forgotten2, CRYPT, SKULL_DOOR, PORTAL11_FRONT, get cryptWon(){ return cryptWon; }, set cryptWon(v){ cryptWon = v; }, get castleHQ(){ return castleHQ; }, get scanner(){ return scanner; }, set scanner(v){ scanner = v; }, get scanned(){ return scanned; }, get scanAt(){ const s = scanTarget(); return s ? s.kind : null; }, startScan, get saveCode(){ return saveCode; }, get cloudState(){ return cloudState; }, get fgScene(){ return fgScene; }, HQ_POLE, lagoonFolk, get divePals(){ return divePals; }, get skullKey(){ return skullKey; }, set skullKey(v){ skullKey = v; }, SKULL_KEY, LAGOON11, craftAt(k){ const c = flotilla.crafts.find(c => c.kind === k); return c && c.placed ? [px(c.x, c.y), py(c.x, c.y, 10)] : null; }, DOCK11, PORTAL11, CLEARING11, SHOP_DOOR11, brother, caterman, get catermanFree(){ return catermanFree; }, set catermanFree(v){ catermanFree = v; }, brotherAt(){ return [px(brother.x, brother.y), py(brother.x, brother.y, 40)]; }, get isle11Seen(){ return isle11Seen; }, set isle11Seen(v){ isle11Seen = v; }, ISLE11, PERCH11, get isle12Seen(){ return isle12Seen; }, boneMen, displacers, dispAim, skullMen, skullBeasts, SKULL_FLOORS, bargeMen, bargeBeasts, bargeTar, BRIDGE_ROOF, get orbOpen(){ return orbOpen; }, get revealView(){ return revealView; }, ISLE12, DOCK12, TOWER12_DOOR, fromSkull, GARDEN_DOCK, ISLE14, DOCK14, fromGarden, get gardenIsle(){ return gardenIsle; }, set gardenIsle(v){ gardenIsle = v; }, get gardenSkew(){ return gardenSkew; }, set gardenSkew(v){ gardenSkew = v; }, get gardenSeed(){ return gardenSeed; }, get gardenTool(){ return gardenTool; }, set gardenTool(v){ gardenTool = v; }, LILY_POND, lilyLine, useLily, get lilyShown(){ return lilyShown; }, get koiNow(){ return koiNow; }, set koiPull(v){ koiPull = v; }, guide, letCrowGo, get crowGoShown(){ return crowGoShown; }, get farFarOpen(){ return farFarOpen(); }, get charLook(){ return charLook; }, openChar, closeChar, get charOpen(){ return charOpen; }, get walkerAt(){ return [px(walker.x, walker.y), py(walker.x, walker.y, walker.z + 12)]; }, get heronFled(){ return heronFled; }, set heronFled(v){ heronFled = v; }, escapeAt, get sub(){ return sub; }, set sub(v){ sub = v; }, get subDive(){ return subDive; }, get subFound(){ return subFound; }, get diveShown(){ return diveShown; }, get badges(){ return badges; }, wearBadges, renderBadges, WEARER, sunken, get finder(){ return finder; }, set finder(v){ finder = v; }, get sunkenFound(){ return sunkenFound; }, sunkenToward, seaClear, crows, FEEDER10, get feederFull(){ return feederFull; }, get crowsOwned(){ return crowsOwned; }, set crowsOwned(v){ crowsOwned = v; }, set bread(v){ bread = v; }, feederAt, crowAt, tapFeeder, tapCrow, answerCrow, get crowCard(){ return crowCard; }, get crowAsk(){ return crowAsk; }, get isle10Seen(){ return isle10Seen; }, pelican, ROOF10, DOOR10, get pelicanBeaten(){ return pelicanBeaten; }, get bread(){ return bread; }, pelicanAt(){ return [px(pelican.x, pelican.y), py(pelican.x, pelican.y, pelican.z + 12)]; }, gorillas, gorillaAt(i){ const g = gorillas.list[i]; return g ? [px(g.x, g.y), py(g.x, g.y, 12)] : null; }, spider10, WEB, get webT(){ return webT; }, get wrapped(){ return wrapped(); }, get bugSpray(){ return bugSpray; }, set bugSpray(v){ bugSpray = v; }, sprayNow, get sprayShown(){ return sprayShown; }, swamp10, swampAt(k, i){ const t = swamp10.targets().find(t => t.k === k && t.i === i); return t ? [px(t.x, t.y), py(t.x, t.y, t.z)] : null; }, gators, gatorAt(i){ const g = gators.list[i]; return g ? [px(g.x, g.y), py(g.x, g.y, 6)] : null; }, oldMan, OLDMAN10, get oldManAt(){ return oldManAt(); }, talkToOldMan, get storeOpen(){ return storeOpen; }, get snacks(){ return snacks; }, get appleT(){ return appleT; }, get carrotT(){ return carrotT; }, eatSnack, DAD_JOKES, pondLine, pondBirds, usePond, get pondAt(){ return pondAt; }, get pondShown(){ return pondShown; }, POND, prairie10, prairieAt(k, i){ const t = prairie10.targets().find(t => t.k === k && t.i === i); return t ? [px(t.x, t.y), py(t.x, t.y, t.z)] : null; }, muffin, leggy, birds6, palms6: PALMS6, wetSand, leggyAt(i){ const m = leggy.list[i]; return m ? [px(m.x, m.y), py(m.x, m.y, groundZ(m.x, m.y) + 9)] : null; }, get junk(){ return junk; }, set junk(v){ junk = v; hudJunk(); }, get muffins(){ return muffins; }, setHearts(n){ hearts = n; heartT = 0; hudHearts(); }, get bakerAt(){ return [px(BAKER.x, BAKER.y), py(BAKER.x, BAKER.y, DECK_Z + 18)]; }, get cine(){ return cine; }, monkeys7, get isle7Seen(){ return isle7Seen; }, get isle7Stage(){ return isle7Stage; }, set isle7Stage(v){ isle7Stage = v; }, get portalOpen(){ return portalOpen; }, boss7, roofMonkeys, hordes, forgotten, lancers, oldOne, get soulArmour(){ return soulArmour; }, allies, bonesPal, cat, warrior, get catAt(){ return catAt(); }, deep, cth, get isle6Stage(){ return isle6Stage; }, set isle6Stage(v){ isle6Stage = v; }, get isle5Seen(){ return isle5Seen; }, get isle6Seen(){ return isle6Seen; }, get chests6(){ return chests6; }, CHESTS6, king, get isle5Stage(){ return isle5Stage; }, isle4Look, anchorer, tarling, get isle4Stage(){ return isle4Stage; }, set isle4Stage(v){ isle4Stage = v; }, get isle3Seen(){ return isle3Seen; }, get isle3Stage(){ return isle3Stage; }, boss3, swordsman, demons, demonMonkeys, warlock, wboat, rare, lev, leviathan, turtles, get turtleSwims(){ return turtleSwims; }, cthulu, angler, gulper, serpent, get meteorSeen(){ return meteorSeen; }, reaper, get reaperSeen(){ return reaperSeen; }, landReaper, get reaperLandSeen(){ return reaperLandSeen; }, get reaperRematch(){ return reaperRematch; }, get oldOwed(){ return oldOwed; }, get reaperEgg(){ return reaperEgg; }, set reaperEgg(v){ reaperEgg = v; }, get eggDay(){ return eggDay; }, set eggDay(v){ eggDay = v; }, get hatchT(){ return hatchT; }, get eggT(){ return eggT(); }, baby, flotilla, warriorPal: warrior, get babyAt(){ return babyAt(); }, tapBaby, NEST6, get icing(){ return icing; }, get iceRun(){ return iceRun; }, get iceSeen(){ return iceSeen; }, get iceRuns(){ return iceRuns; }, get iceLoot(){ return iceLoot; }, ICE_FLOE, neil, tapNeil, get neilAt(){ return neilAt(); }, get iceSeal(){ return iceSeal; }, startIce, iceDrop, FLOE_BASE, driven, get harpoonTarget(){ const t = harpoonTarget(); return t ? t.k : null; }, fireHarpoon, shallows, monkeys, floors, boss, get floor(){ return floor; }, get towerTaken(){ return towerTaken; }, get hearts(){ return hearts; }, get masks(){ return masks; }, get spear(){ return spear; }, set spear(v){ spear = v; refreshShop(); }, get armour(){ return armour; }, set armour(v){ armour = v; hearts = maxHearts(); hudHearts(); refreshShop(); }, get maxHearts(){ return maxHearts(); }, lionfish, rod, get lionSeen(){ return lionSeen; }, get lionCaught(){ return lionCaught; }, get aquarium(){ return aquarium; }, get bases(){ return bases; }, BASES, get pots(){ return pots; }, get diving(){ return diving; }, diver, startDive, trenchSh, get diveAim(){ return diveAim; }, diveThrow, get diveT(){ return diveT; }, get trenchSeen(){ return trenchSeen; }, get trenchDeep(){ return trenchDeep; }, storm, get stormE(){ return stormE; }, get stormSeen(){ return stormSeen; }, get charter(){ return charter; }, get charterOffer(){ return charterOffer; }, get chartersRun(){ return chartersRun; }, get trenchLoot(){ return trenchLoot; }, get wreckChest(){ return wreckChest; }, get diveSite(){ return diveSite; }, boneSharks, WRECK, WRECK_CHEST, get pearlDay(){ return pearlDay; }, TRENCH_LOOT, lurker, get lurkerSeen(){ return lurkerSeen; }, get lurkerStung(){ return lurkerStung; }, TRENCH, tapPot, swallow, seine, get haulLeft(){ return haul.length; }, toggleSeine, naga, get nagaFree(){ return nagaFree; }, NAGA_CAGE, get isle8Seen(){ return isle8Seen; }, hired8, hired9, hiredBoats, heron, heron9, nest, nestHorde, NEST9, necroPal, otter, tapOtter, OTTER_HOME, get heronStage(){ return heronStage; }, set heronStage(v){ heronStage = v; }, ROOF8, ISLE8, ISLE9, BAR, DOOR8, DOOR9, set aquarium(v){ aquarium = v; refreshShop(); }, get tankOpen(){ return tankOpen; }, tankView, openTank, closeTank, AQUARIUM, get netCut(){ return netCut(); }, get mending(){ return mendT > 0; }, get sailedShare(){ return sailedShare(sailed); }, get mapOpen(){ return mapOpen; }, get helpOpen(){ return !elHelp.hidden; }, get radarOn(){ return radarOn(); }, radarBlips, checkForUpdate, get updateReady(){ return updateReady; }, coastGuard, get radioDay(){ return radioDay; }, set radioDay(v){ radioDay = v; }, openMap, closeMap, mapMarks, get swallowing(){ return swallowT > 0; }, get hp(){ return hp; }, walker, get dogAt(){ const d = pets.dog; return d ? [px(d.x, d.y), py(d.x, d.y, d.z + 12)] : null; }, get petted(){ return petted; }, jellies, pets, whales, mantas, snook, get fight(){return fight;}, SNOOK_SPOT, gear, set coins(v){coins=v; hud(); refreshShop();}, get day(){return day;}, first, get earned(){return earned;}, set earned(v){earned=v;}, get market(){return market;}, get clock(){return clock;}, set clock(v){clock=v;}, get keys(){return keyMode;}, set keys(v){keyMode=v; keysLabel();}, get ambience(){return !!ambience;}, get phase(){return phase;}, boat, net, schools, pirate, sharks, flotsam, drift, pods: dolphins.pods, lv, DOCK, set build(v){build=v;}, set wood(v){wood=v; hudWood(); refreshShop();}, get hold(){return holdTotal;}, get coins(){return coins;}};
+window.__np = {toast, get experimental(){ return experimental; }, set experimental(v){ experimental = v; refreshShop(); }, get dims(){ return dims; }, set dims(v){ dims = v; refreshShop(); }, get dim(){ return dim; }, get fury(){ return fury; }, druidBasic, druidPower, get vines(){ return vines; }, get druidForm(){ return druidForm; }, healerBasic, healerLight, get stars(){ return stars; }, get sunUsed(){ return sunUsed; }, mageBasic, mageTrickDo, get sheep(){ return sheep; }, get slowT(){ return slowT; }, get gclock(){ return gclock; }, wdBasic, wdHex, get muds(){ return muds; }, necroBasic, necroRite, get souls(){ return souls; }, get corpses(){ return corpses; }, allies, assassinBasic, assassinTrick, get vanishT(){ return vanishT; }, paladinBasic, paladinPrayer, get blessings(){ return blessings; }, warriorBasic, warriorAbility, wizardBasic, wizardSpell, get ward(){ return ward; }, get puddles(){ return puddles; }, get bolts(){ return bolts; }, get furyMove(){ return furyMove; }, firePortal, enterDim, roundPick, dimFoes, get dimHps(){ return dimFoes().filter(f => !f[2]).map(f => f[0].hp); }, get tombIsle(){ return tombIsle; }, set tombIsle(v){ tombIsle = v; tombFogK = v.lever ? 0 : 1; leverK = v.lever ? 1 : 0; }, get tombFogK(){ return tombFogK; }, LEVER16, MERCHANT16, get store16Open(){ return store16Open; }, TOMB_HORDES, COFFINS16, coffinsBurst, TOMB_CASTLE, castleHordes, topHorde, CASTLE16_DOOR, stairsHere(){ return stairs(floor); }, TOMB_DOCK, TOMB_ISLE, get goatIsle(){ return goatIsle; }, set goatIsle(v){ goatIsle = v; }, riseGoatIsle, GOAT_DOCK, goatHerds, CASTLE15_DOOR, GRAVES15, CAVE15_DOOR, get gc(){ return gc; }, GOAT_HALL, GOAT_THRONE, get camAt(){ return {x: cam.x, y: cam.y}; }, get endless(){ return endless; }, set endless(v){ endless = v; }, get ctf(){ return ctf; }, startCtf, endCtf, get ski(){ return ski; }, startSlalom, endSlalom, LIFT13, get th(){ return th; }, startTreehouse, endTreehouse, pressJump, TREE13, thAt(x, y){ const f = climbFrame(W, H, thTop, th, thCam, thRoom); return [f.X(x), f.Y(y)]; }, jacks, bunSan, squawk, poofs, LEADER13, get endlessTalk(){ return endlessTalk; }, DOCK13, ENDLESS_P_DOCK, ENDLESS_N_DOCK, fromEndless, toEndless, mermaids, sirens, get hpNow(){ return hp; }, set hpNow(v){ hp = v; hudHull(); }, get merSong(){ return merSong; }, startMerSong, get merSinger(){ return merSinger; }, get paint(){ return paint; }, get mer(){ return mer; }, set mer(v){ mer = v; }, MER_ROCKS, ROCKS, get droneFish(){ return droneFish; }, startDroneFish, pressDrone, get droneFly(){ return droneFly; }, get drone(){ return drone; }, set drone(v){ drone = v; }, get droneOpen(){ return droneOpen; }, openDroneCard, startDrone, endDrone, get tarRing(){ return tarRing; }, startTarRing, TAR_ARENA, get kingOwed(){ return kingOwed; }, ISLE5_REEF, kraken, KRAKEN_LAIR: LAIR, get krakenBeaten(){ return krakenBeaten; }, set krakenBeaten(v){ krakenBeaten = v; }, get krakenFoot(){ return krakenFoot; }, krakenAshore, skrill, prison, SKRILL_TOP, get skrillBeaten(){ return skrillBeaten; }, set skrillBeaten(v){ skrillBeaten = v; }, tarEel, tarTents, get eelStage(){ return eelStage; }, set eelStage(v){ eelStage = v; }, get chemHp(){ return chemHp; }, setChemHp(n){ chemHp = n; hudChem(); }, tarEelAt(){ const e = tarEel; return [px(e.x, e.y), py(e.x, e.y, 60)]; }, tarDragon, tarDragonAt(){ const d = tarDragon; return [px(d.x, d.y), py(d.x, d.y, tarIsleZ(d.x, d.y) + d.z + 14)]; }, tarLeader, get tarLeaderBeaten(){ return tarLeaderBeaten; }, set tarLeaderBeaten(v){ tarLeaderBeaten = v; }, tarFolk, tarFolkAt(i){ const g = tarFolk.list[i]; return g ? [px(g.x, g.y), py(g.x, g.y, 20)] : null; }, get tarSail(){ return tarSail; }, get tarAshore(){ return tarAshore; }, get tarIsleSeen(){ return tarIsleSeen; }, TAR_ISLE, ISLE_BERTH, JETTY_END, TOWER_DOOR, get tarFish(){ return {schools: tarToday(), taken: tarTakenNow(), bucket: tarBucket, caught: tarCaught, day}; }, tarRod, useTarRod, TAR_BERTH, startTarSail, HQ_HEAP, armouryAt: (id) => { const i = +id.slice(1), p = id[0] === 'a' ? armourStandAt(i) : weaponRackAt(i); return {x: ROOMS[THRONE].x + p.dx, y: ROOMS[THRONE].y + p.dy}; }, HQ_FISH_FRONT, get fishCaught(){ return fishCaught(); }, trophyStand: (i) => { const t = standAt(i); return {x: ROOMS[HALL_B].x + t.dx, y: ROOMS[HALL_B].y + t.dy}; }, get trophiesWon(){ return trophiesWon(beaten()); }, HQ_ROSTER, HQ_WAIT, get stay(){ return [...stay]; }, get rosterOpen(){ return rosterOpen; }, get friendsHad(){ return haveFriends(); }, enterTunnels, get tunnels(){ return tunnels; }, STEALTH_START, STEALTH_GOAL, ROOF_START, SORC_AT, BRIDGE_MISSIONS, BRIDGE_TARDOCK, get stealth1(){ return stealth1; }, get invis(){ return invis; }, get invisT(){ return invisT; }, METAL_BRIDGE, BRIDGE_DOOR, get bridgeSeen(){ return bridgeSeen; }, get bridgeIn(){ return bridgeIn; }, BRIDGE_OBS, BRIDGE_HUB: HUB_DOORS.map(d => ({to: d.to, ...doorStep(BRIDGE_OBS, d.a)})), bridgeBack: (i) => doorStep(i, BACK_A), BRIDGE_THINGS, CASTLE_LANDING, get viaLanding(){ return viaLanding; }, get mapFishN(){ return hq.tower ? mapFish(schools, dark).length : 0; }, HQ_TOWER_DOOR, get sharp(){ return sharp; }, HQ_FORGE, get hq(){ return hq; }, get gardenDay(){ return gardenDay; }, HQ_PLANS, HQ_GARDEN, get hqOpen(){ return hqOpen; }, ABYSS, abyssSh, remoro, giants, floorGulper, hunter, get hunterDay(){ return hunterDay; }, get remoroDay(){ return remoroDay; }, set remoroDay(v){ remoroDay = v; }, get abyssSeen(){ return abyssSeen; }, get abyssDown(){ return abyssDown; }, get seaReapers(){ return seaReapers; }, get seaStars(){ return seaStars; }, get seaIsle(){ return !!seaIsleNear(); }, get seaTarK(){ return seaTarK(); }, get seaDock(){ return !!seaDockNear(); }, get seaFight(){ return seaFight; }, get seaWon(){ return seaWon; }, seaBoss, endSea, SEA_ARENA, get fogBones(){ return fogBones; }, summon, PASSAGE16, takePassage, setDay(v){ day = v; }, get cineKind(){ return cine ? cine.kind : null; }, BONE_SPOTS, boneDown, HQ_BED, screenOf(x, y){ return [px(x, y), py(x, y, 0)]; }, get viewSize(){ return [W, H]; }, get scope(){ return scope ? {i: scope.i, name: seenLeviathans()[scope.i]?.name ?? ''} : null; }, openScope, closeScope, turnScope, HQ_SCOPE, mapBeasts, get honey(){ return honey; }, set honey(v){ honey = v; }, get hiveDay(){ return hiveDay; }, HIVE10, hiveAt, tapHive, honeyNow, get honeyAt(){ const t = honeyTarget(); return t === reaper ? 'sea' : t ? 'land' : null; }, get barge(){ return barge; }, set barge(v){ barge = v; }, get bargeWins(){ return bargeWins; }, startBarge, openBarge, bargeCamps, bargeGorillas, bargeGators, bargeLancers, get bargeFighters(){ return bargeFighters; }, bargeBoss, ARENAS, get bargeOn(){ return tower === BARGE; }, forgotten2, CRYPT, SKULL_DOOR, PORTAL11_FRONT, get cryptWon(){ return cryptWon; }, set cryptWon(v){ cryptWon = v; }, get castleHQ(){ return castleHQ; }, get scanner(){ return scanner; }, set scanner(v){ scanner = v; }, get scanned(){ return scanned; }, get scanAt(){ const s = scanTarget(); return s ? s.kind : null; }, startScan, get saveCode(){ return saveCode; }, get cloudState(){ return cloudState; }, get fgScene(){ return fgScene; }, HQ_POLE, lagoonFolk, get divePals(){ return divePals; }, get skullKey(){ return skullKey; }, set skullKey(v){ skullKey = v; }, SKULL_KEY, LAGOON11, craftAt(k){ const c = flotilla.crafts.find(c => c.kind === k); return c && c.placed ? [px(c.x, c.y), py(c.x, c.y, 10)] : null; }, DOCK11, PORTAL11, CLEARING11, SHOP_DOOR11, brother, caterman, get catermanFree(){ return catermanFree; }, set catermanFree(v){ catermanFree = v; }, brotherAt(){ return [px(brother.x, brother.y), py(brother.x, brother.y, 40)]; }, get isle11Seen(){ return isle11Seen; }, set isle11Seen(v){ isle11Seen = v; }, ISLE11, PERCH11, get isle12Seen(){ return isle12Seen; }, boneMen, displacers, dispAim, skullMen, skullBeasts, SKULL_FLOORS, bargeMen, bargeBeasts, bargeTar, BRIDGE_ROOF, get orbOpen(){ return orbOpen; }, get revealView(){ return revealView; }, ISLE12, DOCK12, TOWER12_DOOR, fromSkull, GARDEN_DOCK, ISLE14, DOCK14, fromGarden, get gardenIsle(){ return gardenIsle; }, fruitValue, get audioState(){ return getContext()?.state ?? 'none'; }, set gardenIsle(v){ gardenIsle = v; }, get gardenSkew(){ return gardenSkew; }, set gardenSkew(v){ gardenSkew = v; }, get gardenSeed(){ return gardenSeed; }, get gardenTool(){ return gardenTool; }, set gardenTool(v){ gardenTool = v; }, LILY_POND, lilyLine, useLily, get lilyShown(){ return lilyShown; }, get koiNow(){ return koiNow; }, set koiPull(v){ koiPull = v; }, guide, letCrowGo, get crowGoShown(){ return crowGoShown; }, get farFarOpen(){ return farFarOpen(); }, get charLook(){ return charLook; }, openChar, closeChar, get charOpen(){ return charOpen; }, get walkerAt(){ return [px(walker.x, walker.y), py(walker.x, walker.y, walker.z + 12)]; }, get heronFled(){ return heronFled; }, set heronFled(v){ heronFled = v; }, escapeAt, get sub(){ return sub; }, set sub(v){ sub = v; }, get subDive(){ return subDive; }, get subFound(){ return subFound; }, get diveShown(){ return diveShown; }, get badges(){ return badges; }, wearBadges, renderBadges, WEARER, sunken, get finder(){ return finder; }, set finder(v){ finder = v; }, get sunkenFound(){ return sunkenFound; }, sunkenToward, seaClear, crows, FEEDER10, get feederFull(){ return feederFull; }, get crowsOwned(){ return crowsOwned; }, set crowsOwned(v){ crowsOwned = v; }, set bread(v){ bread = v; }, feederAt, crowAt, tapFeeder, tapCrow, answerCrow, get crowCard(){ return crowCard; }, get crowAsk(){ return crowAsk; }, get isle10Seen(){ return isle10Seen; }, pelican, ROOF10, DOOR10, get pelicanBeaten(){ return pelicanBeaten; }, get bread(){ return bread; }, pelicanAt(){ return [px(pelican.x, pelican.y), py(pelican.x, pelican.y, pelican.z + 12)]; }, gorillas, gorillaAt(i){ const g = gorillas.list[i]; return g ? [px(g.x, g.y), py(g.x, g.y, 12)] : null; }, spider10, WEB, get webT(){ return webT; }, get wrapped(){ return wrapped(); }, get bugSpray(){ return bugSpray; }, set bugSpray(v){ bugSpray = v; }, sprayNow, get sprayShown(){ return sprayShown; }, swamp10, swampAt(k, i){ const t = swamp10.targets().find(t => t.k === k && t.i === i); return t ? [px(t.x, t.y), py(t.x, t.y, t.z)] : null; }, gators, gatorAt(i){ const g = gators.list[i]; return g ? [px(g.x, g.y), py(g.x, g.y, 6)] : null; }, oldMan, OLDMAN10, get oldManAt(){ return oldManAt(); }, talkToOldMan, get storeOpen(){ return storeOpen; }, get snacks(){ return snacks; }, get appleT(){ return appleT; }, get carrotT(){ return carrotT; }, eatSnack, DAD_JOKES, pondLine, pondBirds, usePond, get pondAt(){ return pondAt; }, get pondShown(){ return pondShown; }, POND, prairie10, prairieAt(k, i){ const t = prairie10.targets().find(t => t.k === k && t.i === i); return t ? [px(t.x, t.y), py(t.x, t.y, t.z)] : null; }, muffin, leggy, birds6, palms6: PALMS6, wetSand, leggyAt(i){ const m = leggy.list[i]; return m ? [px(m.x, m.y), py(m.x, m.y, groundZ(m.x, m.y) + 9)] : null; }, get junk(){ return junk; }, set junk(v){ junk = v; hudJunk(); }, get muffins(){ return muffins; }, setHearts(n){ hearts = n; heartT = 0; hudHearts(); }, get bakerAt(){ return [px(BAKER.x, BAKER.y), py(BAKER.x, BAKER.y, DECK_Z + 18)]; }, get cine(){ return cine; }, monkeys7, get isle7Seen(){ return isle7Seen; }, get isle7Stage(){ return isle7Stage; }, set isle7Stage(v){ isle7Stage = v; }, get portalOpen(){ return portalOpen; }, boss7, roofMonkeys, hordes, forgotten, lancers, oldOne, get soulArmour(){ return soulArmour; }, allies, bonesPal, cat, warrior, get catAt(){ return catAt(); }, deep, cth, get isle6Stage(){ return isle6Stage; }, set isle6Stage(v){ isle6Stage = v; }, get isle5Seen(){ return isle5Seen; }, get isle6Seen(){ return isle6Seen; }, get chests6(){ return chests6; }, CHESTS6, king, get isle5Stage(){ return isle5Stage; }, isle4Look, anchorer, tarling, get isle4Stage(){ return isle4Stage; }, set isle4Stage(v){ isle4Stage = v; }, get isle3Seen(){ return isle3Seen; }, get isle3Stage(){ return isle3Stage; }, boss3, swordsman, demons, demonMonkeys, warlock, wboat, rare, lev, leviathan, turtles, get turtleSwims(){ return turtleSwims; }, cthulu, angler, gulper, serpent, get meteorSeen(){ return meteorSeen; }, reaper, get reaperSeen(){ return reaperSeen; }, landReaper, get reaperLandSeen(){ return reaperLandSeen; }, get reaperRematch(){ return reaperRematch; }, get oldOwed(){ return oldOwed; }, get reaperEgg(){ return reaperEgg; }, set reaperEgg(v){ reaperEgg = v; }, get eggDay(){ return eggDay; }, set eggDay(v){ eggDay = v; }, get hatchT(){ return hatchT; }, get eggT(){ return eggT(); }, baby, flotilla, warriorPal: warrior, get babyAt(){ return babyAt(); }, tapBaby, NEST6, get icing(){ return icing; }, get iceRun(){ return iceRun; }, get iceSeen(){ return iceSeen; }, get iceRuns(){ return iceRuns; }, get iceLoot(){ return iceLoot; }, ICE_FLOE, neil, tapNeil, get neilAt(){ return neilAt(); }, get iceSeal(){ return iceSeal; }, startIce, iceDrop, FLOE_BASE, driven, get harpoonTarget(){ const t = harpoonTarget(); return t ? t.k : null; }, fireHarpoon, shallows, monkeys, floors, boss, get floor(){ return floor; }, get towerTaken(){ return towerTaken; }, get hearts(){ return hearts; }, get masks(){ return masks; }, get spear(){ return spear; }, set spear(v){ spear = v; refreshShop(); }, get armour(){ return armour; }, set armour(v){ armour = v; hearts = maxHearts(); hudHearts(); refreshShop(); }, get maxHearts(){ return maxHearts(); }, lionfish, rod, get lionSeen(){ return lionSeen; }, get lionCaught(){ return lionCaught; }, get aquarium(){ return aquarium; }, get bases(){ return bases; }, BASES, get pots(){ return pots; }, get diving(){ return diving; }, diver, startDive, trenchSh, get diveAim(){ return diveAim; }, diveThrow, get diveT(){ return diveT; }, get trenchSeen(){ return trenchSeen; }, get trenchDeep(){ return trenchDeep; }, storm, get stormE(){ return stormE; }, get stormSeen(){ return stormSeen; }, get charter(){ return charter; }, get charterOffer(){ return charterOffer; }, get chartersRun(){ return chartersRun; }, get trenchLoot(){ return trenchLoot; }, get wreckChest(){ return wreckChest; }, get diveSite(){ return diveSite; }, boneSharks, WRECK, WRECK_CHEST, get pearlDay(){ return pearlDay; }, TRENCH_LOOT, lurker, get lurkerSeen(){ return lurkerSeen; }, get lurkerStung(){ return lurkerStung; }, TRENCH, tapPot, swallow, seine, get haulLeft(){ return haul.length; }, toggleSeine, naga, get nagaFree(){ return nagaFree; }, NAGA_CAGE, get isle8Seen(){ return isle8Seen; }, hired8, hired9, hiredBoats, heron, heron9, nest, nestHorde, NEST9, necroPal, otter, tapOtter, OTTER_HOME, get heronStage(){ return heronStage; }, set heronStage(v){ heronStage = v; }, ROOF8, ISLE8, ISLE9, BAR, DOOR8, DOOR9, set aquarium(v){ aquarium = v; refreshShop(); }, get tankOpen(){ return tankOpen; }, tankView, openTank, closeTank, AQUARIUM, get netCut(){ return netCut(); }, get mending(){ return mendT > 0; }, get sailedShare(){ return sailedShare(sailed); }, get mapOpen(){ return mapOpen; }, get helpOpen(){ return !elHelp.hidden; }, get radarOn(){ return radarOn(); }, radarBlips, checkForUpdate, get updateReady(){ return updateReady; }, coastGuard, get radioDay(){ return radioDay; }, set radioDay(v){ radioDay = v; }, openMap, closeMap, mapMarks, mapIsles, mapAll, get swallowing(){ return swallowT > 0; }, get hp(){ return hp; }, walker, get dogAt(){ const d = pets.dog; return d ? [px(d.x, d.y), py(d.x, d.y, d.z + 12)] : null; }, get petted(){ return petted; }, jellies, pets, whales, mantas, snook, get fight(){return fight;}, SNOOK_SPOT, gear, set coins(v){coins=v; hud(); refreshShop();}, get day(){return day;}, first, get earned(){return earned;}, set earned(v){earned=v;}, get market(){return market;}, get clock(){return clock;}, set clock(v){clock=v;}, get keys(){return keyMode;}, set keys(v){keyMode=v; keysLabel();}, get ambience(){return !!ambience;}, get phase(){return phase;}, boat, net, schools, pirate, sharks, flotsam, drift, pods: dolphins.pods, lv, DOCK, set build(v){build=v;}, set wood(v){wood=v; hudWood(); refreshShop();}, get hold(){return holdTotal;}, get coins(){return coins;}};
 window.__np.pets = {walker: petWalk, get walkAt(){ return petWalkAt(); }, get save(){ return petSave; }, get open(){ return petBookOpen; }, get padOpen(){ return padOpen; }, get hatching(){ return hatching; }, pad: padModel, any: petsAny, PET_HOUSE, get yard(){ return yardPets(); }, get fight(){ return petFight; }, get dogInRing(){ return pets.inRing; }, startFight: startPetFight, openRing, RING: PET_RING};
 })();
