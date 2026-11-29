@@ -30,7 +30,8 @@ export type AllyKind =
   | 'terrier'
   | 'patches'
   | 'frostspider'
-  | 'decoy';
+  | 'decoy'
+  | 'golem';
 
 /** Hit points, walking speed, reach and how often it hits, and how far off a ranged one keeps. */
 export type AllySpec = {
@@ -67,6 +68,9 @@ export const ALLY: Readonly<Record<AllyKind, AllySpec>> = {
   frostspider: { hp: 1, speed: 125, reach: 16, every: 1, keep: 0 },
   // The Mage's decoys (data/mage.ts), left behind by Blink: a shimmering violet likeness, a boring little poke.
   decoy: { hp: 2, speed: 60, reach: 20, every: 1.4, keep: 0, hit: 1 },
+  // The Druid's Ground Golem (data/druid.ts), the kid's: a great slow lump of mossy stone that stomps for 2. The game
+  // gives him more hits by level (golemHits) as he comes up.
+  golem: { hp: 20, speed: 50, reach: 30, every: 1.8, keep: 0, hit: 2 },
 };
 /** It goes for foes this near it, and each hit is this hard. */
 export const ALLY_SEEK = 240;
@@ -309,6 +313,7 @@ export class Allies implements Entity {
     else if (a.kind === 'patches') drawPatches(v, a, sx, base, k, stride);
     else if (a.kind === 'frostspider') drawFrostSpider(v, sx, base, k, stride);
     else if (a.kind === 'decoy') drawDecoy(v, a, sx, base, k, stride);
+    else if (a.kind === 'golem') drawGolem(v, a, sx, base, k, face, stride);
     else drawGhost(v, a, sx, base, k, face);
     ctx.globalAlpha = 1;
     if (clip) ctx.restore();
@@ -1017,4 +1022,106 @@ function drawDecoy(
   ctx.closePath();
   ctx.fill();
   ctx.globalAlpha = was;
+}
+
+/**
+ * The Druid's Ground Golem: a great lump of grey-brown stone and earth, stubby legs, heavy fists, a small head with
+ * two green eyes glowing, moss and a flower on top. Flat-shaded, lit from the left. Stomping, the fists come up and
+ * down.
+ */
+function drawGolem(
+  v: DrawView,
+  a: Ally,
+  sx: number,
+  base: number,
+  k: number,
+  face: number,
+  stride: number,
+): void {
+  const { ctx } = v;
+  const bob = Math.sin(a.ph * 3) * 0.8 * k;
+  const stomp = a.hitT < 0.35 ? Math.sin((a.hitT / 0.35) * Math.PI) * 10 * k : 0;
+  const rock = (
+    x: number,
+    y: number,
+    rx: number,
+    ry: number,
+    dark: string,
+    mid: string,
+    lit: string,
+  ): void => {
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = mid;
+    ctx.beginPath();
+    ctx.ellipse(x - rx * 0.14, y - ry * 0.08, rx * 0.82, ry * 0.86, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = lit;
+    ctx.beginPath();
+    ctx.ellipse(x - rx * 0.42, y - ry * 0.34, rx * 0.34, ry * 0.3, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  const STONE = ['#5E584C', '#857D6D', '#A8A08D'] as const;
+  const EARTH = ['#5A4532', '#7A5E43', '#9A7A58'] as const;
+  // Legs, stepping in turn.
+  for (const s of [-1, 1])
+    rock(
+      sx + s * 9 * k,
+      base - 6 * k + (s > 0 ? stride * 0.5 : -stride * 0.5),
+      6.5 * k,
+      6.5 * k,
+      ...EARTH,
+    );
+  // Arms hang at its sides; stomping, they rise and come down.
+  for (const s of [-1, 1])
+    rock(sx + s * 21 * k, base - 25 * k + bob - stomp, 6 * k, 10 * k, ...STONE);
+  // The body: a big boulder, a patch of earth on its belly.
+  rock(sx, base - 26 * k + bob, 17 * k, 15 * k, ...STONE);
+  ctx.fillStyle = EARTH[1];
+  ctx.beginPath();
+  ctx.ellipse(sx + 3 * k, base - 22 * k + bob, 7 * k, 5 * k, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  // The fists.
+  for (const s of [-1, 1])
+    rock(sx + s * 22 * k, base - 14 * k + bob - stomp * 1.4, 6 * k, 5.5 * k, ...STONE);
+  // The head, small on the shoulders, turned the way it faces, with its two glowing eyes.
+  const hx = sx + face * 2 * k;
+  const hy = base - 45 * k + bob;
+  rock(hx, hy, 9 * k, 8 * k, ...STONE);
+  ctx.fillStyle = 'rgba(170,255,120,.35)';
+  for (const e of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(hx + face * 2 * k + e * 3.2 * k, hy + 0.5 * k, 2.6 * k, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#C8FF8A';
+  for (const e of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(hx + face * 2 * k + e * 3.2 * k, hy + 0.5 * k, 1.3 * k, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Moss on its head and shoulders, and a little pink flower.
+  const moss = (x: number, y: number, rx: number, ry: number): void => {
+    ctx.fillStyle = '#557F2C';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#7FAE45';
+    ctx.beginPath();
+    ctx.ellipse(x - rx * 0.25, y - ry * 0.2, rx * 0.6, ry * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  moss(hx - 1 * k, hy - 6.5 * k, 7 * k, 2.6 * k);
+  moss(sx - 13 * k, base - 37 * k + bob, 6 * k, 2.4 * k);
+  moss(sx + 12 * k, base - 38 * k + bob, 5 * k, 2.2 * k);
+  ctx.fillStyle = '#F29BC0';
+  ctx.beginPath();
+  ctx.arc(hx + 3 * k, hy - 8.5 * k, 1.6 * k, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFE680';
+  ctx.beginPath();
+  ctx.arc(hx + 3 * k, hy - 8.5 * k, 0.6 * k, 0, Math.PI * 2);
+  ctx.fill();
 }

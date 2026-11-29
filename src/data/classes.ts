@@ -10,7 +10,8 @@ export type ClassId =
   | 'necromancer'
   | 'witchdoctor'
   | 'mage'
-  | 'healer';
+  | 'healer'
+  | 'druid';
 export const CLASSES: readonly ClassId[] = [
   'warrior',
   'wizard',
@@ -20,6 +21,7 @@ export const CLASSES: readonly ClassId[] = [
   'witchdoctor',
   'mage',
   'healer',
+  'druid',
 ];
 export const CLASS_NAMES: Readonly<Record<ClassId, string>> = {
   warrior: 'Warrior',
@@ -30,6 +32,7 @@ export const CLASS_NAMES: Readonly<Record<ClassId, string>> = {
   witchdoctor: 'Witch Doctor',
   mage: 'Mage',
   healer: 'Cosmedic',
+  druid: 'Druid',
 };
 export const CLASS_BLURBS: Readonly<Record<ClassId, string>> = {
   warrior: 'Sword and shield, rage, Charge, Slam and Leap.',
@@ -45,6 +48,8 @@ export const CLASS_BLURBS: Readonly<Record<ClassId, string>> = {
   mage: 'The trickster: a quick bolt, Blink and its decoys, Polymorph (baa!), Slow Time and mage armor.',
   healer:
     'She heals by hurting: Shooting Stars, Moonbeams, Sunshine once a round, and Saturn’s Rings.',
+  druid:
+    'The forest’s friend: his staff up close, a forest ball from afar, Call of the Forest’s roots and the Ground Golem. His animals are coming.',
 };
 /** What each class is, at a glance, as badges on the class card (the owner's: so "Cosmedic" does not read as cosmetic). */
 export type Role = 'fighter' | 'caster' | 'healer' | 'sneak' | 'summoner' | 'trickster';
@@ -65,6 +70,7 @@ export const CLASS_ROLES: Readonly<Record<ClassId, readonly Role[]>> = {
   witchdoctor: ['summoner'],
   mage: ['trickster'],
   healer: ['healer', 'caster'],
+  druid: ['summoner'],
 };
 export function parseClass(v: unknown): ClassId {
   return (CLASSES as readonly unknown[]).includes(v) ? (v as ClassId) : 'warrior';
