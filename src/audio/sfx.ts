@@ -84,8 +84,45 @@ export function setCueListener(fn: (() => void) | null): void {
   onCue = fn;
 }
 
+/**
+ * Fifty enemies can be hit in one frame (New Dimensions, the kid's "50 max"), and every hit asks for the same notes at
+ * the same instant: 29 oscillators were counted starting in a single frame. Piled-up audio is what gave the old grey
+ * screen, and thirty copies of one note are no louder to the ear than three, only harsher. So the same note (all six
+ * of its numbers alike, its delay too, so each note of a cue is counted on its own) starts at most SAME_MAX times
+ * within SAME_WINDOW seconds; the rest are dropped. One hit, or three at once, sound as they always did.
+ */
+export const SAME_MAX = 3;
+export const SAME_WINDOW = 0.05;
+
+/** Counts a note's recent starts by the audio clock, and says whether one more may start now. */
+export class NoteGate {
+  private readonly starts = new Map<string, number[]>();
+  allow(key: string, now: number): boolean {
+    let at = this.starts.get(key);
+    if (!at) {
+      // Cues whose pitch climbs (a fish, a sale) make keys without end: the stale ones go.
+      if (this.starts.size >= 256)
+        for (const [k, v] of this.starts)
+          if (!(now - (v[v.length - 1] ?? 0) < SAME_WINDOW)) this.starts.delete(k);
+      at = [];
+      this.starts.set(key, at);
+    }
+    // A clock that has gone backwards is a new audio context: nothing from the old one counts.
+    while (at.length && !(now - (at[0] as number) < SAME_WINDOW && now >= (at[0] as number)))
+      at.shift();
+    if (at.length >= SAME_MAX) return false;
+    at.push(now);
+    return true;
+  }
+  clear(): void {
+    this.starts.clear();
+  }
+}
+const gate = new NoteGate();
+
 function play(f: number, d: number, type: Wave, vol: number, slide: number, delay: number): void {
   if (!ac || muted) return;
+  if (!gate.allow(`${f}|${d}|${type}|${vol}|${slide}|${delay}`, ac.currentTime)) return;
   onCue?.();
   try {
     const t = ac.currentTime + delay;

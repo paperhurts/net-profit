@@ -138,6 +138,27 @@ describe('the undead', () => {
     expect(ARROW_SPEED).toBeGreaterThan(WALK_SPEED);
   });
 
+  it('bonked out by one arrow with another in flight: the rooms reset mid-flight and nothing breaks', () => {
+    // Fifty enemies made this common (New Dimensions): the hit ends the fight, the fight ending resets the horde,
+    // and the arrows it was still counting through are gone.
+    const h = one('archer', -60, -60);
+    const f = figure(20, 20);
+    const w: World = baseWorld({ figure: f });
+    run(h, w, FIRST + 0.1);
+    expect(h.shots.length).toBe(1);
+    const first = h.shots[0] as (typeof h.shots)[number];
+    // A second arrow, counted after the first, right on the figure; the first still on its way.
+    h.shots.push({ ...first, x: f.x, y: f.y });
+    let hits = 0;
+    h.onHit = () => {
+      hits++;
+      h.reset();
+    };
+    expect(() => h.update(DT, w)).not.toThrow();
+    expect(hits).toBe(1);
+    expect(h.shots.length).toBe(0);
+  });
+
   it("a ghost's wisp is slower than a walk: walk away and it never lands", () => {
     expect(WISP_SPEED).toBeLessThan(WALK_SPEED);
     const h = one('ghost', -60, -60);

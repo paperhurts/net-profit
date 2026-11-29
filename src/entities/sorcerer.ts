@@ -250,7 +250,9 @@ export class Sorcerer implements Entity {
       }
     }
     for (let i = this.bolts.length - 1; i >= 0; i--) {
-      const b = this.bolts[i] as Bolt;
+      const b = this.bolts[i];
+      // A hit can end the fight, and the fight ending clears these mid-loop (bonked out, the rooms are reset).
+      if (!b) continue;
       b.t += dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;

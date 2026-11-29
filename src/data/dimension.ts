@@ -1,7 +1,8 @@
 /**
  * New Dimensions, the kid's (his lists of 2026-11-07 and his answers of 2026-11-08), the first of the owner's eleven
  * pieces: a portal gun takes you into a new dimension, an arena of its own, where you fight round after round of the
- * Battle Barge's enemies (data/barge.ts), each round more of them, never more than ten on the field at once. Leave
+ * Battle Barge's enemies (data/barge.ts), each round more of them, never more than ten on the field at once (fifty,
+ * since the plan's last piece: DIM_MAX). Leave
  * any time; bonked out, you are back where you fired it with nothing lost. Behind the Experimental switch
  * (data/experimental.ts) until the whole mode is done.
  *
@@ -17,7 +18,7 @@
  * Here: the gun's price, who comes each round, what a round pays, levels, hearts, difficulties, how much tougher each
  * enemy is, and the saved block.
  */
-import { BARGE_MAX, type BargeFoe, type BargePick, noPick } from './barge';
+import { type ArenaSize, BARGE_MAX, type BargeFoe, type BargePick, noPick } from './barge';
 import { type ClassId, parseClass } from './classes';
 import { PEPPER_MAX } from './warrior';
 
@@ -28,8 +29,12 @@ export const GUN_BLURB = 'Fire it to step into a new dimension and fight.';
 export const GUN_BOUGHT =
   'A portal gun! Ashore or at sea, tap the portal button by the crossed swords to step into a new dimension.';
 
-/** Never more than this on the field at once, not counting what they call up: the Battle Barge's ten. */
-export const DIM_MAX = BARGE_MAX;
+/**
+ * Never more than this on the field at once, not counting what they call up: the kid's fifty ("No 50 max"), the last
+ * piece of the plan. It was the Battle Barge's ten until fifty had been measured (project.md, the stress test); the
+ * barge keeps its own ten (BARGE_MAX).
+ */
+export const DIM_MAX = 50;
 /** A round's pay, and an elite or boss round's. */
 export const ROUND_PAY = 10;
 export const BOSS_PAY = 100;
@@ -41,7 +46,7 @@ export const ROUND_GAP = 3;
 
 /**
  * The enemies on foot a round can bring, and the round each first comes in. What they call up (the demons' monkeys,
- * the necromancers' skeletons) does not count toward the ten.
+ * the necromancers' skeletons) does not count toward the round's size (DIM_CALLERS keeps it in hand).
  */
 export const DIM_FOES: readonly (readonly [BargeFoe, number])[] = [
   ['monkey', 1],
@@ -80,9 +85,93 @@ export const DIM_BOSSES: readonly BargeFoe[] = [
   'skrill',
 ];
 
-/** How many come in round n: three in the first, one more a round, ten at most. */
-export function roundSize(n: number): number {
-  return Math.max(1, Math.min(DIM_MAX, Math.floor(n) + 2));
+/** The round the old ten is reached in: three in the first, one more a round. */
+export const TEN_ROUND = BARGE_MAX - 2;
+/**
+ * Past ten, how many more each round brings, by the difficulty (my pick, hers to change): fifty comes in round 28 on
+ * Easy and Tolerable, 22 on Medium, 18 on Hard.
+ */
+export const DIM_GROW: Readonly<Record<Difficulty, number>> = {
+  easy: 2,
+  tolerable: 2,
+  medium: 3,
+  hard: 4,
+};
+
+/**
+ * How many come in round n: three in the first and one more a round up to ten, as it has been; from there DIM_GROW
+ * more each round, by the difficulty, fifty at most.
+ */
+export function roundSize(n: number, d: Difficulty = 'easy'): number {
+  const round = Math.max(1, Math.floor(n));
+  if (round <= TEN_ROUND) return round + 2;
+  return Math.min(DIM_MAX, BARGE_MAX + (round - TEN_ROUND) * DIM_GROW[d]);
+}
+
+/** The first round that brings all fifty, at a difficulty. */
+export function fullRound(d: Difficulty): number {
+  return TEN_ROUND + Math.ceil((DIM_MAX - BARGE_MAX) / DIM_GROW[d]);
+}
+
+/**
+ * The kinds that call up more of their own, and how many of each a round brings at most (my pick, hers to change).
+ * His rule stands, what they call up is not counted in the round's fifty; but each necromancer keeps a skeleton up and
+ * each blue or green demon two monkeys, so two of each caps what is called up at ten at a time, and the floor at
+ * about sixty, which is what was measured.
+ */
+export const DIM_CALLERS: readonly BargeFoe[] = ['necro', 'blue', 'green'];
+export const CALLERS_EACH = 2;
+
+/** A round this big or smaller is fought on the first floor; a bigger one on the wide floor (my pick). */
+export const WIDE_FROM = 20;
+/** The Battle Barge's arena a round of this many is fought in: its medium one, or its large one past WIDE_FROM. */
+export function dimArena(size: number): ArenaSize {
+  return size > WIDE_FROM ? 'large' : 'medium';
+}
+
+/** They keep this far apart from each other on a crowded floor, so fifty are a crowd and not one heap. */
+export const DIM_APART = 42;
+
+/** Enemies come in at least this far from you (my pick, hers to change). */
+export const DIM_CLEAR = 110;
+
+/**
+ * Where n enemies come in on a floor r across from its middle, you standing at `you` (from the middle too): spread
+ * over the floor on a honeycomb, as wide apart as fits them all (never wider than 64), none within DIM_CLEAR of you,
+ * the farthest places from you taken first. So fifty do not land in a pile, nor on your head.
+ */
+export function dimSpots(
+  n: number,
+  r: number,
+  you: { x: number; y: number },
+): { x: number; y: number }[] {
+  const want = Math.max(0, Math.floor(n));
+  const R = r - 28;
+  let best: { x: number; y: number; d: number }[] = [];
+  for (const clear of [DIM_CLEAR, DIM_CLEAR * 0.6, 0]) {
+    for (let s = 64; s >= 24; s -= 2) {
+      const cand: { x: number; y: number; d: number }[] = [];
+      const rows = Math.ceil(R / (s * 0.866));
+      for (let j = -rows; j <= rows; j++) {
+        const y = j * s * 0.866;
+        const off = j % 2 ? s / 2 : 0;
+        const cols = Math.ceil(R / s) + 1;
+        for (let i = -cols; i <= cols; i++) {
+          const x = i * s + off;
+          if (Math.hypot(x, y) > R) continue;
+          const d = Math.hypot(x - you.x, y - you.y);
+          if (d >= clear) cand.push({ x, y, d });
+        }
+      }
+      if (cand.length > best.length) best = cand;
+      if (cand.length >= want) break;
+    }
+    if (best.length >= want) break;
+  }
+  return best
+    .sort((a, b) => b.d - a.d || a.y - b.y || a.x - b.x)
+    .slice(0, want)
+    .map(({ x, y }) => ({ x, y }));
 }
 
 /** Whether round n brings a boss: every 10th. */
@@ -107,12 +196,12 @@ export function roundBoss(n: number): BargeFoe | null {
 }
 
 /** Who comes in round n: the same every time, the newest kind always among them, a boss on a boss round. */
-export function roundPick(n: number): BargePick {
+export function roundPick(n: number, d: Difficulty = 'easy'): BargePick {
   const p = noPick();
   const round = Math.max(1, Math.floor(n));
   const pool = DIM_FOES.filter(([, from]) => from <= round).map(([k]) => k);
   const boss = roundBoss(round);
-  let left = roundSize(round);
+  let left = roundSize(round, d);
   if (boss) {
     p[boss] = 1;
     left--;
@@ -123,9 +212,12 @@ export function roundPick(n: number): BargePick {
     p[newest]++;
     left--;
   }
-  for (let i = 0; i < left; i++) {
-    const k = pool[(i + round) % pool.length];
-    if (k) p[k]++;
+  // Past its two, a kind that calls up more gives its turn to the next kind.
+  for (let i = 0, turn = round; i < left; turn++) {
+    const k = pool[turn % pool.length];
+    if (!k || (DIM_CALLERS.includes(k) && p[k] >= CALLERS_EACH)) continue;
+    p[k]++;
+    i++;
   }
   return p;
 }
