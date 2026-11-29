@@ -89,6 +89,9 @@ body>*{zoom:var(--ts)}
 /* With the shop up there is no room for the order and the bubbles above it: they wait until it is shut. The title card
    is as tall as the screen, so the buttons in the corner under it wait too. */
 :root[data-narrow] body:has(#shop.open) #order,:root[data-narrow] body:has(#shop.open) #charter,:root[data-narrow] body:has(#shop.open) #rchips{display:none}
+/* A message with the shop up shows over it: bigger, it no longer fits out of sight behind the planks, and half of one
+   stuck out from under the shop's pills. */
+:root[data-narrow] body:has(#shop.open) #toast{z-index:2}
 :root[data-text] body:has(#intro:not(.gone)) #mapBtn,:root[data-text] body:has(#intro:not(.gone)) #bargeBtn,:root[data-text] body:has(#intro:not(.gone)) #portalBtn{visibility:hidden}
 /* The dimension's bar keeps clear of the map button beside it: two lines, if its words need them. */
 :root[data-text] #dimBar{white-space:normal;text-align:center;border-radius:14px;max-width:calc(var(--vw) - 150px / var(--ts))}
