@@ -147,6 +147,55 @@ describe('the words drawn on a canvas, at the text size', () => {
     expect(climbFrame(390, 780, 225, new Climb(planks, 1), 0).top).toBe(225 + 4 + 50 * 1.5);
   });
 
+  it('keep how it goes off the buttons on a short phone, over the bars if it must', () => {
+    const look = { shirt: '#E4572E', hair: '#2B2A26', skin: '#E8B98F' };
+    /** The boxes drawn round, and where each word is, on a 320 by 568 phone. */
+    const drawn = (f: (ctx: CanvasRenderingContext2D) => void) => {
+      const { ctx } = fontCtx(320);
+      const cards: number[][] = [];
+      const words = new Map<string, number>();
+      const seen = new Proxy(ctx, {
+        get(t, k: string) {
+          if (k === 'roundRect') return (...a: number[]) => cards.push(a);
+          if (k === 'fillText') return (s: string, _x: number, y: number) => words.set(s, y);
+          return Reflect.get(t, k);
+        },
+        set: (t, k, v) => Reflect.set(t, k, v),
+      });
+      f(seen);
+      const [, y = 0, , h = 0] = cards.at(-1) ?? [];
+      return { top: y, foot: y + h, words };
+    };
+    const sl = new Slalom(RUNS.bunny);
+    sl.showHowTo();
+    const planks = STAGES_UP[0];
+    if (!planks) throw new Error('no first stage');
+    const c = new Climb(planks, 1);
+    c.showHowTo();
+    // Where the trick button's top left corner is, and the top of the arrows.
+    const trick = { x: 206, y: 443 };
+    const arrows = 400;
+    for (const [k, top] of [
+      [1, 106],
+      [1.25, 190],
+      [1.5, 225],
+    ] as const) {
+      setTextScale(k);
+      const ski = drawn((ctx) => drawSlalom(ctx, 320, 568, sl, look, 0, top, [], undefined, trick));
+      expect(ski.foot, `skiing at ${k}`).toBeLessThanOrEqual(trick.y);
+      expect(ski.words.get('Tap Trick! to start now')).toBeLessThan(ski.foot);
+      const climb = drawn((ctx) =>
+        drawClimb(ctx, 320, 568, c, look, 0, { top, room: 568 - arrows + 8 }),
+      );
+      expect(climb.foot, `climbing at ${k}`).toBeLessThan(arrows);
+      expect(climb.words.get('Tap Jump to start now')).toBeLessThan(climb.foot);
+      // The clock is there under it only when there is room for both.
+      for (const d of [ski, climb])
+        if (d.words.has('0.0')) expect(d.words.get('0.0')).toBeLessThan(d.top);
+        else expect(d.top).toBe(top);
+    }
+  });
+
   it("grow where a mini-game or a character says them: the drone's card and numbers, the dive's air, the ice hole's tally, the parrot's bubble, Bonk!", () => {
     const at = (draw: (ctx: CanvasRenderingContext2D) => void) => {
       const c = fontCtx(390);

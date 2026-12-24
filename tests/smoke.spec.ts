@@ -6395,6 +6395,20 @@ test("island 10's old man: a dad joke and his store; snacks bought, kept, and ea
   await expect(page.locator('#store10')).toBeHidden();
   // The bag by the hearts. A banana with full hearts is kept; hurt, it gives two back.
   await expect(page.locator('#snackBanana')).toBeVisible();
+  // Each is small to look at, but takes a tap a little over and under it too, and never another's.
+  const taps = await page.evaluate(() =>
+    ['snackApple', 'snackCarrot', 'snackBanana'].map((id) => {
+      const b = (document.getElementById(id) as HTMLElement).getBoundingClientRect();
+      const at = (y: number) => document.elementFromPoint(b.x + b.width / 2, y)?.id;
+      return { id, on: at(b.y + b.height / 2), under: at(b.bottom + 4), over: at(b.top - 4) };
+    }),
+  );
+  for (const t of taps) {
+    expect(t.on).toBe(t.id);
+    expect(t.under).toMatch(/^snack/);
+    expect(t.over).toMatch(/^snack/);
+  }
+  expect(taps.at(-1)?.under).toBe('snackBanana');
   await page.click('#snackBanana');
   await expect(page.locator('#toast')).toContainText('Keep the banana');
   await page.evaluate(() => window.__np.setHearts(1));
@@ -15403,6 +15417,18 @@ test('the evil monkey: caged in the science room once the tar eel is beaten, and
   await expect(page.locator('#toast')).toContainText('DO NOT LET IT OUT');
   await page.click('#climb');
   await expect(page.locator('#toast')).toContainText('let it out');
+  // The cage is not to be walked through.
+  const cage = await page.evaluate(() => {
+    const n = window.__np as unknown as { MONKEY_CAGE: { x: number; y: number } };
+    window.__np.walker.x = n.MONKEY_CAGE.x + 6;
+    window.__np.walker.y = n.MONKEY_CAGE.y + 6;
+    return n.MONKEY_CAGE;
+  });
+  await page.waitForFunction(
+    ([x, y]) => Math.hypot(window.__np.walker.x - x, window.__np.walker.y - y) > 20,
+    [cage.x, cage.y] as const,
+    { timeout: 3000 },
+  );
   // Before the tar eel is beaten, there is no cage.
   await page.evaluate(() => {
     window.__np.eelStage = 1;

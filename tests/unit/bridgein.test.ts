@@ -4,15 +4,19 @@ import { bridgeSolids, drawBridgeBack } from '../../src/render/bridgein';
 import {
   arrive,
   BACK_A,
+  BRIDGE_BOXES,
   BRIDGE_INSIDE,
   BRIDGE_SIDE,
   BRIDGE_THINGS,
   bridgeAction,
   bridgeLabel,
+  CAGE_BOX,
+  CAGE_SOLID,
   doorStep,
   HATCH,
   HUB_DOORS,
   LADDER_UP,
+  MONKEY_CAGE,
   MONKEY_SAYS,
   ORB_ROOF,
   ORB_TOUCH,
@@ -78,7 +82,17 @@ describe("inside the kid's metal bridge", () => {
   it('has its things where you can walk up to them, each answering only for itself', () => {
     for (const t of BRIDGE_THINGS) {
       expect(roomAt(t.at.x, t.at.y)).toBe(t.room);
-      expect(walkable(t.at.x, t.at.y, 0)).toBe(true);
+      // The big ones are in the way: there is somewhere right by each to stand, where the button is its own.
+      const by = Array.from({ length: 24 }, (_, i) => (i / 12) * Math.PI).flatMap((a) =>
+        [0, 12, 20, 28, 36].map((d) => ({
+          x: t.at.x + Math.cos(a) * d,
+          y: t.at.y + Math.sin(a) * d,
+        })),
+      );
+      const stand = by.filter(
+        (p) => walkable(p.x, p.y, 0) && bridgeAction(t.room, p.x, p.y, true, true, true) === t.act,
+      );
+      expect(stand.length, t.act).toBeGreaterThan(5);
       expect(bridgeAction(t.room, t.at.x, t.at.y, true, true, true)).toBe(t.act);
       expect(bridgeLabel(t.act)).not.toBe('');
     }
@@ -99,6 +113,35 @@ describe("inside the kid's metal bridge", () => {
     // The tar animal stays out in the tar, off the dock.
     expect(walkable(TAR_ANIMAL.x, TAR_ANIMAL.y, 0)).toBe(false);
     expect(roomAt(TAR_ANIMAL.x, TAR_ANIMAL.y)).not.toBe(BRIDGE_TARDOCK);
+  });
+
+  it('has furniture you go round, not through, and every door and thing still reached from where you come in', () => {
+    for (const b of BRIDGE_BOXES)
+      expect(walkable((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0), `${b.x0},${b.y0}`).toBe(false);
+    // A walk over each room from where you come in, a step at a time, as the figure would.
+    for (const i of BRIDGE_INSIDE) {
+      const from = i === BRIDGE_OBS ? arrive(BRIDGE_YOU, i) : arrive(BRIDGE_OBS, i);
+      const seen = new Set<string>();
+      const open = [[0, 0]];
+      const acts = new Set<string>();
+      while (open.length) {
+        const [cx = 0, cy = 0] = open.pop() ?? [];
+        const x = from.x + cx * 4;
+        const y = from.y + cy * 4;
+        const inCage =
+          i === BRIDGE_SCIENCE && Math.hypot(x - MONKEY_CAGE.x, y - MONKEY_CAGE.y) < CAGE_SOLID;
+        if (seen.has(`${cx},${cy}`) || !walkable(x, y, 0) || inCage) continue;
+        seen.add(`${cx},${cy}`);
+        const act = bridgeAction(i, x, y, true, true, true);
+        if (act) acts.add(act);
+        open.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+      }
+      for (const t of BRIDGE_THINGS) if (t.room === i) expect(acts, t.act).toContain(t.act);
+      if (i === BRIDGE_OBS) for (const d of HUB_DOORS) expect(acts).toContain(`bdoor-${d.to}`);
+      else expect(acts).toContain(`bdoor-${BRIDGE_OBS}`);
+    }
+    // Whoever is kept out of the cage is clear of the box it is sorted by.
+    expect(CAGE_SOLID).toBeGreaterThanOrEqual((CAGE_BOX.x1 - CAGE_BOX.x0) / 2);
   });
 
   it('has news to read and a scientist with things to say', () => {

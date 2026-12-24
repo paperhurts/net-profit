@@ -708,6 +708,8 @@ export function drawSlalom(
   top = 12,
   pops: readonly SkiPop[] = [],
   best: number | undefined = undefined,
+  /** The top left corner of the trick button, for a card to keep off. */
+  trick: { x: number; y: number } | undefined = undefined,
 ): void {
   const bob = sl.inMoguls ? Math.abs(Math.sin(sl.z * 1.6)) * 0.18 : 0;
   const v: View = {
@@ -842,7 +844,8 @@ export function drawSlalom(
     ctx.fill();
   }
   if (sl.run.yeti) yetiPeek(ctx, W, H, sl, T);
-  drawSkiBars(ctx, W, sl, top);
+  const told = howToAt(W, H, top, trick);
+  if (!(sl.howTo && told.over)) drawSkiBars(ctx, W, sl, top);
   // The words that rise: under the bars; or with bigger words, where the card over the finish would cover them, under
   // that.
   const K = textScale();
@@ -853,7 +856,7 @@ export function drawSlalom(
         ? cardTop(H * 0.3, top) + (OVER_DEEP + 22) * K
         : barsEnd(top) + 34;
   drawPops(ctx, W, popsY, pops);
-  if (sl.howTo) drawHowTo(ctx, W, H, top, `The ${sl.run.name}`);
+  if (sl.howTo) drawHowTo(ctx, W, told, `The ${sl.run.name}`);
   else if (sl.state === 'ready' || (sl.state === 'ski' && sl.t < 0.7))
     drawCount(ctx, W, H, sl, top);
   if (sl.state === 'done') drawSkiOver(ctx, W, H, sl, best, top);
@@ -960,20 +963,36 @@ function drawSnowball(
   ctx.restore();
 }
 
+/** How deep the card of how it goes is, at Normal. */
+const HOWTO_DEEP = 168;
+/** How wide it is: as many times wider as the text size says, if the screen has it. */
+const howToWide = (W: number): number => Math.min(320 * textScale(), W - 32);
+/** Where it sits, how far its lines are spread, and whether that is over the bars. */
+type HowToAt = { y: number; k: number; over: boolean };
+/**
+ * With bigger words on a short phone how it goes would reach down under the trick button (trick, its top left corner).
+ * It takes the bars' place there, which have nothing to say before the run, and its lines close up as far as they must,
+ * no nearer than at Normal.
+ */
+function howToAt(W: number, H: number, top: number, trick?: { x: number; y: number }): HowToAt {
+  const K = textScale();
+  const y = cardTop(H * 0.36, top);
+  const foot = (trick && (W + howToWide(W)) / 2 > trick.x ? trick.y : H) - 8;
+  if (K <= 1 || y + HOWTO_DEEP * K <= foot) return { y, k: K, over: false };
+  return { y: top, k: clamp((foot - top) / HOWTO_DEEP, 1, K), over: true };
+}
+
 /** How it goes, on a first run, before the countdown: three lines, and how to skip them. */
 function drawHowTo(
   ctx: CanvasRenderingContext2D,
   W: number,
-  H: number,
-  top: number,
+  { y, k: K }: HowToAt,
   title: string,
 ): void {
-  const K = textScale();
-  const w = Math.min(320 * K, W - 32);
+  const w = howToWide(W);
   const x = (W - w) / 2;
-  const y = cardTop(H * 0.36, top);
   ctx.fillStyle = 'rgba(20,40,70,.75)';
-  box(ctx, x, y, w, 168 * K);
+  box(ctx, x, y, w, HOWTO_DEEP * K);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#FFE066';
