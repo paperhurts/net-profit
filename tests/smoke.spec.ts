@@ -7495,6 +7495,17 @@ test('the game open in two tabs: the one left behind never writes its older game
   // The first tab goes to save, as it does on its way out: what the second one kept stays.
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   expect(await coinsKept()).toBe(5000);
+  // Both in sight at once, the first goes on trying to save every few seconds, and the second goes on saving.
+  await page.waitForTimeout(6000);
+  await other.evaluate(() => {
+    window.__np.coins = 5001;
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  expect(await coinsKept()).toBe(5001);
+  await other.evaluate(() => {
+    window.__np.coins = 5000;
+    window.dispatchEvent(new Event('pagehide'));
+  });
   await other.close();
   // Come back to, it picks up the game as it is now.
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));

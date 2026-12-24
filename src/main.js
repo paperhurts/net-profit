@@ -362,6 +362,13 @@ let savedTrip = null, saveOff = false, updateReady = false; // saveOff: another 
 // The game as this tab last read or wrote it. Anything else in its place was put there by the game open in another tab,
 // played on there or loaded from a link: this one must not write its older game over it (the sweep, 2026-12-24).
 let kept = null;
+// And of two windows both in sight, each saving as it goes, only the one last looked at writes: it puts its name down as it
+// is opened or come back to, and the other sees the name and stops.
+const TAB_KEY = 'netprofit.tab', TAB = Math.random().toString(36).slice(2);
+let quietTold = false;
+function claimTab(){ quietTold = false; try { localStorage.setItem(TAB_KEY, TAB); } catch (e) {} }
+function tabMine(){ let t = null; try { t = localStorage.getItem(TAB_KEY); } catch (e) {} return t === null || t === TAB; }
+if (document.visibilityState !== 'hidden') claimTab();
 function movedOn(){ let at = null; try { at = localStorage.getItem(SAVE_KEY); } catch (e) {} return at !== null && at !== kept; }
 { let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {} kept = raw;
   const s = parseSave(raw, SAVE_BOUNDS);
@@ -372,7 +379,7 @@ experimental = s.experimental; dims = s.dims; tombFogK = tombIsle.lever ? 0 : 1;
 setMuted(muted);
 // A save from before the sea map: open the water such a player must know, round home and each island found.
 if (earned > 0 && sailedCount(sailed) === 0) seedSailed(sailed, [[isle2Seen, ISLE2], [isle3Seen, ISLE3], [isle3Stage >= 4, ISLE4], [isle5Seen, ISLE5], [isle6Seen, ISLE6], [isle7Seen, ISLE7], [isle10Seen, ISLE10], [isle11Seen, ISLE11], [isle12Seen, ISLE12], [endless.seen, ENDLESS13], [gardenIsle.seen, ISLE14], [goatIsle.seen, GOAT_ISLE], [tombIsle.seen, TOMB_ISLE], [isle8Seen, ISLE8], [isle8Seen, ISLE9]].filter(([f]) => f).map(([, i]) => i));
-function save(){ if (saveOff) return; if (movedOn()){ saveOff = true; toast('This game is being played in another tab or window, so it is not saved here. Come back to this one and it catches up.', 9000, 2); return; }
+function save(){ if (saveOff) return; if (!tabMine() || movedOn()){ if (started && !quietTold){ quietTold = true; toast('This game is being played in another tab or window, so it is not saved here. Click on this one and it catches up.', 9000, 2); } return; }
   try { const json = serializeSave({coins, earned, muted, lv, paint, log, order, wood, build, market, day, first, levSeen, whaleSeen, mantaSeen, cthuluSeen, anglerSeen, petted, isle2Seen, isle3Seen, isle3Stage, isle4Stage, isle5Seen, isle5Stage, isle6Seen, chests6, isle6Stage, isle7Seen, soulArmour, isle7Stage, flag, gulperSeen, meteorSeen, reaperSeen, reaperLandSeen, reaperRematch, oldOwed, kingOwed, snacks, bugSpray, honey, hiveDay, pelicanBeaten, bread, feederFull, crows: crowsOwned, finder, sunkenDay, sunkenFound, badges, sub, subFound, reaperEgg, eggDay, crew, junk, muffins, leggy: leggy.count, iceSeen, iceRuns, lionSeen, lionCaught, aquarium, bases, pots, trenchSeen, abyssSeen, bridgeSeen, bridgeIn, stealth1, invis, stay: [...stay], tarDay, tarTaken, tarBucket, tarCaught, tarIsleSeen, tarLeaderBeaten, eelStage, abyssDown, remoroDay, hunterDay, hq, gardenDay, sharp, trenchDeep: Math.round(trenchDeep), trenchLoot, iceLoot, pearlDay, wreckChest, stormSeen, lurkerSeen, lurkerStung, charter, chartersRun, nagaFree, isle8Seen, isle10Seen, isle11Seen, isle12Seen, catermanFree, skullKey, cryptWon, skrillBeaten, krakenBeaten, krakenFoot, castleHQ, scanner, scanned, saveCode, codeTold, barge, bargeWins, heronStage, heronFled, look: charLook, otterFed: otter.fed, neilFed: neil.fed, radioDay, spear, armour, sailed: encodeSailed(sailed), masks, towerTaken, driven, turtleSeen, turtleSwims, drone, mer, endless, garden: gardenIsle, goat: goatIsle, tomb: tombIsle, experimental, dims, gear, snook, pets: petSave, trip: tripSnapshot() || null, keys: keyMode}); localStorage.setItem(SAVE_KEY, json); kept = json; cloudSoon(json); } catch (e) {} }
 // The game online too (state/cloud.ts), under its save code: put there at most once a minute while it is played, and as
 // the page goes. Refused, because the game there has earned more (played on further on another device), it offers that
@@ -5124,7 +5131,7 @@ window.addEventListener('pageshow', () => { pageGone = false; earshot(); });
 if (onPhone){ window.addEventListener('blur', () => quietWhileUnfocused(true)); window.addEventListener('focus', () => quietWhileUnfocused(false)); }
 window.addEventListener('pagehide', () => { save(); cloudPut(true); });
 // Back at this tab with the game gone on in another: that game, from where it is now.
-function catchUp(){ if (document.visibilityState === 'visible' && movedOn()){ saveOff = true; location.reload(); } }
+function catchUp(){ if (document.visibilityState !== 'visible') return; claimTab(); if (movedOn()){ saveOff = true; location.reload(); } }
 document.addEventListener('visibilitychange', catchUp); window.addEventListener('pageshow', catchUp); window.addEventListener('focus', catchUp);
 
 /* ---------- HUD ---------- */
