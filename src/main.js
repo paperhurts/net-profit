@@ -324,6 +324,9 @@ import { createDeepSchools, createFarSchools, createIsle2Schools, createIsle3Sch
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
+/** A button that answers the press, not the click: an iPhone makes no click of a second finger's tap while the first
+ * steers. A keyboard's press of it still comes as a click. */
+function onPress(el, f){ el.addEventListener('pointerdown', e => { if (e.button > 0) return; f(); }); el.addEventListener('click', e => { if (e.detail === 0) f(); }); }
 const cv = $('sea'), ctx = cv.getContext('2d');
 
 /* ---------- tuning ---------- */
@@ -1178,7 +1181,7 @@ $('iceBtn').addEventListener('click', startIce);
 function buildIgloo(){ const S = FLOE_BASE.stages[0];
   if (wood < S.wood || coins < S.coins){ toast(`An igloo takes ${S.wood} driftwood and ${S.coins} coins. You have ${wood} driftwood and ${coins} coins.`, 3200); return; }
   wood -= S.wood; coins -= S.coins; bases.floe = 1; sfx.build(); shake = Math.max(shake, .3);
-  toasts.clear(); toast(S.built, 5200, 1); hud(); hudWood(); refreshShop(); save(); iglooShown = null; }
+  toasts.clear(); toast(S.built, 5200, 1); hud(); hudWood(); refreshShop(); save(); iglooShown = undefined; /* so its button is looked at again, whatever the hour */ }
 function sleepTillDawn(){ if (phase === 'Dawn') return; irisT = SPIT; clock = 0; lastPhase = 'Night'; sfx.phaseChange();
   toasts.clear(); toast('A night in the igloo, warm as toast. Morning! The fish are back under the hole.', 3600, 1); save(); }
 $('iglooBtn').addEventListener('click', () => { audio(); if (bases.floe >= 1) sleepTillDawn(); else buildIgloo(); });
@@ -1289,7 +1292,7 @@ function lagoonCatch(sp){ const S = SPECIES[sp];
   toast(firstOne ? `Your first ${S.name}! It is in the field guide now.` : `A${'aeiou'.includes(S.name[0]) ? 'n' : ''} ${S.name}!`, 2000, 1);
   hud(); save(); }
 function pressDrone(){ audio(); if (!droneFish) return; droneFish.press(); }
-$('droneDrop').addEventListener('click', pressDrone);
+onPress($('droneDrop'), pressDrone);
 function updateDroneFish(dt){ droneT += dt; const f = droneFish;
   if (f.state !== 'done'){ const v = joy.on ? joystickVector(joy) : keyVector(keys); f.step(dt, v[0]); }
   else { droneEndT -= dt; if (droneEndT <= 0){ endDroneFish(); return; } }
@@ -1522,8 +1525,9 @@ let gcGrabLabel = '';
 function gcGrabShown(sx = 0){ const t = !gc?.held ? 'Grab' : sx ? 'Throw' : 'Set down'; if (t !== gcGrabLabel){ gcGrabLabel = t; elGcGrab.textContent = t; } }
 function pressGrab(){ audio(); if (gc) gc.grab(); }
 elGcGrab.addEventListener('pointerdown', (e) => { e.preventDefault(); pressGrab(); });
-function endCave(){ if (!gc) return; gc = null;
+function endCave(quiet = false){ if (!gc) return; gc = null;
   document.body.classList.remove('droning'); elThPad.hidden = true; $('thJump').hidden = true; elGcGrab.hidden = true; thStick.id = null; thStick.x = thStick.y = 0; thPadLit(); climbShown = undefined; leaveShown = undefined;
+  if (quiet) return;
   walker.x = CAVE15_DOOR.x; walker.y = CAVE15_DOOR.y; walker.vx = walker.vy = 0; cam.x = walker.x; cam.y = walker.y; sfx.hop(); toasts.clear(); toast('Out of the cave, blinking in the daylight.', 2200, 1); }
 // The trench from the surface: a patch of darker water with bubbles coming up.
 function drawTrenchMark(){ if (!onScreen(TRENCH.x, TRENCH.y, (TRENCH.r + 60)*Z)) return;
@@ -2529,6 +2533,8 @@ const lilyLine = new PondLine(lilyFish);
 let lilyAt = null, lilyShown = false, lilyEarlyTold = false;
 function lilyNear(){ return started && walker.state === 'ashore' && walker.dock === GARDEN_DOCK && !inFight() ? castSpot(LILY_POND, walker.x, walker.y) : null; }
 function useLily(){ audio(); if (koiNow) return;
+  // The button let go after the Moonkoi's fight: the end of that pull, not a new cast.
+  if (koiHeld){ koiHeld = false; return; }
   if (lilyLine.state === 'idle' && koiCanCast()){ castForKoi(); return; }
   if (lilyLine.state === 'idle'){ const at = lilyNear(); if (!at) return;
     if (holdTotal >= HOLD[lv.hold]){ sfx.denied(); toasts.clear(); toast('Your hold is full. Sell it at the crates by the pier first.', 2600); return; }
@@ -2550,7 +2556,7 @@ function lilyCatch(sp){ const at = lilyAt; lilyAt = null; if (!at) return; const
 // hook, and the Moonkoi rises, once a night, caught or lost. The snook's fight, played on foot: the cast button is held
 // to pull and let go when it shakes its head. Landed, it sells for 5,000 at the crates, goes up on the gear shed's wall
 // and drops a moonpetal vine's seed, which the stall never sells.
-let koiNow = null, koiPull = false, koiPullSmooth = 0;
+let koiNow = null, koiPull = false, koiHeld = false, koiPullSmooth = 0;
 function koiCanCast(){ return !!lilyNear() && koiTonight(gardenIsle, day, {phase}) && !!baitOf(gardenIsle, true); }
 function castForKoi(){ const f = takeBait(gardenIsle, true); if (!f) return;
   koiRose(gardenIsle, day); koiNow = koiFight(Math.random); koiPull = false; koiPullSmooth = 0; sfx.cast(); save();
@@ -2586,7 +2592,7 @@ function updateLily(dt){
   if (el.textContent !== label){ el.textContent = label; el.classList.toggle('bite', lilyLine.state === 'bite'); } }
 $('lilycast').addEventListener('click', useLily);
 // In the Moonkoi's fight the button is held: down pulls, up eases off.
-for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave']) $('lilycast').addEventListener(ev, (e) => { if (koiNow) koiPull = e.type === 'pointerdown'; });
+for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave']) $('lilycast').addEventListener(ev, (e) => { if (e.type === 'pointerdown') koiHeld = !!koiNow; if (koiNow) koiPull = e.type === 'pointerdown'; });
 $('seedTray').addEventListener('click', (e) => { const t = e.target.closest('[data-tool]'); if (t){ audio(); gardenTool = gardenTool === t.dataset.tool ? null : t.dataset.tool; sfx.click(); return; }
   const b = e.target.closest('[data-pick]'); if (!b) return; audio(); gardenSeed = b.dataset.pick; gardenTool = null; sfx.click(); });
 // The crow let go in the far far sea (entities/crows.ts GuideCrow): one of the figure's crows off the rail, flying for
@@ -2601,7 +2607,7 @@ function letCrowGo(){ audio(); if (!crowGoShown) return; const n = crowsAboard()
   if (!guide.letGo(crowSeat(boat, bk(), n - 1))) return; sfx.caw(); toasts.clear();
   toast('Off it goes, up and away! A crow flies for land: follow it.', 3200, 1); updateCrowGo(); }
 // Out in the far far sea with a crow on the rail and island 11 not yet found: Let a crow go.
-function updateCrowGo(){ const show = started && walker.aboard && !docked && !seaFight && !cine && !diving && !icing && !isle11Seen && !guide.away && crowsAboard() > 0 && pastFarFar(boat.x, boat.y);
+function updateCrowGo(){ const show = started && walker.aboard && !docked && !seaFight && !cine && !diving && !icing && !isle11Seen && !guide.away && crowsAboard() > 0 && pastFarFar(boat.x, boat.y) && !diveShown && !climbShown;
   if (show !== crowGoShown){ crowGoShown = show; $('crowGo').hidden = !show; } }
 $('crowGo').addEventListener('click', letCrowGo);
 // The day's sunken treasure, the kid's, shown by the old man's treasure finder on the radar and hauled up in the net
@@ -3052,7 +3058,7 @@ function startCtf(side, role = ctfRole, mode = ctfMode){ if (ctf || walker.state
   endlessTalk = null; endlessJoined = null; $('endlessCard').hidden = true; $('ctfCard').hidden = true; document.body.classList.toggle('goldBadge', goldWon(endless.battles, side, role));
   ctf = new Ctf(side, 1 + Math.floor(Math.random()*1e9), 1.12, role, ctfBadge(side, role), mode); ctfShots = []; ctfRings = []; ctfFx = []; ctfHud = ''; shanty = null;
   const [x, y] = fromEndless(ctf.you.u, ctf.you.v); walker.x = cam.x = x; walker.y = cam.y = y; walker.vx = walker.vy = 0;
-  hearts = ctf.you.hp; invulnT = 0; benchStaying(); hudHearts();
+  hearts = ctf.you.hp; invulnT = 0; allies.clear(); benchStaying(); hudHearts();
   document.body.classList.add('ctf'); $('ctfBar').hidden = false; ctfLeaveReset(); hudCtf(); sfx.phaseChange(); toasts.clear();
   $('ctfHolds').hidden = mode !== 'forts';
   toast(mode === 'forts' ? `Hold the Forts, as a ${ROLE_NAME[side][role]}! Stand in a base's ring to take it: the Cannon Battery, the Shipwreck and the Bell Tower. The more you hold, the faster you score. First to ${FORTS.win} wins.`
@@ -3674,7 +3680,9 @@ const fogBand = {update(dt){ const here = inFogSea(boat.x, boat.y) && !seaFight 
 // once and one every STAFF_COOL seconds. One with nothing to fight goes back down after STAFF_IDLE.
 let staffAt = -99, staffShown = null;
 const staffOut = () => allies.list.filter(a => a.staff && (a.state === 'rise' || a.state === 'fight')).length;
-function summon(kind){ audio(); if (!tombIsle.staff || walker.state !== 'ashore') return;
+/** Not in the isle's battles (nothing there could hurt them), nor where another button stands in its place. */
+const staffHere = () => !!tombIsle.staff && walker.state === 'ashore' && !cine && !ctf && !dim && !diving && !fgScene && !scope;
+function summon(kind){ audio(); if (!staffHere()) return;
   if (T < staffAt + STAFF_COOL || staffOut() >= STAFF_MAX){ sfx.denied(); return; }
   // Up out of the ground beside the figure: ahead if there is ground there, else the first spot round it that has.
   staffAt = T; let x = walker.x, y = walker.y;
@@ -3684,7 +3692,7 @@ function summon(kind){ audio(); if (!tombIsle.staff || walker.state !== 'ashore'
   addText(x, y, 30, kind === 'vampire' ? 'Rise, vampire!' : 'Rise, skeleton!', '#B8F0C8', 16, 1.2); }
 $('summonS').addEventListener('click', () => summon('skeleton'));
 $('summonV').addEventListener('click', () => summon('vampire'));
-const staffBand = {update(){ const show = !!tombIsle.staff && walker.state === 'ashore' && !cine;
+const staffBand = {update(){ const show = staffHere();
     const busy = show && (T < staffAt + STAFF_COOL || staffOut() >= STAFF_MAX), key = show ? (busy ? 'busy' : 'ready') : null;
     if (key === staffShown) return; staffShown = key;
     for (const id of ['summonS', 'summonV']){ const el = $(id); el.hidden = !show; el.setAttribute('aria-disabled', busy ? 'true' : 'false'); } },
@@ -4364,7 +4372,8 @@ function endPetFight(won, gaveUp = false){ const f = petFight, key = pfKey; if (
   const prize = !first ? '' : t.cup ? ' The champion\'s cup is yours: it stands by your pet house.' : ` ${t.name}'s ribbon is yours: it hangs on your pet house.`;
   toast(`${name} beat ${t.name}'s ${t.pet}! ${t.xp} experience for ${name}${lv > was ? `, up to level ${lv}` : ''}, and ${t.coins} coins for you.${prize}`, first ? 5600 : 4200, 1);
   save(); hud(); }
-$('pfLeave').addEventListener('click', () => { audio(); endPetFight(false, true); });
+// Tapped in the moment after the other pet is beaten, it is a win all the same.
+$('pfLeave').addEventListener('click', () => { audio(); const won = petFight?.phase === 'over' && petFight.won; endPetFight(won, !won); });
 for (const [id, act] of [['pfBite', () => petFight?.bite()], ['pfSpecial', () => petFight?.special()]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio(); act(); });
 window.addEventListener('keydown', (e) => { if (!petFight || e.repeat) return; const k = e.key.toLowerCase();
   if (k === 'e' || k === ' '){ e.preventDefault(); petFight.bite(); } else if (k === 'r'){ e.preventDefault(); petFight.special(); } });
@@ -4656,13 +4665,13 @@ function tarRingCan(){ return started && eelStage >= 1 && !seaFight && !tarSail 
 /** Out to the ring of tar in the chemistry boat with those picked; or, a fight won, straight into another. */
 function startTarRing(){ tarFoesNow(); const n = tarTotal(barge.tarFoes); if (!n) return;
   const again = !!tarRing && tarRing.won;
-  if (!again && !tarRingCan()){ sfx.denied(); toasts.clear();
+  if (!again && !tarRingCan()){ closeBarge(); sfx.denied(); toasts.clear();
     toast(eelStage < 1 ? 'Your chemistry boat needs its harpoon to fight on the tar: take mission 2 at the missions table on the metal bridge.' : walker.state !== 'aboard' ? 'Get aboard your boat first.' : docked ? 'Cast off first.' : 'Not now: finish what you are doing first.', 2600, 2); return; }
   closeBarge(); const r = SEA_RING[barge.size], st = seaStart(r), p = barge.tarFoes;
   tarRing = {r, won: false, eels: [], tents: null, krakens: []};
   tarSail = {x: TAR_ARENA.x + st.x, y: TAR_ARENA.y + st.y, h: st.h, v: 0}; cam.x = tarSail.x; cam.y = tarSail.y;
   // The sea's own bits (the order, the hold, the driftwood) put away, as out on the tar ocean.
-  chemHp = HP_MAX; tarDark = 1; harpoonAt = 0; document.body.classList.add('tarsail', 'inside'); hudChem(); hudHull();
+  chemHp = HP_MAX; tarDark = 1; harpoonAt = 0; document.body.classList.add('tarsail', 'inside', 'tarring'); hudChem(); hudHull();
   climbShown = leaveShown = undefined; elClimb.hidden = true; bargeShown = false; $('bargeBtn').hidden = true;
   // The eels come up one after another, a few seconds apart, not all at once on the same side of the bow.
   for (let i = 0; i < p.eel; i++){ const e = new TarEel(); e.on = true; e.found = EEL_FIND - 1.5 - i*6;
@@ -4676,7 +4685,7 @@ function startTarRing(){ tarFoesNow(); const n = tarTotal(barge.tarFoes); if (!n
   sfx.portal(); toasts.clear();
   toast(`The Battle Barge, on the tar! ${n} to beat, from your chemistry boat. Harpoon them, and keep out of the red rings!`, 3000, 2); }
 /** Off the tar and back aboard the flagship where it waited: left, or pulled under. */
-function endTarRing(sunk){ if (!tarRing) return; tarRing = null; tarSail = null; chemHp = HP_MAX; tarDark = 0; document.body.classList.remove('tarsail', 'inside');
+function endTarRing(sunk){ if (!tarRing) return; tarRing = null; tarSail = null; chemHp = HP_MAX; tarDark = 0; document.body.classList.remove('tarsail', 'inside', 'tarring');
   elThrow.hidden = true; throwShown = null; hpShown = -1; hudHull(); bargeShown = false; $('bargeBtn').hidden = true; cam.x = boat.x; cam.y = boat.y;
   climbShown = leaveShown = undefined; sfx.portal(); toasts.clear();
   toast(sunk ? 'Pulled under the tar! Off the Battle Barge, and back where you were. The chemistry boat is fine, and nothing is lost.' : 'Off the Battle Barge, and back where you were.', 3000, 1); hud(); save(); }
@@ -4735,7 +4744,7 @@ function drawTarRing(){ const b = tarSail, R = tarRing;
 /** The climb button's words out on the tar: at the berths, and on foot on the tar island. */
 function tarLabel(a){ return {tardock: 'Into the tar dock', tarisle: 'Step ashore', tarboard: 'Back aboard', tartower: 'Try the tower door'}[a] ?? ''; }
 const TAR_ISLE_DOCK = {x: JETTY_END.x, y: JETTY_END.y, r: 1, berth: () => ({x: boat.x, y: boat.y, h: boat.h}), landing: {x: 0, y: 1e6}};
-function tarLand(){ const b = tarSail; if (!b || tarAshore || !atIsleBerth(b)) return;
+function tarLand(){ const b = tarSail; if (!b || tarAshore || !atIsleBerth(b)) return; tarDark = 0;
   tarRod.stop(); tarRodAt = null; hudTarCast(false); b.x = ISLE_BERTH.x; b.y = ISLE_BERTH.y; b.v = 0; b.h = -Math.PI/2;
   tarAshore = true; tarFolk.here = true; tarFolk.reset(); tarLeader.here = true; tarLeader.beaten = tarLeaderBeaten; tarLeader.reset(); tarDragon.here = true; tarDragon.reset(); if (krakenFoot) krakenAshore.beatenForGood(); else krakenAshore.reset(); floor = -1; tower = null; setWalkLand({on: onTarIsle, z: tarIsleZ});
   walker.landIn(TAR_ISLE_DOCK, JETTY_END.x, JETTY_END.y); walkView = 1; cam.x = walker.x; cam.y = walker.y;
@@ -4997,6 +5006,8 @@ function leaveTower(out = true){ if (floor < 0) return; settleFalls(); floor = -
   tower = null; }
 // What the climb button would do now: in at a door, up the open stairs, or nothing.
 function climbAction(){
+  // In the Battle Barge's ring on the tar the flagship is parked: nothing to climb into or out of.
+  if (tarRing) return null;
   // Up against island 4's tar in the chemistry suit, all but stopped: into it.
   // At a bridge's dock in the Battle Barge at sea, all but stopped: onto it.
   if (walker.aboard && !cine && swallowT <= 0 && seaDockNear()) return 'bridge';
@@ -5790,7 +5801,7 @@ $('testerClose').addEventListener('click', () => { sfx.click(); $('tester').hidd
 // bonked out, or leaving, back where it was. While it is out there, the sea's hunters leave the boat alone.
 let bargeFrom = null, bargeWon = false, bargeShown = false;
 /** Whether a fight can start from here, now. */
-function bargeCan(){ return started && spear > 0 && !seaFight && floor < 0 && !tunnels && !tarSail && !diving && !icing && !cine && swallowT <= 0 && !inFight() && (walker.aboard || walker.state === 'ashore'); }
+function bargeCan(){ return started && spear > 0 && !petFight && !fight && !seaHunted() && !seaFight && floor < 0 && !tunnels && !tarSail && !diving && !icing && !cine && swallowT <= 0 && !inFight() && (walker.aboard || walker.state === 'ashore'); }
 function openBarge(){ audio(); sfx.click(); seaMapWhy = ''; renderBarge(); $('bargeCard').hidden = false; }
 function closeBarge(){ $('bargeCard').hidden = true; }
 function renderBarge(){
@@ -5895,7 +5906,7 @@ $('bargeGo').addEventListener('click', () => startBarge());
 /** Onto the barge with the fight picked; or, a fight won, straight into another. */
 function startBarge(){ audio(); if (barge.where === 'sea'){ startSea(); return; } if (barge.where === 'tar'){ startTarRing(); return; } if (!bargeTotal(barge.pick)) return;
   const again = tower === BARGE && bargeWon;
-  if (!again && !bargeCan()){ sfx.denied(); toasts.clear(); toast(spear ? 'Not now: finish what you are doing first.' : 'You need a spear to fight: the shipwright sells one.', 2600, 2); return; }
+  if (!again && !bargeCan()){ closeBarge(); sfx.denied(); toasts.clear(); toast(spear ? 'Not now: finish what you are doing first.' : 'You need a spear to fight: the shipwright sells one.', 2600, 2); return; }
   closeBarge(); const room = ARENAS[barge.size];
   if (!again){ bargeFrom = {aboard: walker.aboard, dock: walker.dock, x: walker.x, y: walker.y}; BARGE.dock = walker.dock; BARGE.door = {x: walker.x, y: walker.y};
     // From the boat the camera would drift over from it: straight onto the barge instead.
@@ -6427,7 +6438,7 @@ $('dimGo').addEventListener('click', () => { if (dim){ sfx.click(); closeDim(); 
 function classIn(){ fury = freshFury(); furyMove = null; walker.held = false; walker.lift = 0; ward = 0; wardT = 0; bolts = []; blessings = noBlessings(); vanishT = 0; souls = 0; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; if (hearts > maxHearts()) hearts = maxHearts(); hudHearts(); hudWarrior();
   toasts.clear(); toast(`You are the ${CLASS_NAMES[dims.cls]}. ${CLASS_BLURBS[dims.cls]}`, 2600, 1); }
 /** Through the portal into the dimension's arena, round 1 coming. The Battle Barge's fight, rounds of it. */
-function enterDim(){ audio(); closeDim(); if (!dimCan()){ sfx.denied(); return; }
+function enterDim(){ audio(); closeDim(); if (!dimCan()){ sfx.denied(); toasts.clear(); toast('Not now: finish what you are doing first.', 2400, 2); return; }
   closeBarge(); const first = dimSkip ? fullRound(dims.diff) : 1, pick = roundPick(first, dims.diff), room = ARENAS[dimArena(bargeTotal(pick))]; dimSkip = false;
   bargeFrom = {aboard: walker.aboard, dock: walker.dock, x: walker.x, y: walker.y}; BARGE.dock = walker.dock; BARGE.door = {x: walker.x, y: walker.y};
   if (walker.aboard){ boat.v = 0; walker.landIn(BARGE_DOCK, walker.x, walker.y); walkView = 1; }
@@ -6489,12 +6500,14 @@ function dimWon(){ dimWatch(); bargeWon = true; const n = dim.round, pay = round
 function updateDim(dt){ hudDim(); hudWarrior(); if (!dim || tower !== BARGE) return; updateFury(dt); dimApart(dimWatch(), dt); if (dim.nextT <= 0 || !$('dimCard').hidden) return; dim.nextT -= dt; if (dim.nextT > 0) return;
   dim.round++; sunUsed = false; const pick = roundPick(dim.round, dim.diff), was = BARGE.first; dimFill(pick); const wider = BARGE.first !== was && ROOMS[BARGE.first].r > ROOMS[was].r; sfx.portal(); shake = Math.max(shake, .3); toasts.clear();
   toast(`${wider ? 'The floor grows wider! ' : ''}Round ${dim.round}: ${bargeTotal(pick)} to beat${bossRound(dim.round) ? `, a boss among them. Beat them for ${BOSS_PAY} coins` : eliteRound(dim.round) ? `, an elite among them, ringed in gold. Beat them for ${BOSS_PAY} coins` : ''}! Enemy level ${enemyLevel(dim.diff, dim.round)}.`, 2800, 2); }
+/** Something at sea is on the boat now, and would go on at it with nobody aboard. */
+function seaHunted(){ return walker.aboard && (gulper.state === 'hunt' || king.fighting || deep.fighting || kingDying()); }
 /** Whether a sea fight can start from here, now: aboard and under way, with the harpoon. */
 function seaCan(){ return started && hasHarpoon() && !seaFight && walker.state === 'aboard' && !docked && floor < 0 && !diving && !icing && !cine && swallowT <= 0 && !kingDying() && !deep.holding; }
 /** Out to the ring with the sea bosses picked, the boat at its front heading in; or, a fight won, straight into another. */
 function startSea(){ if (!seaTotal(barge.sea) && !seaIsleFoes()) return;
   const again = !!seaFight && seaWon;
-  if (!again && !seaCan()){ sfx.denied(); toasts.clear();
+  if (!again && !seaCan()){ closeBarge(); sfx.denied(); toasts.clear();
     toast(!hasHarpoon() ? 'You need the harpoon to fight at sea: the shipwright sells it.' : walker.state !== 'aboard' ? 'Get aboard your boat first: at sea you fight from it.' : docked ? 'Cast off first: at sea you fight from your boat, out on the water.' : 'Not now: finish what you are doing first.', 2600, 2); return; }
   closeBarge(); if (!again){ seaFight = {x: boat.x, y: boat.y, h: boat.h}; document.body.classList.add('seafight'); }
   if (!walker.aboard) walker.reset();
@@ -6868,13 +6881,22 @@ $('flagClose').addEventListener('click', closeFlagger);
 $('log').addEventListener('click', openGuide);
 $('guideClose').addEventListener('click', closeGuide);
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && scope) closeScope(); if (e.key === 'Escape' && mapOpen) closeMap(); if (e.key === 'Escape' && tankOpen) closeTank(); if (e.key === 'Escape' && !elGuide.hidden) closeGuide(); if (e.key === 'Escape' && !elFlagger.hidden) closeFlagger(); if (e.key === 'Escape' && !elHelp.hidden) closeHelp(); });
-let rstTimer = 0;
+const RST_GAP = 600;
+let rstTimer = 0, rstAt = 0;
+/** Out of whatever is on, so that nothing of the old game plays on over the new one. */
+function endModes(){ if (seaFight) endSea(false); if (tarRing) endTarRing(false); if (tunnels) leaveTunnels(''); if (ski) endSlalom(true); if (th) endTreehouse(true); if (gc) endCave(true);
+  if (tower === BARGE) endBarge(false); else leaveTower(false); document.body.classList.remove('inside'); }
 elRst.addEventListener('click', () => {
-  if (!elRst.classList.contains('sure')){
+  if (cine || fgScene || kingDying()) return;
+  // Asked, then said yes to: two taps in a hurry are one tap.
+  if (elRst.classList.contains('sure') && performance.now() - rstAt < RST_GAP) return;
+  if (!elRst.classList.contains('sure')){ rstAt = performance.now();
     elRst.classList.add('sure'); elRst.textContent = 'Start over?';
     rstTimer = setTimeout(() => { elRst.classList.remove('sure'); elRst.textContent = '↻'; }, 3000); return;
   }
-  clearTimeout(rstTimer); elRst.classList.remove('sure'); elRst.textContent = '↻';
+  clearTimeout(rstTimer); elRst.classList.remove('sure'); elRst.textContent = '↻'; endModes();
+  // A game that was online stays there under its own code: said, so it can be had back.
+  const oldCode = cloudSavedAt ? saveCode : '';
   coins = 0; earned = 0; lv.net = lv.hold = lv.engine = 0; hold.fill(0); holdTotal = 0; log.fill(0); paint = 0; net.torn = 0;
   order = {sp:0, n:8, have:0, pay:15}; drawOrder(); market = NO_PICK; refreshMarket(); day = 1; first.fill(0);
   sharksEntity.reset();
@@ -6883,7 +6905,7 @@ elRst.addEventListener('click', () => {
   if (petFight) endPetFight(false, true); closeRing(); toasts.clear(); petSave = noPets(); petAwayUps = []; petWalk.on = false; hatching = null; $('hatchCard').hidden = true; padModel.reset(); if (padOpen) closePad(); if (petBookOpen) closePetBook();
   endCtf(); pirateEntity.reset(); walker.reset();
   resetSchools(schools);
-  save(); hud(); refreshShop(); toast('Started over.', 1400);
+  save(); hud(); refreshShop(); toast(oldCode ? `Started over. Changed your mind? Your old game is still saved online: its code is ${oldCode}.` : 'Started over.', oldCode ? 9000 : 1400, oldCode ? 2 : 0);
 });
 $('go').addEventListener('click', () => { audio(); started = true; castOffAt = performance.now(); $('intro').classList.add('gone'); sfx.castOff(); codeReminder(); });
 // Once a week, the kid's yes: the game's save code, to write down. A new game waits its first week; a game from before
@@ -7063,6 +7085,7 @@ function updateAmbience(dt){
 }
 /* ---------- the line: casting for the snook from a boat tied up south of the bridge ---------- */
 function canCast(){
+  if (!walker.aboard || floor >= 0 || cine || swallowT > 0) return false;
   if (!started || docked || fight || !snookHome(phase) || boat.v > CAST_SPEED) return false;
   const dx = boat.x-SNOOK_SPOT[0], dy = boat.y-SNOOK_SPOT[1];
   return Math.hypot(dx,dy) < CAST_RANGE && dx*BRIDGE_SOUTH[0] + dy*BRIDGE_SOUTH[1] > 20;
@@ -7113,10 +7136,10 @@ function cast(){
 }
 $('cast').addEventListener('click', cast);
 $('mend').addEventListener('click', mendNet);
-$('seineBtn').addEventListener('click', toggleSeine);
-$('potBtn').addEventListener('click', tapPot);
+onPress($('seineBtn'), toggleSeine);
+onPress($('potBtn'), tapPot);
 $('diveBtn').addEventListener('click', startDive);
-$('surfaceBtn').addEventListener('click', () => { audio(); diver.surface(); });
+onPress($('surfaceBtn'), () => { audio(); diver.surface(); });
 $('rodcast').addEventListener('click', useRod);
 const elAshore = $('ashore'), elAboard = $('aboard'); let shopOpen = false, aboardShown = false;
 // The shop's close (2026-11-13: a friend of the owner's, legally blind, sat at the dock under the shop and did not know
@@ -7320,8 +7343,10 @@ function drawScan(){ if (!scanning) return;
     ctx.beginPath(); ctx.ellipse(tx, ty, (8 + u*34)*Z, (4 + u*17)*Z, 0, 0, Math.PI*2); ctx.stroke(); }
   ctx.restore(); }
 window.addEventListener('keydown', e => { if (gc && !e.repeat && (e.key === 'e' || e.key === 'x')){ e.preventDefault(); pressGrab(); return; } if (e.key !== ' ') return; if (droneFish){ e.preventDefault(); pressDrone(); return; } if (ski){ e.preventDefault(); pressTrick(); return; } if (th || gc){ e.preventDefault(); pressJump(); return; } if (droneFly) return;
-  if (diving){ e.preventDefault(); diveThrow(); }
-  else if (walker.state === 'ashore'){ e.preventDefault(); throwSpear(); } else if (harpoonTarget()){ e.preventDefault(); fireHarpoon(); } });
+  // Whatever the throw button does here: the dive's spear, the chemistry boat's harpoon, a class's own attack, the spear.
+  if (diving || (tarSail && !tarAshore) || walker.state === 'ashore' || harpoonTarget()){ e.preventDefault(); throwNow(); } });
+// A button pressed with the mouse lets go of the keyboard, or the next Space, thrown at something, would press it again.
+document.addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 // A tap, not a drag: ashore, a tap on the dog pats it, if the figure is near enough to reach.
 let tapFrom = null;
 cv.addEventListener('pointerdown', e => { tapFrom = {x: e.clientX, y: e.clientY, t: performance.now()}; });

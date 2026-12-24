@@ -130,6 +130,7 @@ type Np = {
   dimHps: number[];
   firePortal: () => void;
   boat: { x: number; y: number; h: number; v: number };
+  lv: { net: number; hold: number; engine: number };
   keys: 'drive' | 'point';
   schools: { cx: number; cy: number; sp: number; r: number }[];
   DOCK: { x: number; y: number };
@@ -680,7 +681,7 @@ type Np = {
   BASES: { spit: { x: number; y: number }; dock: { x: number; y: number; r: number } }[];
   FLOE_BASE: { spit: { x: number; y: number } };
   day: number;
-  seine: { state: string };
+  seine: { state: string; out: boolean };
   pots: { x: number; y: number; crabs: number }[];
   diving: boolean;
   diver: {
@@ -4939,6 +4940,94 @@ test('island 3 tower: up the sunken tower, beat the sorcerer again, and find the
   expect(errors).toEqual([]);
 });
 
+test('in a cutscene the buttons faded out take no taps, and start over wants a second thought', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    isle3Stage: 3,
+    coins: 4321,
+    earned: 60000,
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 2600, y: 2600, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await page.waitForFunction(() => window.__np.cine !== null, null, { timeout: 8000 });
+  const under = await page.evaluate(() => {
+    const r = (document.getElementById('rst') as HTMLElement).getBoundingClientRect();
+    return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.id;
+  });
+  expect(under).not.toBe('rst');
+  await page.waitForTimeout(1300);
+  await tap(page, CX, CY);
+  await page.waitForFunction(() => window.__np.cine === null, null, { timeout: 3000 });
+  // Two taps in a hurry are one tap; asked, and tapped again after a moment, it starts over.
+  await page.click('#rst');
+  await page.click('#rst');
+  await expect(page.locator('#rst')).toHaveText('Start over?');
+  expect(await page.evaluate(() => window.__np.coins)).toBe(4321);
+  await page.waitForTimeout(700);
+  await page.click('#rst');
+  await page.waitForFunction(() => window.__np.coins === 0, null, { timeout: 2000 });
+  expect(errors).toEqual([]);
+});
+
+test('Space never presses a button again: an upgrade bought at the dock is bought once', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 4,
+    build: 3,
+    coins: 9000,
+    earned: 60000,
+    lv: { net: 1, hold: 1, engine: 1 },
+  });
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.boat.x = n.DOCK.x;
+    n.boat.y = n.DOCK.y;
+    n.boat.v = 0;
+  });
+  await expect(page.locator('#shop')).toHaveClass(/open/);
+  await page.locator('#shop .up').first().click();
+  const bought = await page.evaluate(() => ({ ...window.__np.lv }));
+  expect(bought.net + bought.hold + bought.engine).toBe(4);
+  // Out at sea, Space throws the harpoon; with nothing to throw it at it does nothing at all.
+  await page.evaluate(() => {
+    window.__np.boat.x = 700;
+    window.__np.boat.y = 700;
+  });
+  await expect(page.locator('#shop')).not.toHaveClass(/open/);
+  await page.keyboard.press(' ');
+  await page.keyboard.press(' ');
+  expect(await page.evaluate(() => ({ ...window.__np.lv }))).toEqual(bought);
+  expect(errors).toEqual([]);
+});
+
+test('a second finger works the seine, the pots and Swim back up: they answer the press', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    bases: { isle2: 2, isle3: 2 },
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 1500, y: 1500, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await expect(page.locator('#seineBtn')).toBeVisible();
+  // An iPhone sends the press of a second finger, and no click after it.
+  const press = (id: string) => page.locator(id).dispatchEvent('pointerdown', { button: 0 });
+  await press('#seineBtn');
+  expect(await page.evaluate(() => window.__np.seine.out)).toBe(true);
+  await press('#seineBtn');
+  expect(await page.evaluate(() => window.__np.seine.out)).toBe(false);
+  await press('#potBtn');
+  expect(await page.evaluate(() => window.__np.pots.length)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test('a boss beaten and still falling when you leave is beaten all the same', async ({
   context,
   page,
@@ -6084,8 +6173,14 @@ test("island 10's prairie: prairie dogs duck as you come, bunnies hop when tappe
   });
   const bat = await page.evaluate(() => window.__np.prairieAt('bunny', 4));
   if (!bat) throw new Error('no bunny on the screen');
+  // Watched for from before the tap: the hop is over in a third of a second, and a busy machine looked too late.
+  const hopped = page.waitForFunction(
+    () => (window.__np.prairie10.bunnies[4]?.hop ?? 0) > 0,
+    null,
+    { timeout: 4000, polling: 'raf' },
+  );
   await tap(page, bat[0], bat[1]);
-  expect(await page.evaluate(() => window.__np.prairie10.bunnies[4]?.hop ?? 0)).toBeGreaterThan(0);
+  await hopped;
   expect(errors).toEqual([]);
 });
 
@@ -7798,7 +7893,7 @@ test("island 10's swamp: the swamp monster wakes with a roar and waves; a bear c
   });
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => window.__np.swamp10.monster.state)).toBe('sleep');
-  let at = await page.evaluate(() => window.__np.swampAt('monster', 0));
+  const at = await page.evaluate(() => window.__np.swampAt('monster', 0));
   if (!at) throw new Error('no monster');
   await tap(page, at[0], at[1]);
   await page.waitForFunction(() => window.__np.swamp10.monster.state === 'roar', null, {
@@ -7816,12 +7911,15 @@ test("island 10's swamp: the swamp monster wakes with a roar and waves; a bear c
     n.walker.y = c.y - 30;
   });
   await page.waitForTimeout(1500);
-  at = await page.evaluate(() => window.__np.swampAt('cub', 0));
-  if (!at) throw new Error('no cub');
-  await tap(page, at[0], at[1]);
-  await page.waitForFunction(() => window.__np.swamp10.cubs[0]?.state === 'roll', null, {
-    timeout: 2000,
-  });
+  // It toddles about, so on a slow machine it has moved on by the time the tap lands: tapped where it is until it rolls.
+  await expect(async () => {
+    const cub = await page.evaluate(() => window.__np.swampAt('cub', 0));
+    if (!cub) throw new Error('no cub');
+    await tap(page, cub[0], cub[1]);
+    await page.waitForFunction(() => window.__np.swamp10.cubs[0]?.state === 'roll', null, {
+      timeout: 600,
+    });
+  }).toPass({ timeout: 9000 });
   expect(errors).toEqual([]);
 });
 
