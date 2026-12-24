@@ -231,6 +231,20 @@ describe('a pet battle', () => {
     r.special();
     expect(r.foe.daze).toBeGreaterThan(0);
     expect(r.move).toBeNull();
+    // Or a charge it is in the middle of, which used to go on out of its daze with no red shown.
+    const ch = start('strong', 'roar', TRAINERS[1] as Trainer, 3);
+    for (let t = 0; t < 12 && ch.foeState !== 'charge'; t += DT) {
+      ch.you.x = 0;
+      ch.you.y = 0;
+      ch.you.hp = ch.you.max;
+      ch.step(DT, 0, 0);
+    }
+    expect(ch.foeState).toBe('charge');
+    ch.you.x = ch.foe.x + 10;
+    ch.you.y = ch.foe.y;
+    ch.special();
+    expect(ch.foe.daze).toBeGreaterThan(0);
+    expect(ch.foeState).toBe('open');
     // Curl: the slam lands on it and nothing gets through.
     const c = start('tough', 'curl');
     c.nextBig = 0;

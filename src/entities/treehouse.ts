@@ -563,6 +563,8 @@ export class Climb {
   private scoop(dt: number): void {
     (this.stage.lifts ?? []).forEach((L, i) => {
       if (this.bucket || Math.abs(this.x - L.x) > BUCKET_W / 2) return;
+      // (Not on the ground under the one going down, whose buckets come in at your feet and tip you out again.)
+      if (!L.up) return;
       for (let k = 0; k < this.buckets(L); k++) {
         const now = this.rimY(i, k);
         // One just come round the wheel at the bottom was at the bottom a moment ago.
@@ -676,6 +678,7 @@ export class Climb {
   private fall(dt: number): void {
     if (!this.air) return;
     const was = this.y;
+    const wasX = this.x;
     this.x = clamp(this.x + this.vx * dt, WALL, this.stage.w - WALL);
     this.vy -= GRAVITY * dt;
     this.y += this.vy * dt;
@@ -686,7 +689,8 @@ export class Climb {
     this.stage.planks.forEach((p, i) => {
       if (this.x < p.x0 || this.x > p.x1 || !this.standable(i) || this.hole(i, this.x)) return;
       const s = plankY(p, this.x);
-      if (was >= s - 0.01 && this.y <= s && s > at) {
+      // Over it a moment ago where it was then: going up a slope the plank had come up past the feet, and let them through.
+      if (was >= plankY(p, wasX) - 0.01 && this.y <= s && s > at) {
         best = i;
         at = s;
       }

@@ -98,10 +98,23 @@ export function drawFighter(
   y: number,
   z: number,
   T: number,
+  /** How far through winding up a nip, 0 to 1: a mark over its head that grows, the warning. */
+  nip = 0,
 ): void {
   const { ctx } = v;
   const wx = x + p.x;
   const wy = y + p.y;
+  if (nip > 0) {
+    ctx.save();
+    ctx.font = `800 ${Math.round((13 + 9 * nip) * v.zoom)}px Grandstander, "Trebuchet MS", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 4 * v.zoom;
+    ctx.strokeStyle = '#12303A';
+    ctx.fillStyle = '#FF7A5A';
+    ctx.strokeText('!', v.px(wx, wy), v.py(wx, wy, z + 40));
+    ctx.fillText('!', v.px(wx, wy), v.py(wx, wy, z + 40));
+    ctx.restore();
+  }
   if (p.hurt > 0 && Math.floor(p.hurt * 16) % 2 === 0) return;
   // Leaping, it is in the air.
   const lift = p.pounce > 0 ? Math.sin((1 - p.pounce / POUNCE_T) * Math.PI) * 12 : 0;

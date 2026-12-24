@@ -169,7 +169,8 @@ export const ROPE_SWINGS: Stage = {
   ],
   nuts: [
     { x: 45, y: 212 },
-    { x: 110, y: 284 },
+    // Under the bridge even at its deepest dip, not in it, over your own head.
+    { x: 110, y: 268 },
     { x: 178, y: 212 },
     { x: 62, y: 396 },
     { x: 150, y: 352 },

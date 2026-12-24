@@ -216,7 +216,14 @@ export class GoatCave {
       return !this.blocked(out, h) && !overlap(out, this.figBox());
     };
     if (sx) {
-      if (!at(h.x, h.y)) return;
+      // Close up against a ledge there is no room over the head in front: from a little further back, then.
+      let hx = h.x;
+      for (let k = 0; k < 24 && !at(hx, h.y); k++) hx -= this.face;
+      if (!at(hx, h.y)) {
+        this.onEvent('thud');
+        return;
+      }
+      h.x = hx;
       h.vx = this.face * THROW_VX;
       h.vy = THROW_VY;
       this.onEvent('throw');
@@ -504,7 +511,7 @@ export class GoatCave {
     };
     while (Math.abs(shift) > 0 && !fits(g.x + shift)) shift -= Math.sign(shift);
     // No room just there (a thrown goat landed on it, say): the nearest room either side, then on top of what is there.
-    for (let d = 1; d <= 2 * LIE_HW && !fits(g.x + shift); d++) {
+    for (let d = 1; d <= 3 * LIE_HW && !fits(g.x + shift); d++) {
       if (fits(g.x + d * g.dir)) shift = d * g.dir;
       else if (fits(g.x - d * g.dir)) shift = -d * g.dir;
     }
@@ -514,7 +521,7 @@ export class GoatCave {
         g.y,
         g,
       );
-      if (top > g.y && top - g.y <= LIE_H + 0.5) {
+      if (top > g.y && top - g.y <= 2 * LIE_H + 0.5) {
         g.y = top;
         shift = 0;
       }

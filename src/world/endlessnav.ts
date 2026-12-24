@@ -10,12 +10,12 @@ import { inShallowsAt, onEndlessAt } from './endless';
 
 /** The fine grid: cells this wide, centred on the island's middle. */
 const FINE = 8;
-const FU = 170;
+const FU = 226;
 const FV = 270;
 const FU0 = -(FU * FINE) / 2;
 const FV0 = -(FV * FINE) / 2;
 /** The coarse one, its cells' middles mirrored about both lines too. */
-export const NAV = { cell: 20, nu: 68, nv: 108 } as const;
+export const NAV = { cell: 20, nu: 90, nv: 108 } as const;
 const CU0 = -(NAV.nu * NAV.cell) / 2;
 const CV0 = -(NAV.nv * NAV.cell) / 2;
 
@@ -119,6 +119,33 @@ const STEPS: readonly (readonly [number, number, number])[] = [
   [-1, -1, Math.SQRT2],
 ];
 
+let doors: Uint8Array | null = null;
+/**
+ * Which of the eight steps out of each cell can be walked, a bit each: onto ground, not cutting a corner past ground that
+ * is not there, and with nothing thin between, such as the tip of a gatepost, which both cells miss and bots pushed at.
+ */
+function openSteps(): Uint8Array {
+  if (doors) return doors;
+  const g = coarseGrid();
+  const out = new Uint8Array(NAV.nu * NAV.nv);
+  for (let j = 0; j < NAV.nv; j++)
+    for (let i = 0; i < NAV.nu; i++) {
+      const c = j * NAV.nu + i;
+      if (!g[c]) continue;
+      const [u, v] = cellMid(i, j);
+      STEPS.forEach(([di, dj], s) => {
+        const x = i + di;
+        const y = j + dj;
+        if (x < 0 || y < 0 || x >= NAV.nu || y >= NAV.nv || !g[y * NAV.nu + x]) return;
+        if (di && dj && (!g[j * NAV.nu + x] || !g[y * NAV.nu + i])) return;
+        const [mu, mv] = cellMid(x, y);
+        if (clearLine(u, v, mu, mv)) out[c] = (out[c] as number) | (1 << s);
+      });
+    }
+  doors = out;
+  return out;
+}
+
 /** The ways worked out, by the cell they lead to; the oldest let go past this many, chases making new ones. */
 const flows = new Map<number, Flow>();
 const FLOWS_KEPT = 96;
@@ -130,7 +157,8 @@ export function flowTo(u: number, v: number): Flow {
   if (cached) {
     flows.delete(start);
     flows.set(start, cached);
-    return cached;
+    // The way to the cell is the same; the place in it may not be (a foe on the move).
+    return { dist: cached.dist, goal: [u, v] };
   }
   const n = NAV.nu * NAV.nv;
   const dist = new Float32Array(n).fill(Infinity);
@@ -169,20 +197,18 @@ export function flowTo(u: number, v: number): Flow {
       return top;
     };
     const done = new Uint8Array(n);
+    const open = openSteps();
     while (heap.length) {
       const c = pop();
       if (done[c]) continue;
       done[c] = 1;
       const ci = c % NAV.nu;
       const cj = (c - ci) / NAV.nu;
-      for (const [di, dj, w] of STEPS) {
-        const i = ci + di;
-        const j = cj + dj;
-        if (i < 0 || j < 0 || i >= NAV.nu || j >= NAV.nv) continue;
-        const k = j * NAV.nu + i;
-        if (!g[k] || done[k]) continue;
-        // No cutting a corner past ground that is not there.
-        if (di && dj && (!g[cj * NAV.nu + i] || !g[j * NAV.nu + ci])) continue;
+      for (let s = 0; s < STEPS.length; s++) {
+        if (!((open[c] as number) & (1 << s))) continue;
+        const [di, dj, w] = STEPS[s] as (typeof STEPS)[number];
+        const k = (cj + dj) * NAV.nu + ci + di;
+        if (done[k]) continue;
         const nd = (dist[c] as number) + w * NAV.cell * (g[k] === 2 ? 2 : 1);
         if (nd < (dist[k] as number)) {
           dist[k] = nd;
@@ -213,23 +239,42 @@ export function steer(f: Flow, u: number, v: number): [number, number] | null {
   const near = Math.hypot(gu - u, gv - v);
   if (near < 1) return [0, 0];
   if (near < NAV.cell * 4 && clearLine(u, v, gu, gv)) return [(gu - u) / near, (gv - v) / near];
-  let c = nearestCell(u, v);
-  if (c < 0 || !Number.isFinite(f.dist[c] as number)) return null;
+  // From the best of the cells about it that it can walk straight to: the nearest of all may lie across a wall, and it
+  // marched on the spot against a gatepost, or to and fro by a flag it never touched.
+  const n = nearestCell(u, v);
+  if (n < 0) return null;
+  let c = Number.isFinite(f.dist[n] as number) ? n : -1;
+  let best = Infinity;
+  for (let dj = -2; dj <= 2; dj++)
+    for (let di = -2; di <= 2; di++) {
+      const i = (n % NAV.nu) + di;
+      const j = Math.floor(n / NAV.nu) + dj;
+      if (i < 0 || j < 0 || i >= NAV.nu || j >= NAV.nv) continue;
+      const k = j * NAV.nu + i;
+      const [mu, mv] = cellMid(i, j);
+      const way = (f.dist[k] as number) + Math.hypot(mu - u, mv - v);
+      if (way < best && clearLine(u, v, mu, mv)) {
+        best = way;
+        c = k;
+      }
+    }
+  if (c < 0) return null;
+  if (f.dist[c] === 0) return [(gu - u) / near, (gv - v) / near];
   let aim: [number, number] = cellMid(c % NAV.nu, Math.floor(c / NAV.nu));
+  const open = openSteps();
   for (let s = 0; s < 4; s++) {
     const ci = c % NAV.nu;
     const cj = (c - ci) / NAV.nu;
     let next = c;
-    for (const [di, dj] of STEPS) {
-      const i = ci + di;
-      const j = cj + dj;
-      if (i < 0 || j < 0 || i >= NAV.nu || j >= NAV.nv) continue;
-      const k = j * NAV.nu + i;
+    for (let q = 0; q < STEPS.length; q++) {
+      if (!((open[c] as number) & (1 << q))) continue;
+      const [di, dj] = STEPS[q] as (typeof STEPS)[number];
+      const k = (cj + dj) * NAV.nu + ci + di;
       if ((f.dist[k] as number) < (f.dist[next] as number)) next = k;
     }
     if (next === c) break;
     const m = cellMid(next % NAV.nu, Math.floor(next / NAV.nu));
-    if (s > 0 && !clearLine(u, v, m[0], m[1])) break;
+    if (!clearLine(u, v, m[0], m[1])) break;
     aim = m;
     c = next;
   }
