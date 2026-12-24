@@ -124,6 +124,12 @@ describe("island 10's tower and its giant pelican", () => {
   it('tar on its bill holds it still, and a spit it was winding up comes to nothing', () => {
     const p = new Pelican(R);
     until(p, 'spit', 10, () => FRONT);
+    // Only slowed, it waits where it is.
+    const was = p.t;
+    p.stun(0.5, true);
+    run(p, 0.4, () => FRONT);
+    expect(p.state).toBe('spit');
+    expect(p.t).toBeCloseTo(was, 6);
     p.stun(2);
     expect(p.state).toBe('waddle');
     const x = p.x;

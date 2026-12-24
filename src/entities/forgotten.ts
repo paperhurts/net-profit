@@ -158,10 +158,10 @@ export class Forgotten implements Entity {
    * Tar on his face: he stands this many seconds, and a sword he was raising, or a ray he was aiming,
    * comes to nothing. A sweep or a beam already going finishes.
    */
-  stun(s: number): void {
+  stun(s: number, slow = false): void {
     if (!this.up || this.state === 'swing' || this.state === 'beam') return;
     this.stunT = Math.max(this.stunT, s);
-    if (this.state === 'windup' || this.state === 'aim') {
+    if (!slow && (this.state === 'windup' || this.state === 'aim')) {
       this.state = 'walk';
       this.t = 0;
     }
@@ -257,7 +257,11 @@ export class Forgotten implements Entity {
       return;
     }
     if (this.state === 'gone' || !inRoom || !f) return;
-    if (this.stunT > 0) this.stunT -= dt;
+    if (this.stunT > 0) {
+      this.stunT -= dt;
+      // Only slowed, a sword he is raising or a ray he is aiming waits.
+      if (this.state === 'windup' || this.state === 'aim') this.t -= dt;
+    }
     const dx = f.x - this.x;
     const dy = f.y - this.y;
     const d = Math.hypot(dx, dy) || 1;

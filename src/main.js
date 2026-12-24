@@ -204,7 +204,7 @@ import { nearPetHouse, PET_HOUSE, PET_HOUSE_COST, PET_HOUSE_FROM, PET_HOUSE_MID,
 import { nextSpear, spearAt } from './data/spear';
 import { drivePrize, HARPOON_LEVEL, HARPOON_POWER, HARPOON_RANGE, HARPOON_RELOAD, noDriven, RESOLVE, TROPHY } from './data/harpoon';
 import { HP_MAX, HURT, hurt, mend, SPIT, SWALLOW } from './data/health';
-import { assignSlots, formation, formUp, spreadOut } from './entities/spread';
+import { assignSlots, formation, formUp, settingOff, spreadOut } from './entities/spread';
 import { setWalkLand, dockAt, HOME_DOCK, ISLE2_DOCK, ISLE3_DOCK, ISLE6_DOCK, ISLE7_DOCK, ISLE8_DOCK, ISLE10_DOCK, ISLE11_DOCK, ISLE12_DOCK, ENDLESS_P_DOCK, ENDLESS_N_DOCK, GARDEN_DOCK, GOAT_DOCK, TOMB_DOCK, tarDock, WALK_DROP, WALK_FULL, WALK_ZOOM, Walker, groundZ, onLand as landAt, walkable, walkerDepth, walkStep } from './entities/walker';
 import { CAMP, CHEST, DOCK2, FIRE, HUTS, ISLE2, NAGA_CAGE, PALMS2, POST, TOTEM, TOWER } from './world/isle2';
 import { DIVE3, DOCK3, DOOR3, ISLE3, MAT, onPlanks, pushOffTown, TRADER_MID } from './world/isle3';
@@ -1993,11 +1993,12 @@ monkeys7.onClear = () => { coins += CAMP7_PRIZE; earned += CAMP7_PRIZE; sfx.orde
 const TOWER_PRIZE = 2000, TOWER_AGAIN = 500, TOWER3_PRIZE = 1000;
 let floor = -1, towerWon = false, tower = null;
 const floors = [];
-floors[0] = new Monkeys(ROOMS[0], 3, 0); floors[1] = new Monkeys(ROOMS[1], 4, 2);
-floors[3] = new Monkeys(ROOMS[3], 4, 1); floors[4] = new Monkeys(ROOMS[4], 5, 2); // island 3's, a little busier
-floors[9] = new Monkeys(ROOMS[9], 5, 1); floors[10] = new Monkeys(ROOMS[10], 6, 2); // and island 7's, busier still
-floors[17] = new Monkeys(ROOMS[17], 5, 2, true, 'hired', HIRED_MAN_HP); floors[18] = new Monkeys(ROOMS[18], 6, 2, true, 'hired', HIRED_MAN_HP); // island 8's: the Heron's hired men
-floors[20] = new Monkeys(ROOMS[20], 6, 2, true, 'hired', HIRED_MAN_HP); floors[21] = new Monkeys(ROOMS[21], 7, 3, true, 'hired', HIRED_MAN_HP); // and island 9's, more of them
+// A floor once beaten stays beaten till the tower is left: they are all back at the next climb (resetTowers).
+floors[0] = new Monkeys(ROOMS[0], 3, 0, false); floors[1] = new Monkeys(ROOMS[1], 4, 2, false);
+floors[3] = new Monkeys(ROOMS[3], 4, 1, false); floors[4] = new Monkeys(ROOMS[4], 5, 2, false); // island 3's, a little busier
+floors[9] = new Monkeys(ROOMS[9], 5, 1, false); floors[10] = new Monkeys(ROOMS[10], 6, 2, false); // and island 7's, busier still
+floors[17] = new Monkeys(ROOMS[17], 5, 2, false, 'hired', HIRED_MAN_HP); floors[18] = new Monkeys(ROOMS[18], 6, 2, false, 'hired', HIRED_MAN_HP); // island 8's: the Heron's hired men
+floors[20] = new Monkeys(ROOMS[20], 6, 2, false, 'hired', HIRED_MAN_HP); floors[21] = new Monkeys(ROOMS[21], 7, 3, false, 'hired', HIRED_MAN_HP); // and island 9's, more of them
 // Skrill's five monkeys, round him at the top of his tower: once beaten, gone.
 floors[SKRILL_TOP] = new Monkeys({x: ROOMS[SKRILL_TOP].x - 40, y: ROOMS[SKRILL_TOP].y - 40}, SKRILL_MONKEYS, SKRILL_THROWERS, false);
 // The Battle Barge's tower, the fight's own (below); and, off the boat onto the barge, a dock that is nowhere, so
@@ -2200,14 +2201,14 @@ let warlockTold = false;
 // What the warlock, the cat, the warrior, the bones, the allies and the tarling fight: where it is, how it is hurt, and for the
 // tarling's tar, how it is stuck and how high its face is.
 function campTarget(camp, m){ return {get x(){ return m.x; }, get y(){ return m.y; }, hit: (p) => camp.hit(m, p, warlock.x, warlock.y), stun: (s) => camp.stun(m, s), head: 18, ref: m}; }
-function fighterTarget(f, head = 24){ return {get x(){ return f.x; }, get y(){ return f.y; }, hit: (p) => f.hit(p), stun: (s) => f.stun(s), head}; }
+function fighterTarget(f, head = 24){ return {get x(){ return f.x; }, get y(){ return f.y; }, hit: (p) => f.hit(p), stun: (s, slow) => f.stun(s, slow), head}; }
 function bossHead(b){ return b instanceof Anchorer ? 70 : b instanceof Cthulhu ? 80 : b instanceof Forgotten ? 50 : 52; }
 // Everything the companions (and the Warrior's blows in New Dimensions) can hit, each with how far it is from (x, y);
 // a boss's is marked, so a stun can go easier on it.
 function eachTarget(x, y, consider){ const considerBoss = (t, d) => { t.boss = true; consider(t, d); };
   for (const camp of [monkeys, monkeys7, hired8, hired9, ...camps, demonMonkeys, roofMonkeys]) for (const m of camp.list) if (m.state === 'chase') consider(campTarget(camp, m), Math.hypot(m.x - x, m.y - y));
   for (const f of [swordsman, ...demons, ...bargeFighters]) if (f.up) consider(fighterTarget(f, 24*f.spec.scale), Math.hypot(f.x - x, f.y - y));
-  for (const h of HORDES) for (const u of h.list) if (Horde.up(u)) consider({get x(){ return u.x; }, get y(){ return u.y; }, hit: (p) => h.hit(u, p, warlock.x, warlock.y), stun: (s) => h.stun(u, s), head: (u.kind === 'ghost' ? 34 : 25)*u.spec.scale, ref: u, dead: u.kind !== 'lagoon', sunshy: u.kind === 'vampire' || u.kind === 'lagoon'}, Math.hypot(u.x - x, u.y - y));
+  for (const h of HORDES) for (const u of h.list) if (Horde.up(u)) consider({get x(){ return u.x; }, get y(){ return u.y; }, hit: (p) => h.hit(u, p, warlock.x, warlock.y), stun: (s, slow) => h.stun(u, s, slow), head: (u.kind === 'ghost' ? 34 : 25)*u.spec.scale, ref: u, dead: u.kind !== 'lagoon', sunshy: u.kind === 'vampire' || u.kind === 'lagoon'}, Math.hypot(u.x - x, u.y - y));
   for (const b of [boss, boss3, boss7, anchorer, cth, forgotten, forgotten2, ...bargeBoss.sorcerer, ...bargeBoss.forgotten, ...bargeBoss.cthulhu, ...bargeBoss.anchorer]) if (b.up){ const t = fighterTarget(b, bossHead(b)); if (b instanceof Forgotten) t.dead = true; considerBoss(t, Math.hypot(b.x - x, b.y - y)); }
   for (const o of [oldOne, ...bargeBoss.oldone]) if (o.up) considerBoss(fighterTarget(o, 120), Math.hypot(o.x - x, o.y - y));
   // The Reaper on land only reared up, when anything gets past his scales; tar then holds him up a little longer.
@@ -2217,15 +2218,15 @@ function eachTarget(x, y, consider){ const considerBoss = (t, d) => { t.boss = t
   if (nest.up) considerBoss(fighterTarget(nest, 30), Math.hypot(nest.x - x, nest.y - y));
   for (const p of [pelican, ...bargeBoss.pelican]) if (p.low) considerBoss(fighterTarget(p, 18), Math.hypot(p.x - x, p.y - y));
   for (const td of [tarDragon, ...bargeBoss.tardragon]) if (td.low) considerBoss({get x(){ return td.x; }, get y(){ return td.y; }, hit: (p) => td.hit(p), stun: (s) => td.stun(s), head: 26}, Math.hypot(td.x - x, td.y - y));
-  for (const sk of [...(floor === SKRILL_TOP ? [skrill] : []), ...bargeBoss.skrill]) if (sk.low) considerBoss({get x(){ return sk.x; }, get y(){ return sk.y; }, hit: (p) => sk.hit(p), stun: (s) => sk.stun(s), head: 70}, Math.hypot(sk.x - x, sk.y - y));
-  for (const tl of [tarLeader, ...bargeBoss.tarleader]) if (tl.up) considerBoss({get x(){ return tl.x; }, get y(){ return tl.y; }, hit: (p) => tl.hit(p), stun: (s) => tl.stun(s), head: 60}, Math.hypot(tl.x - x, tl.y - y));
-  for (const tf of TARS) if (tf.here) for (const g of tf.list) if (TarFolks.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => tf.hit(g, p), stun: (s) => tf.stun(g, s), head: g.kind === 'human' ? 40 : 18}, Math.hypot(g.x - x, g.y - y));
-  for (const gs of MEN) if (gs.here) for (const g of gs.list) if (BoneMen.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 40, dead: true}, Math.hypot(g.x - x, g.y - y));
+  for (const sk of [...(floor === SKRILL_TOP ? [skrill] : []), ...bargeBoss.skrill]) if (sk.low) considerBoss({get x(){ return sk.x; }, get y(){ return sk.y; }, hit: (p) => sk.hit(p), stun: (s, slow) => sk.stun(s, slow), head: 70}, Math.hypot(sk.x - x, sk.y - y));
+  for (const tl of [tarLeader, ...bargeBoss.tarleader]) if (tl.up) considerBoss({get x(){ return tl.x; }, get y(){ return tl.y; }, hit: (p) => tl.hit(p), stun: (s, slow) => tl.stun(s, slow), head: 60}, Math.hypot(tl.x - x, tl.y - y));
+  for (const tf of TARS) if (tf.here) for (const g of tf.list) if (TarFolks.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => tf.hit(g, p), stun: (s, slow) => tf.stun(g, s, slow), head: g.kind === 'human' ? 40 : 18}, Math.hypot(g.x - x, g.y - y));
+  for (const gs of MEN) if (gs.here) for (const g of gs.list) if (BoneMen.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s, slow) => gs.stun(g, s, slow), head: 40, dead: true}, Math.hypot(g.x - x, g.y - y));
   // A displacer beast only while it shows where it really is: the rest of the time there is nothing there to hit.
-  for (const gs of BEASTS) if (gs.here) for (const g of gs.list) if (DisplacerBeasts.up(g) && DisplacerBeasts.shown(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 22}, Math.hypot(g.x - x, g.y - y));
-  for (const gs of [gorillas, bargeGorillas]) for (const g of gs.list) if (Gorillas.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 26}, Math.hypot(g.x - x, g.y - y));
-  for (const gs of [gators, bargeGators]) for (const g of gs.list) if (Gators.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 8}, Math.hypot(g.x - x, g.y - y));
-  for (const ls of [lancers, bargeLancers]) for (const l of ls.list) if (Lancers.up(l)) consider({get x(){ return l.x; }, get y(){ return l.y; }, hit: (p) => ls.hit(l, p), stun: (s) => ls.stun(l, s), head: 40}, Math.hypot(l.x - x, l.y - y));
+  for (const gs of BEASTS) if (gs.here) for (const g of gs.list) if (DisplacerBeasts.up(g) && DisplacerBeasts.shown(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s, slow) => gs.stun(g, s, slow), head: 22}, Math.hypot(g.x - x, g.y - y));
+  for (const gs of [gorillas, bargeGorillas]) for (const g of gs.list) if (Gorillas.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s, slow) => gs.stun(g, s, slow), head: 26}, Math.hypot(g.x - x, g.y - y));
+  for (const gs of [gators, bargeGators]) for (const g of gs.list) if (Gators.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s, slow) => gs.stun(g, s, slow), head: 8}, Math.hypot(g.x - x, g.y - y));
+  for (const ls of [lancers, bargeLancers]) for (const l of ls.list) if (Lancers.up(l)) consider({get x(){ return l.x; }, get y(){ return l.y; }, hit: (p) => ls.hit(l, p), stun: (s, slow) => ls.stun(l, s, slow), head: 40}, Math.hypot(l.x - x, l.y - y));
   for (const c of [cth, ...bargeBoss.cthulhu]) for (const k of c.tents) if (k.state === 'chase') consider({get x(){ return k.x; }, get y(){ return k.y; }, hit: (p) => c.hitTent(k, p), stun: (s) => c.stunTent(k, s), head: 22}, Math.hypot(k.x - x, k.y - y));
   // In a battle on the Endless Isle, the other side's fighters still up.
   if (ctf?.phase === 'fight') for (const f of ctf.fighters) if (f.side !== ctf.yours && f.state === 'live'){ const [fx, fy] = fromEndless(f.u, f.v); consider(ctfAim(f), Math.hypot(fx - x, fy - y)); }
@@ -2252,8 +2253,8 @@ function spreadPals(dt){ const step = (b, dx, dy) => walkStep(b, dx, dy, build),
   const list = walker.state === 'ashore' ? all.filter(b => b === tarling ? tarling.with : b.shown) : [];
   palsAshore = list.length;
   for (const b of all) if (!list.includes(b)){ b.heelAt = null; b.lead = null; }
-  if (!list.length) return;
-  if (inFight()){ for (const b of list){ b.heelAt = null; b.lead = null; } spreadOut(list, walker, dt, step); return; }
+  if (!list.length){ palsWay.clear(); return; }
+  if (inFight()){ palsWay.clear(); for (const b of list){ b.heelAt = null; b.lead = null; } spreadOut(list, walker, dt, step); return; }
   // In Tomb Island's maze the corridors are one wide: single file along the figure's trail, each further back, rather
   // than spreading round it, which only shoved them into the walls and onto each other.
   if (floor < 0 && walker.dock === TOMB_DOCK && inMaze16(walker.x, walker.y)){ list.sort((a, b) => size(a) - size(b));
@@ -2265,9 +2266,12 @@ function spreadPals(dt){ const step = (b, dx, dy) => walkStep(b, dx, dy, build),
   list.sort((a, b) => size(a) - size(b));
   const places = assignSlots(list, formation(list.length, (dx, dy) => walkable(at.x + dx, at.y + dy, build) && !(lawn && inPlot14(at.x + dx, at.y + dy))), at);
   list.forEach((b, i) => { const s = places[i]; b.heelAt = s ? s.r + 8 : null; });
-  // On a narrow pier there is not a place for everyone: the rest still keep off the figure and off each other.
-  if (lawn || Math.hypot(walker.vx, walker.vy) < 15){ formUp(list, places, at, dt, step); const rest = list.filter((b, i) => !places[i]); if (rest.length) spreadOut(rest, lawn ? null : walker, dt, step); }
-  else spreadOut(list, walker, dt, step); }
+  // On a narrow pier there is not a place for everyone: the rest still keep off the figure and off each other. And those
+  // just setting off for their places keep off each other a moment, since they all start from the same few steps.
+  if (lawn || Math.hypot(walker.vx, walker.vy) < 15){ formUp(list, places, at, dt, step); const rest = list.filter((b, i) => !places[i]); if (rest.length) spreadOut(rest, lawn ? null : walker, dt, step);
+    spreadOut(settingOff(list, places, at, dt, palsWay), null, dt, step); }
+  else { palsWay.clear(); spreadOut(list, walker, dt, step); } }
+const palsWay = new Map(); // how long each has been on its way to its place (settingOff)
 let palsAshore = 0;
 /** In Tomb Island's maze, how far behind the figure the first companion keeps, and how far each next one keeps behind it. */
 const MAZE_FILE = 26, MAZE_FILE_GAP = 20;
@@ -2622,9 +2626,13 @@ function lilyCatch(sp){ const at = lilyAt; lilyAt = null; if (!at) return; const
 // hook, and the Moonkoi rises, once a night, caught or lost. The snook's fight, played on foot: the cast button is held
 // to pull and let go when it shakes its head. Landed, it sells for 5,000 at the crates, goes up on the gear shed's wall
 // and drops a moonpetal vine's seed, which the stall never sells.
-let koiNow = null, koiPull = false, koiHeld = false, koiPullSmooth = 0;
-function koiCanCast(){ return !!lilyNear() && koiTonight(gardenIsle, day, {phase}) && !!baitOf(gardenIsle, true); }
-function castForKoi(){ const f = takeBait(gardenIsle, true); if (!f) return;
+let koiNow = null, koiPull = false, koiHeld = false, koiPullSmooth = 0, koiAsk = -9, koiNo = false;
+// (koiNo: asked, and not tapped again, with other bait to fish with: carp then, until the figure leaves the pond.)
+function koiCanCast(){ return !!lilyNear() && !(koiNo && baitOf(gardenIsle)) && koiTonight(gardenIsle, day, {phase}) && !!baitOf(gardenIsle, true); }
+function castForKoi(){
+  // Two taps, as digging up a bed is: after dark the button turns to this by itself, under a thumb casting for carp.
+  if (T - koiAsk > 4){ koiAsk = T; sfx.click(); toasts.clear(); toast(`Cast your Moonlit ${CROPS[baitOf(gardenIsle, true).c].fruit} for the Moonkoi? Win or lose, the fruit is gone. Tap again to cast${baitOf(gardenIsle) ? ', or wait a moment to fish for carp' : ''}.`, 3400); return; }
+  koiAsk = -9; const f = takeBait(gardenIsle, true); if (!f) return;
   koiRose(gardenIsle, day); koiNow = koiFight(Math.random); koiPull = false; koiPullSmooth = 0; sfx.cast(); save();
   toasts.clear(); toast(`A Moonlit ${CROPS[f.c].fruit} on the hook. Something huge and pale stirs under the lilies\u2026`, 3200, 1); }
 function koiSpotNow(){ const f = koiNow; return koiSpot(LILY_POND, walker.x, walker.y, f.state === 'waiting' ? 60 : f.d, f.state === 'fight' ? Math.sin(T*3.1)*6*(f.running ? 1 : .4) : 0); }
@@ -2648,13 +2656,14 @@ function updateLily(dt){
   if (lilyLine.state !== 'idle' && !lilyNear()){ lilyLine.stop(); lilyAt = null; }
   const ev = lilyLine.update(dt, Math.random(), Math.random());
   if (ev === 'nibble') sfx.plip(); else if (ev === 'bite') sfx.strike(); else if (ev === 'away' && lilyAt) addText(lilyAt.x, lilyAt.y, 16, 'It swam off', '#FFF3C4', 14, 1.2);
+  if (!lilyNear()){ koiNo = false; koiAsk = -9; } else if (koiAsk > 0 && T - koiAsk > 4){ koiAsk = -9; koiNo = true; }
   const el = $('lilycast'), show = lilyLine.state !== 'idle' || !!koiNow || !!lilyNear();
   if (show !== lilyShown){ lilyShown = show; el.hidden = !show; }
   if (!show) return;
   const bait = baitOf(gardenIsle), koiBait = koiCanCast() && baitOf(gardenIsle, true);
   const label = koiNow ? (koiNow.state === 'waiting' ? 'Wait for it\u2026' : koiNow.running || koiNow.telling ? 'Let go!' : 'Hold to pull')
     : lilyLine.state === 'bite' ? 'Reel in!' : lilyLine.state !== 'idle' ? 'Wait for it\u2026'
-    : koiBait ? `Cast a Moonlit ${CROPS[koiBait.c].fruit}` : bait ? `Cast with a ${CROPS[bait.c].fruit}` : 'Cast: no fruit for bait';
+    : koiBait ? (T - koiAsk <= 4 ? 'Cast it? Tap again' : `Cast a Moonlit ${CROPS[koiBait.c].fruit}`) : bait ? `Cast with a ${CROPS[bait.c].fruit}` : 'Cast: no fruit for bait';
   if (el.textContent !== label){ el.textContent = label; el.classList.toggle('bite', lilyLine.state === 'bite'); } }
 $('lilycast').addEventListener('click', useLily);
 // In the Moonkoi's fight the button is held: down pulls, up eases off.
@@ -2945,7 +2954,9 @@ function onCraft(r){ const c = flotilla.craftOf(r); return !!c && c.placed; }
 for (const p of PALS){ p.findTarget = (x, y, r) => warlock.findTarget(x, y, r); p.onSwing = () => sfx.spearHit();
   p.onHurt = (out) => { addText(p.x, p.y, 26, out ? 'Worn out!' : 'Ow!', '#B8FFC8', 15, 1); if (!out) cat.noticePalHurt(p); if (out){ toasts.clear(); toast(p.kind === 'naga' ? 'The naga is worn out. He swims back to the boat to rest.' : p.kind === 'baby' ? 'The baby Reaper is worn out. He swims back to the boat to rest.' : p.kind === 'necro' ? 'The necromancer is worn out. He goes back to the boat to rest.' : p.kind === 'caterman' ? 'Caterman is worn out. He goes back to the boat to fix his suit.' : `The ${p.kind === 'cat' ? 'cat' : p.kind === 'warrior' ? 'warrior' : 'skeleton'} is worn out. It goes back to the boat to rest.`, 2800, 1); } }; }
 // (Their own pair: one called up with the summoning staff is not theirs, and stopped them raising anyone.)
-bonesPal.canRaise = () => !allies.list.some(a => !a.staff && (a.kind === 'ghost' || a.kind === 'skeleton') && (a.state === 'rise' || a.state === 'fight'));
+// (Its own ghost and skeleton: not one the staff called up, nor the Necromancer class's, which stay up until beaten.)
+const bonesRaised = a => !a.staff && a.idleMax !== Infinity && (a.kind === 'ghost' || a.kind === 'skeleton');
+bonesPal.canRaise = () => !allies.list.some(a => bonesRaised(a) && (a.state === 'rise' || a.state === 'fight'));
 necroPal.canRaise = () => allies.count('hamster') === 0;
 necroPal.onRaise = (x, y) => { allies.call(x + 16, y + 14, 'hamster'); sfx.portal(); addText(x + 16, y + 14, 30, 'Squeak!', '#D8FFE0', 16, 1.1);
   if (!hamsterTold){ hamsterTold = true; toast('The necromancer raises his skeleton hamster! It only bites for one, but it takes a lot of hits.', 3200, 1); } };
@@ -3451,12 +3462,12 @@ const CAPTIONS = [[0, 'Far away, in the south corner of the deep...'], [2.6, 'An
 // Tomb Island's arrival (kind fog, part nine): the first time through the wall of fog, the boat stops in the grey, the
 // bones of something huge pass under it, someone laughs far off, and the story is told: Necromanda, and what he guards.
 const FOG_CAPTIONS = [[0, 'Through the wall of fog... into a sea of nothing but grey.'], [2.8, 'Something huge swims under the boat. It has no skin. Only bones.'],
-  [5.8, 'Far off in the fog, someone laughs.'], [7.6, 'Somewhere out here is the Undead Island, where Necromanda waits.'], [9.8, 'They say he guards a chart of somewhere no one has ever been.']];
-const FOG_PASS = [2.6, 6.2];
+  [5.8, 'Far off in the fog, someone laughs.'], [7.6, 'Somewhere out here is the Undead Island, where Necromanda waits.'], [10.8, 'They say he guards a chart of somewhere no one has ever been.']];
+const FOG_PASS = [2.6, 6.2], FOG_CINE = 15, FOG_CINE_OUT = 12.5; // longer than the tar scene, so its last words can be read
 let cine = null, cineWait = 0, tarToastT = 0;
 const ease = (t) => t*t*(3 - 2*t);
-function cineLen(){ return !cine ? CINE : cine.kind === 'egg' ? EGG_CINE : cine.kind === 'heron' ? ESCAPE_LEN : CINE; }
-function cineK(){ if (!cine) return 0; const t = cine.t, k = cine.kind, len = cineLen(), i = k === 'egg' ? EGG_IN : k === 'heron' ? ESCAPE_IN : CINE_IN, o = k === 'egg' ? EGG_OUT : k === 'heron' ? ESCAPE_OUT : CINE_OUT;
+function cineLen(){ return !cine ? CINE : cine.kind === 'egg' ? EGG_CINE : cine.kind === 'heron' ? ESCAPE_LEN : cine.kind === 'fog' ? FOG_CINE : CINE; }
+function cineK(){ if (!cine) return 0; const t = cine.t, k = cine.kind, len = cineLen(), i = k === 'egg' ? EGG_IN : k === 'heron' ? ESCAPE_IN : CINE_IN, o = k === 'egg' ? EGG_OUT : k === 'heron' ? ESCAPE_OUT : k === 'fog' ? FOG_CINE_OUT : CINE_OUT;
   return t < i ? ease(t/i) : t < o ? 1 : ease(clamp(1 - (t - o)/(len - o), 0, 1)); }
 // Once it is tar the Anchorer draws the monster, and the evil monkey stands on the beach until it wakes.
 // How island 7 looks now: the camp's chest, the tower's flag once the sorcerer is beaten there, and the portal.
@@ -3920,8 +3931,11 @@ let skullToldT = 0;
 // The warlock's merlocks, and the ghost and skeleton the bones raise: allies called up to fight beside the figure.
 const allies = new Allies();
 allies.findTarget = (x, y, r) => warlock.findTarget(x, y, r);
-allies.onHit = (a, t) => { sfx.spearHit(); if (dim && a.kind === 'frostspider' && t){ const s = t.boss ? bossStun(fury, SPIDER_SLOW) : SPIDER_SLOW; if (s > 0) t.stun(s); } if (dim && a.kind === 'golem' && t){ const s = t.boss ? bossStun(fury, GOLEM_DAZE) : GOLEM_DAZE; if (s > 0) t.stun(s); shake = Math.max(shake, .15); } if (dim && a.kind === 'gorebeast'){ goreHits++; if (goreHits % GORE_HEAL_EVERY === 0) heartsBack(1); } };
-allies.onHurt = (a, out) => addText(a.x, a.y, 30, out ? (a.kind === 'merlock' ? 'Splash!' : 'Crumble!') : a.kind === 'hamster' ? 'Squeak!' : a.kind === 'golem' ? 'Clonk!' : 'Ow!', '#B8F0E0', 16, 1.1);
+allies.onHit = (a, t) => { sfx.spearHit(); if (dim && a.kind === 'frostspider' && t){ const s = t.boss ? bossStun(fury, SPIDER_SLOW) : SPIDER_SLOW; if (s > 0) t.stun(s, true); } if (dim && a.kind === 'golem' && t){ const s = t.boss ? bossStun(fury, GOLEM_DAZE) : GOLEM_DAZE; if (s > 0) t.stun(s); shake = Math.max(shake, .15); } if (dim && a.kind === 'gorebeast'){ goreHits++; if (goreHits % GORE_HEAL_EVERY === 0) heartsBack(1); } };
+allies.onHurt = (a, out) => { addText(a.x, a.y, 30, out ? (a.kind === 'merlock' ? 'Splash!' : 'Crumble!') : a.kind === 'hamster' ? 'Squeak!' : a.kind === 'golem' ? 'Clonk!' : 'Ow!', '#B8F0E0', 16, 1.1);
+  // The wait for the next runs from when the last of them is beaten, not from when they came up.
+  if (out && a.kind === 'hamster') necroPal.raisedBeaten();
+  else if (out && bonesRaised(a) && bonesPal.canRaise()) bonesPal.raisedBeaten(); };
 let throneToldT = 0, merlockT = 0, merlocksTold = false;
 // Won once only: after it his throne room is empty.
 function castleWon(){ if (forgotten.state !== 'gone' || towerWon) return;
@@ -5080,7 +5094,7 @@ function updateNecromanda(dt){ if (floor !== TOMB_TOP || bossToday()) return;
   if (u){ laughT -= dt; if (laughT <= 0){ laughT = LAUGH_EVERY; addText(u.x, u.y, 70, 'Ha ha!', '#B8FFB0', 20, 1.6); }
     if (!fakeDone && u.hp <= FAKE_AT){ fakeDone = true; fakeT = FAKE_WAIT; u.state = 'fall'; u.t = 0; for (const q of u.raised) if (q.state !== 'gone'){ q.state = 'fall'; q.t = 0; }
       sfx.whump(); toasts.clear(); toast('Necromanda falls... is he beaten?', 2600, 1); } }
-  if (fakeT > 0){ fakeT -= dt; if (fakeT <= 0){ const r = topHorde.raise(FAKE_RISE.x, FAKE_RISE.y, 'necromanda'); r.hp = FAKE_AT; tombLidOff = true; shake = Math.max(shake, .6); sfx.clang(); sfx.whump(); toasts.clear();
+  if (fakeT > 0){ fakeT -= dt; if (fakeT <= 0){ const r = topHorde.raise(FAKE_RISE.x, FAKE_RISE.y, 'necromanda'); r.hp = FAKE_AT; topHorde.callUp(r, walker.x, walker.y, 60); tombLidOff = true; shake = Math.max(shake, .6); sfx.clang(); sfx.whump(); toasts.clear();
     toast('CRASH! The lid of the great tomb bursts off, and out he climbs, laughing: “Ha ha! That tomb was a FAKE, made for myself! You thought you beat me? Ha ha ha!”', 6000, 2); } } }
 /** Up through Skrill's door onto the top of his tower: him and his monkeys, whole, waiting; or, once he is beaten, quiet. */
 function intoSkrill(){ sfx.portal(); skrill.beaten = skrillBeaten; skrill.reset(); prison.reset(); floors[SKRILL_TOP].reset();
@@ -5650,6 +5664,10 @@ $('baseBtn').addEventListener('click', () => { audio();
 // the boil, when the fish come up and count double. stormE is how much of it the boat is in: none in home water or tied up.
 const storm = new Storm(), reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 let stormE = 0, flashA = 0, thunderAt = -1;
+// While one of the three a storm-slowed boat could not get away from is after it (the gulper, the Cthuluviathan, the Deep
+// One, or its bones in the fog sea), the boat sails as it does with ballast: their warnings can be got out of again.
+const stormPrey = (b) => b instanceof DeepOne ? b.fighting : b instanceof Gulper ? b.state === 'hunt' : b instanceof Cthuluviathan && b.state === 'awake';
+function stormSteer(){ return stormHandling(stormE, gear.ballast || [gulper, cthulu, deep, ...fogBones].some(stormPrey)); }
 function updateStorm(dt){ if (!started || cine || diving) return;
   const out = walker.aboard && !docked && !seaFight && pastBuoys(boat.x, boat.y), ev = storm.update(dt, out), rain = gardenWeather(ev);
   stormE = walker.aboard && !docked && !seaFight ? storm.k * clamp(Math.max(-boat.x, boat.x-WS, -boat.y, boat.y-WS)/150, 0, 1) : 0;
@@ -6249,7 +6267,7 @@ function updateWitchDoctor(dt){ for (const z of zaps) z.t += dt/.18; zaps = zaps
     for (const a of allies.list){ if (a.state !== 'fight' || (a.kind !== 'patches' && a.kind !== 'terrier')) continue;
       for (const t of foesNear(a.x, a.y, a.kind === 'patches' ? PATCHES_PULL : TERRIER_PULL)){ const s = t.boss ? bossStun(fury, DISTRACT_HOLD) : DISTRACT_HOLD; if (s > 0) t.stun(s); }
       if (a.kind === 'patches') addText(a.x, a.y, 70, '♥', '#FF9FC8', 14, .8); } }
-  for (const m of muds) if (tickMud(m, dt)) for (const t of foesNear(m.x, m.y, TOAD_R)){ const s = t.boss ? bossStun(fury, MUD_HOLD) : MUD_HOLD; if (s > 0) t.stun(s); }
+  for (const m of muds) if (tickMud(m, dt)) for (const t of foesNear(m.x, m.y, TOAD_R)){ const s = t.boss ? bossStun(fury, MUD_HOLD) : MUD_HOLD; if (s > 0) t.stun(s, true); }
   muds = keepMuds(muds); }
 function drawMuds(){ for (const m of muds){ drawView.isoEllipse(m.x, m.y, TOAD_R, 0); ctx.fillStyle = `rgba(92,64,34,${Math.min(.55, m.t*.2).toFixed(2)})`; ctx.fill(); } }
 /** The glitter lightning, zig-zagging neon purple, and the little skull itself while she is the Witch Doctor. */
@@ -6423,7 +6441,7 @@ function updateMage(dt){ for (const s of sheep){ s.life -= dt; if (s.life > 0) s
       if (!i){ sfx.gong(); addText(gclock.x, gclock.y, 110, 'GONG!', '#E8DCFF', 26, 1.4); slowT = SLOW_TIME; slowPulse = 0; } });
     if (gclock.t > CLOCK_HITS[0] + SLOW_TIME + .4) gclock = null; }
   if (slowT > 0){ slowT = Math.max(0, slowT - dt); slowPulse -= dt; if (slowPulse <= 0){ slowPulse = SLOW_PULSE;
-    for (const t of foesNear(walker.x, walker.y, 4000)){ const s = t.boss ? bossStun(fury, SLOW_HOLD) : SLOW_HOLD; if (s > 0) t.stun(s); } } } }
+    for (const t of foesNear(walker.x, walker.y, 4000)){ const s = t.boss ? bossStun(fury, SLOW_HOLD) : SLOW_HOLD; if (s > 0) t.stun(s, true); } } } }
 /** A sheep where a foe stood: a fluffy white cloud on four little legs, a dark face, big enough to hide it. */
 function drawSheep(){ for (const s of sheep){ const x = px(s.x, s.y), y = py(s.x, s.y, 0), k = s.size*Z, bob = Math.sin(T*5 + s.x)*1.2*k;
     ctx.fillStyle = '#2A2238'; for (const lx of [-9, -4, 4, 9]) ctx.fillRect(x + lx*k - 1.5*k, y - 8*k, 3*k, 8*k);
@@ -6492,7 +6510,7 @@ function assassinTrick(slot){ audio(); const a = TRICKS[slot]; if (!a || !dim ||
   if (a === 'vanish' && vanishT > 0){ no('Already unseen'); return; } if (noTrick(fury, a)){ no('Not yet!'); return; } const lv = dimLv();
   if (a === 'vanish'){ trick(fury, a); vanishT = VANISH_TIME; mistPuff(walker.x, walker.y); sfx.portal(); addText(walker.x, walker.y, 50, 'Vanished!', '#C8C0E8', 14, 1); }
   else if (a === 'knives'){ const foes = foesNear(walker.x, walker.y, KNIFE_RANGE).sort((p, q) => Math.hypot(p.x - walker.x, p.y - walker.y) - Math.hypot(q.x - walker.x, q.y - walker.y));
-    if (!foes.length){ no('Nothing in reach'); return; } trick(fury, a); walker.throwAt(foes[0].x, foes[0].y); sfx.spearThrow();
+    if (!foes.length){ no('Nothing in reach'); return; } trick(fury, a); vanishT = 0; walker.throwAt(foes[0].x, foes[0].y); sfx.spearThrow(); // a strike: thrown unseen, he is seen again
     for (let i = 0; i < KNIVES; i++) bolts.push({kind: 'knife', x: walker.x, y: walker.y, z: walker.z + 24, t: foes[i % foes.length], p: knifePower(lv), age: 0}); }
   else if (a === 'smoke'){ trick(fury, a); for (const t of foesNear(walker.x, walker.y, SMOKE_R)){ const s = t.boss ? bossStun(fury, SMOKE_DAZE) : SMOKE_DAZE; if (s > 0){ t.stun(s); addText(t.x, t.y, (t.head ?? 20) + 14, '?!', '#E0E0E8', 14, 1); } }
     for (let k = 0; k < 3; k++) mistPuff(walker.x + (k - 1)*24, walker.y + (k % 2)*20); furyRing(walker.x, walker.y, SMOKE_R, '200,200,215'); sfx.whump(); }
@@ -6550,8 +6568,9 @@ $('dimDiff').addEventListener('click', e => { const b = e.target.closest('[data-
 $('dimClose').addEventListener('click', () => { sfx.click(); closeDim(); if (dim && dims.cls !== dimWas) classIn(); });
 $('dimClass').addEventListener('click', e => { const b = e.target.closest('[data-cls]'); if (!b) return; dims = {...dims, cls: b.dataset.cls}; sfx.click(); renderDim(); save(); });
 $('dimGo').addEventListener('click', () => { if (dim){ sfx.click(); closeDim(); if (dims.cls !== dimWas) classIn(); return; } enterDim(); });
-/** Into the fight as the class picked: its waits, rage and armor fresh, the pepper's skips gone. */
-function classIn(){ fury = freshFury(); furyMove = null; walker.held = false; walker.lift = 0; ward = 0; wardT = 0; bolts = []; blessings = noBlessings(); vanishT = 0; souls = 0; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; druidOwed = 0; if (hearts > maxHearts()) hearts = maxHearts(); hudHearts(); hudWarrior();
+/** Into the fight as the class picked: its waits, rage and armor fresh, the pepper's skips gone, and the last class's
+ * minions, grease and mud off the floor. */
+function classIn(){ allies.clearClass(); puddles = []; muds = []; zaps = []; goreHits = 0; fury = freshFury(); furyMove = null; walker.held = false; walker.lift = 0; ward = 0; wardT = 0; bolts = []; blessings = noBlessings(); vanishT = 0; souls = 0; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; druidOwed = 0; if (hearts > maxHearts()) hearts = maxHearts(); hudHearts(); hudWarrior();
   toasts.clear(); toast(`You are the ${CLASS_NAMES[dims.cls]}. ${CLASS_BLURBS[dims.cls]}`, 2600, 1); }
 /** Through the portal into the dimension's arena, round 1 coming. The Battle Barge's fight, rounds of it. */
 function enterDim(){ audio(); closeDim(); if (!dimCan()){ sfx.denied(); toasts.clear(); toast('Not now: finish what you are doing first.', 2400, 2); return; }
@@ -7621,14 +7640,14 @@ function update(dt){
     if (petFight){ pfStick[0] = ix; pfStick[1] = iy; ix = 0; iy = 0; }
     walker.intent(ix, iy); }
   else if (started && !joy.on && keyMode === 'drive'){
-    const c = keyControls(keys), sk = stormHandling(stormE, gear.ballast); steerBoatRelative(boat, c.turn, c.throttle, c.brake, SPEED[lv.engine]*sk.speed*seaTarK(), dt, sk.turn);
+    const c = keyControls(keys), sk = stormSteer(); steerBoatRelative(boat, c.turn, c.throttle, c.brake, SPEED[lv.engine]*sk.speed*seaTarK(), dt, sk.turn);
   } else {
     let ix = 0, iy = 0;
     if (started){
       if (joy.on){ const v = joystickVector(joy); ix = v[0]; iy = v[1]; }
       else { const v = keyVector(keys); smoothVector(keySmooth, v[0], v[1], dt); ix = keySmooth.x; iy = keySmooth.y; }
     }
-    const sk = stormHandling(stormE, gear.ballast); steerBoat(boat, ix, iy, SPEED[lv.engine]*sk.speed*seaTarK(), dt, sk.turn);
+    const sk = stormSteer(); steerBoat(boat, ix, iy, SPEED[lv.engine]*sk.speed*seaTarK(), dt, sk.turn);
   }
   // The sirens' song has the wheel, as much as it can.
   if (!(fight || swallowT > 0 || cine) && walker.aboard && !docked && merOut()) sirens.steer(boat, dt);

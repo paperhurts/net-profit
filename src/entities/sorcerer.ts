@@ -124,10 +124,10 @@ export class Sorcerer implements Entity {
   }
 
   /** Tar on its face: it hangs where it is this many seconds; a swoop breaks off. */
-  stun(s: number): void {
+  stun(s: number, slow = false): void {
     if (!this.up) return;
     this.stunT = Math.max(this.stunT, s);
-    if (this.state === 'swoop') {
+    if (this.state === 'swoop' && !slow) {
       this.state = 'back';
       this.t = 0;
     }
@@ -185,6 +185,8 @@ export class Sorcerer implements Entity {
     }
     if (this.stunT > 0) {
       this.stunT -= dt;
+      // Only slowed, its swoop waits where it is.
+      if (this.state === 'swoop') this.t -= dt;
     } else if (this.state === 'fly') {
       this.a += FLY * speed * dt;
       this.x += (this.home.x + Math.cos(this.a) * RING - this.x) * Math.min(1, dt * 3);

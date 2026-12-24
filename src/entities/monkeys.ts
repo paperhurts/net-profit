@@ -157,6 +157,8 @@ export class Monkeys implements Entity {
 
   /** The nearest monkey still in the fight within reach of a point. */
   nearest(x: number, y: number, reach: number): Monkey | null {
+    // Past where they follow they have given up, and are left alone.
+    if (Math.hypot(x - this.home.x, y - this.home.y) > LEASH) return null;
     let best: Monkey | null = null;
     let bd = reach;
     for (const m of this.list) {
@@ -203,7 +205,7 @@ export class Monkeys implements Entity {
 
   update(dt: number, w: World): void {
     const f = w.figure;
-    // A camp that does not respawn (the Battle Barge's, the dimension's, Skrill's) stays beaten.
+    // A camp that does not respawn (a tower's floor, the Battle Barge's, the dimension's, Skrill's) stays beaten.
     if (this.cleared && this.respawn) {
       this.refill -= dt;
       if (this.refill <= 0) this.reset();
