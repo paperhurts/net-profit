@@ -5081,7 +5081,7 @@ function updateNecromanda(dt){ if (floor !== TOMB_TOP || bossToday()) return;
   if (u){ laughT -= dt; if (laughT <= 0){ laughT = LAUGH_EVERY; addText(u.x, u.y, 70, 'Ha ha!', '#B8FFB0', 20, 1.6); }
     if (!fakeDone && u.hp <= FAKE_AT){ fakeDone = true; fakeT = FAKE_WAIT; u.state = 'fall'; u.t = 0; for (const q of u.raised) if (q.state !== 'gone'){ q.state = 'fall'; q.t = 0; }
       sfx.whump(); toasts.clear(); toast('Necromanda falls... is he beaten?', 2600, 1); } }
-  if (fakeT > 0){ fakeT -= dt; if (fakeT <= 0){ const r = topHorde.raise(FAKE_RISE.x, FAKE_RISE.y, 'necromanda'); r.hp = FAKE_AT; topHorde.callUp(r, walker.x, walker.y); tombLidOff = true; shake = Math.max(shake, .6); sfx.clang(); sfx.whump(); toasts.clear();
+  if (fakeT > 0){ fakeT -= dt; if (fakeT <= 0){ const r = topHorde.raise(FAKE_RISE.x, FAKE_RISE.y, 'necromanda'); r.hp = FAKE_AT; topHorde.callUp(r, walker.x, walker.y, 60); tombLidOff = true; shake = Math.max(shake, .6); sfx.clang(); sfx.whump(); toasts.clear();
     toast('CRASH! The lid of the great tomb bursts off, and out he climbs, laughing: “Ha ha! That tomb was a FAKE, made for myself! You thought you beat me? Ha ha ha!”', 6000, 2); } } }
 /** Up through Skrill's door onto the top of his tower: him and his monkeys, whole, waiting; or, once he is beaten, quiet. */
 function intoSkrill(){ sfx.portal(); skrill.beaten = skrillBeaten; skrill.reset(); prison.reset(); floors[SKRILL_TOP].reset();

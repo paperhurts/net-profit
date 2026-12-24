@@ -456,14 +456,33 @@ export class Horde implements Entity {
     return u;
   }
 
-  /** It raises a skeleton out in front of it, toward (x, y): the next comes its while after this one is beaten. */
-  callUp(u: Undead, x: number, y: number): void {
+  /**
+   * It raises a skeleton out in front of it, toward (x, y): the next comes its while after this one is beaten. With
+   * `within`, that near (x, y) instead when it stands further off itself, or with something in the way between.
+   */
+  callUp(u: Undead, x: number, y: number, within = Infinity): void {
     u.cd = u.spec.summon;
     const a = Math.atan2(y - u.y, x - u.x);
     // Or as near to that as there is ground: one raised inside a wall could never leave it.
-    const k =
-      [30, 20, 10].find((r) => walkable(u.x + Math.cos(a) * r, u.y + Math.sin(a) * r, 99)) ?? 0;
-    u.raised = [this.raise(u.x + Math.cos(a) * k, u.y + Math.sin(a) * k, 'skeleton')];
+    const ground = (r: number) => walkable(u.x + Math.cos(a) * r, u.y + Math.sin(a) * r, 99);
+    const k = [30, 20, 10].find(ground) ?? 0;
+    let at = { x: u.x + Math.cos(a) * k, y: u.y + Math.sin(a) * k };
+    const d = Math.hypot(x - u.x, y - u.y);
+    const shut = [0.2, 0.4, 0.6, 0.8].some((q) => !ground(d * q));
+    if (within < Infinity && (shut || d > within + 30)) {
+      // On its own side of (x, y) if it can be, and round from there if not.
+      for (const turn of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.6, -2.6]) {
+        const b = a + Math.PI + turn;
+        const way = [1, 0.75, 0.5, 0.25].map((q) => ({
+          x: x + Math.cos(b) * within * q,
+          y: y + Math.sin(b) * within * q,
+        }));
+        if (!way[0] || !way.every((p) => walkable(p.x, p.y, 99))) continue;
+        at = way[0];
+        break;
+      }
+    }
+    u.raised = [this.raise(at.x, at.y, 'skeleton')];
     for (const q of u.raised) this.onRaise?.(q);
   }
 

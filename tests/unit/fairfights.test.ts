@@ -168,14 +168,15 @@ describe('undead led off as far as they follow', () => {
 });
 
 describe('Necromanda out of his fake tomb', () => {
-  /** Someone who stands still at the way in and throws the moment the spear is ready: the blows that reach them. */
-  const stood = (level: number, withSkeleton: boolean) => {
+  /** Someone who stands still, at the way in or somewhere else, and throws the moment the spear is ready, whichever way
+   * is best for them: the blows that reach them. */
+  const stood = (level: number, withSkeleton: boolean, at = entry(TOMB_TOP)) => {
     const R0 = ROOMS[TOMB_TOP] as (typeof ROOMS)[number];
-    const f = { ...entry(TOMB_TOP), vx: 0, vy: 0 };
+    const f = { x: at.x, y: at.y, vx: 0, vy: 0 };
     const h = new Horde(R0, []);
     const he = h.raise(FAKE_RISE.x, FAKE_RISE.y, 'necromanda');
     he.hp = FAKE_AT;
-    if (withSkeleton) h.callUp(he, f.x, f.y);
+    if (withSkeleton) h.callUp(he, f.x, f.y, 60);
     let hits = 0;
     h.onHit = () => hits++;
     const sp = spearAt(level);
@@ -188,7 +189,7 @@ describe('Necromanda out of his fake tomb', () => {
       const u = h.target(f.x, f.y, sp?.range ?? 0);
       if (u && cd <= 0) {
         cd = sp?.reload ?? 1;
-        flying.push({ u, t: 0.3 });
+        flying.push({ u, t: Math.hypot(u.x - f.x, u.y - f.y) / 420 });
       }
       for (const s of flying) {
         s.t -= DT;
@@ -202,6 +203,23 @@ describe('Necromanda out of his fake tomb', () => {
     expect(stood(3, true)).toBeGreaterThan(0);
     // As it was: it could be done without a scratch.
     expect(stood(3, false)).toBe(0);
+  });
+
+  it('nor from anywhere else in the hall, with the best spear there is', () => {
+    const R0 = ROOMS[TOMB_TOP] as (typeof ROOMS)[number];
+    let spots = 0;
+    const free: string[] = [];
+    for (let dx = -R0.r; dx <= R0.r; dx += 20)
+      for (let dy = -R0.r; dy <= R0.r; dy += 20) {
+        const at = { x: R0.x + dx, y: R0.y + dy };
+        if (!walkable(at.x, at.y, 0)) continue;
+        // Within a throw of him.
+        if (Math.hypot(at.x - FAKE_RISE.x, at.y - FAKE_RISE.y) > (spearAt(4)?.range ?? 0)) continue;
+        spots++;
+        for (const level of [3, 4]) if (!stood(level, true, at)) free.push(`${level}: ${dx},${dy}`);
+      }
+    expect(spots).toBeGreaterThan(100);
+    expect(free).toEqual([]);
   });
 });
 
