@@ -7,7 +7,7 @@
  * (data/experimental.ts) until the whole mode is done.
  *
  * My picks, hers to change: the shipwright sells the portal gun for 5,000 coins once you have a spear; a round pays
- * 10 coins, a boss round 100; every 5th round brings a boss; companions stay home, as in Capture the Flag.
+ * 10 coins, a boss round 100; every 5th round brings a boss; companions come along, as to the Battle Barge.
  *
  * Part two (2026-11-08), his answers through the owner: levels from enemies beaten (every one, the adds a boss or a
  * necromancer calls up too), hearts by level, and his "ENAMEYS ARE STRONGER" table as hits added on top of what each
