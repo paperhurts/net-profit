@@ -646,7 +646,8 @@ export function defaultSave(b: Bounds): SaveData {
   };
 }
 
-const int = (v: unknown): number => Number(v) | 0;
+/** A whole number out of anything. An object is none: one with a toString of its own throws when asked to be a number. */
+const int = (v: unknown): number => (typeof v === 'object' ? 0 : Number(v) | 0);
 /** More pearls than anyone will string. */
 const PEARLS_MAX = 999;
 const between = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -968,7 +969,9 @@ export function parseSave(raw: string | null, b: Bounds): SaveData {
     if (jokes > 0 && jokes <= 999) d.goat.jokes = jokes;
     if (Array.isArray(g.kinds)) {
       const kinds = [
-        ...new Set(g.kinds.filter((k): k is string => typeof k === 'string' && k in KIND_NAMES)),
+        ...new Set(
+          g.kinds.filter((k): k is string => typeof k === 'string' && Object.hasOwn(KIND_NAMES, k)),
+        ),
       ];
       if (kinds.length) d.goat.kinds = kinds;
     }

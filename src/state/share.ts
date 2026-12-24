@@ -38,12 +38,40 @@ function fromB64url(s: string): Uint8Array | null {
   }
 }
 
-async function through(
-  bytes: Uint8Array,
-  stream: CompressionStream | DecompressionStream,
-): Promise<Uint8Array> {
+async function through(bytes: Uint8Array, stream: CompressionStream): Promise<Uint8Array> {
   const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream);
   return new Uint8Array(await new Response(out).arrayBuffer());
+}
+
+/** Far more than any game comes to (a late one is a few KB). A link is anybody's: a short one can swell to gigabytes. */
+const CODE_MAX = 400_000;
+const JSON_MAX = 2_000_000;
+
+/** Unsqueezed a piece at a time, and given up on past JSON_MAX, before it fills the phone. */
+async function inflate(bytes: Uint8Array): Promise<Uint8Array | null> {
+  const stream = new Blob([bytes as BlobPart])
+    .stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'));
+  const reader = stream.getReader();
+  const parts: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.length;
+    if (n > JSON_MAX) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(n);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
 }
 
 /** A save (its JSON) as a code for a link. */
@@ -64,13 +92,15 @@ export type Unpacked = { json: string } | { fault: 'bad' | 'old' };
 
 /** A code back to the save's JSON. It is not checked here to be a save; the game reads it as one. */
 export async function unpackGame(code: string): Promise<Unpacked> {
+  if (code.length > CODE_MAX) return { fault: 'bad' };
   const bytes = fromB64url(code.slice(1));
   if (!bytes?.length) return { fault: 'bad' };
   try {
     if (code[0] === PLAIN) return { json: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
     if (code[0] !== SQUEEZED) return { fault: 'bad' };
     if (!canSqueeze()) return { fault: 'old' };
-    const out = await through(bytes, new DecompressionStream('deflate-raw'));
+    const out = await inflate(bytes);
+    if (!out) return { fault: 'bad' };
     return { json: new TextDecoder('utf-8', { fatal: true }).decode(out) };
   } catch {
     return { fault: 'bad' };

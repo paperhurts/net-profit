@@ -230,7 +230,8 @@ export function parsePets(v: unknown): PetSave {
       if (p.hatched.length >= HATCHED_MAX) break;
       if (!o || typeof o !== 'object') continue;
       const r = o as Record<string, unknown>;
-      const sp = typeof r.sp === 'string' && HATCHLING_NAMES[r.sp] ? r.sp : '';
+      // Its own names only: "constructor" is in every object, and a pet of that kind froze the game on every load.
+      const sp = typeof r.sp === 'string' && Object.hasOwn(HATCHLING_NAMES, r.sp) ? r.sp : '';
       const id = whole(r.id);
       if (!sp || p.hatched.some((q) => q.id === id)) continue;
       const h: HatchedPet = {

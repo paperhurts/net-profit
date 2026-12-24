@@ -7465,12 +7465,82 @@ test('online: the game keeps itself under a save code, the code brings it to ano
   await expect(page.locator('#carryThere')).toHaveText('day 9, 7,777 coins');
   await page.locator('#carryNo').click();
   expect(await page.evaluate(() => window.__np.cloudState)).toBe('behind');
-  // Its own code typed in: nothing to load.
+  // Its own code typed in, as the card says to: the game that went on further is offered again.
   await page.locator('#carryBtn').dispatchEvent('click');
   await expect(page.locator('#cloudSay')).toContainText('played on further');
   await page.locator('#carryIn').fill(seal);
   await page.locator('#carryLoad').click();
-  await expect(page.locator('#carryNote')).toContainText('own code');
+  await expect(page.locator('#carryAsk')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('#carryThere')).toHaveText('day 9, 7,777 coins');
+  await page.locator('#carryNo').click();
+  expect(errors).toEqual([]);
+});
+
+test('the game open in two tabs: the one left behind never writes its older game over the newer one', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, { muted: true, coins: 100, earned: 100 });
+  const coinsKept = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}').coins);
+  const other = await context.newPage();
+  await other.goto('./');
+  await other.waitForTimeout(400);
+  await other.click('#go');
+  await other.evaluate(() => {
+    window.__np.coins = 5000;
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  expect(await coinsKept()).toBe(5000);
+  // The first tab goes to save, as it does on its way out: what the second one kept stays.
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  expect(await coinsKept()).toBe(5000);
+  await other.close();
+  // Come back to, it picks up the game as it is now.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(() => window.__np?.coins === 5000, null, { timeout: 8000 });
+  expect(await coinsKept()).toBe(5000);
+  expect(errors).toEqual([]);
+});
+
+test('behind the title card nothing is sold, and nobody sinks the boat', async ({
+  context,
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  // Tied up in the dock with fish aboard, as a phone that dropped the tab in the middle of a sale leaves it.
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('netprofit.v1'))
+      localStorage.setItem(
+        'netprofit.v1',
+        JSON.stringify({
+          muted: true,
+          coins: 10,
+          earned: 10,
+          trip: { x: 0, y: 0, h: 0, clock: 0.3, hold: [9] },
+        }),
+      );
+  });
+  await page.goto('./');
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}');
+    s.trip = { ...s.trip, x: window.__np.DOCK.x, y: window.__np.DOCK.y, hold: [9] };
+    s.coins = 10;
+    // Put in its place as the page goes, past the game's own last save.
+    window.addEventListener('pagehide', () =>
+      localStorage.setItem('netprofit.v1', JSON.stringify(s)),
+    );
+  });
+  await page.reload();
+  for (let i = 0; i < 2; i++) {
+    await page.waitForTimeout(1200);
+    expect(await page.evaluate(() => window.__np.coins)).toBe(10);
+    await page.reload();
+  }
+  await page.waitForTimeout(400);
+  await page.click('#go');
+  await page.waitForFunction(() => window.__np.coins > 10, null, { timeout: 5000 });
   expect(errors).toEqual([]);
 });
 
