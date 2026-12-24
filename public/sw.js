@@ -41,31 +41,34 @@ async function keepPage(cache, res) {
     if (isAsset(new URL(req.url)) && !want.has(req.url)) await cache.delete(req);
 }
 
+/** A page as the server has it now, or a throw. */
+async function current(url) {
+  const res = await fetch(url, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  return res;
+}
+
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      const res = await fetch(PAGE, { cache: 'no-cache' });
-      if (res.ok) await keepPage(cache, res);
-      await cache.addAll(FONT);
-      const guide = await fetch(GUIDE, { cache: 'no-cache' });
-      if (guide.ok) await cache.put(GUIDE, guide);
+      // Each kept whatever becomes of the others.
+      const done = await Promise.allSettled([
+        current(PAGE).then((res) => keepPage(cache, res)),
+        current(GUIDE).then((res) => cache.put(GUIDE, res)),
+        cache.addAll(FONT),
+      ]);
+      // The font used to come from another site. What was kept from there is let go once all of the above is here, and
+      // not before: a game or a guide kept from then is still lettered in it.
+      if (done.some((d) => d.status === 'rejected')) return;
+      for (const req of await cache.keys())
+        if (new URL(req.url).origin !== self.location.origin) await cache.delete(req);
     })().catch(() => {}),
   );
 });
 
-self.addEventListener('activate', (e) =>
-  e.waitUntil(
-    (async () => {
-      await self.clients.claim();
-      // The font used to come from another site: what was kept from there is let go.
-      const cache = await caches.open(CACHE);
-      for (const req of await cache.keys())
-        if (new URL(req.url).origin !== self.location.origin) await cache.delete(req);
-    })(),
-  ),
-);
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 /** The page's request, asking the server whether it has changed; the request itself where that cannot be made. */
 function revalidating(req) {

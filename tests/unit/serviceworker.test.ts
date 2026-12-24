@@ -31,43 +31,80 @@ async function opened(path: string, net: () => Promise<Response>, keep: Record<s
   return { status: res?.status, text: await res?.text() };
 }
 
-/** What public/sw.js leaves in the cache once a new version of it takes over. */
-async function takenOver(kept: string[]) {
+/** What public/sw.js has in the cache once a new version of it is installed over an old game, some of it out of reach. */
+async function updated(kept: string[], lost: string[] = []) {
   const on: Record<string, (e: unknown) => void> = {};
   const self = {
     registration: { scope: SITE },
     location: new URL(`${SITE}sw.js`),
-    clients: { claim: async () => {} },
+    skipWaiting: () => {},
     addEventListener: (k: string, f: (e: unknown) => void) => {
       on[k] = f;
     },
   };
-  const left = new Set(kept);
-  const cache = {
-    keys: async () => [...left].map((url) => ({ url })),
-    delete: async (r: { url: string }) => left.delete(r.url),
+  const net = async (url: string) => {
+    if (lost.some((end) => url.endsWith(end))) throw new TypeError('no signal');
+    return new Response(url === SITE ? '<script src="./assets/new.js"></script>' : 'new');
   };
-  new Function('self', 'caches', 'fetch', sw)(self, { open: async () => cache }, async () => {});
+  const has = new Map(kept.map((url) => [url, 'old']));
+  const cache = {
+    match: async (url: string) => (has.has(url) ? new Response(has.get(url)) : undefined),
+    put: async (url: string) => {
+      has.set(url, 'new');
+    },
+    addAll: async (urls: string[]) => {
+      await Promise.all(urls.map(net));
+      for (const url of urls) has.set(url, 'new');
+    },
+    keys: async () => [...has.keys()].map((url) => ({ url })),
+    delete: async (r: { url: string }) => has.delete(r.url),
+  };
+  new Function('self', 'caches', 'fetch', sw)(self, { open: async () => cache }, net);
   let done: Promise<unknown> = Promise.resolve();
-  on.activate?.({
+  on.install?.({
     waitUntil: (p: Promise<unknown>) => {
       done = p;
     },
   });
   await done;
-  return [...left];
+  return Object.fromEntries([...has].map(([url, v]) => [url.replace(SITE, './'), v]));
 }
 
-describe('the installed game, a new version of its worker', () => {
-  it('lets go of the font it kept from another site, and nothing of its own', async () => {
-    const own = ['', 'guide.html', 'assets/index-abc.js', 'fonts/grandstander.css'].map(
-      (p) => SITE + p,
-    );
-    const theirs = [
-      'https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap',
-      'https://fonts.gstatic.com/s/grandstander/v20/latin.woff2',
-    ];
-    expect(await takenOver([...own, ...theirs])).toEqual(own);
+describe('the installed game, a new version put out', () => {
+  // As it was when the font came from Google.
+  const theirs = [
+    'https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap',
+    'https://fonts.gstatic.com/s/grandstander/v20/latin.woff2',
+  ];
+  const before = [SITE, `${SITE}assets/old.js`, `${SITE}guide.html`, ...theirs];
+  const page = { './': 'new', './assets/new.js': 'new' };
+  const guide = { './guide.html': 'new' };
+  const font = {
+    './fonts/grandstander.css': 'new',
+    './fonts/grandstander-latin.woff2': 'new',
+  };
+  const google = Object.fromEntries(theirs.map((url) => [url, 'old']));
+
+  it('keeps the page, its script, its guide and its font, and lets go of the font from elsewhere', async () => {
+    expect(await updated(before)).toEqual({ ...page, ...guide, ...font });
+    expect(await updated([])).toEqual({ ...page, ...guide, ...font });
+  });
+
+  it('with the signal lost part way, keeps what came, and the old lettering for what did not', async () => {
+    expect(await updated(before, ['new.js'])).toEqual({
+      './': 'old',
+      './assets/old.js': 'old',
+      ...guide,
+      ...font,
+      ...google,
+    });
+    expect(await updated(before, ['.woff2'])).toEqual({ ...page, ...guide, ...google });
+    expect(await updated(before, ['guide.html'])).toEqual({
+      ...page,
+      './guide.html': 'old',
+      ...font,
+      ...google,
+    });
   });
 });
 

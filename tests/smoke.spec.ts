@@ -2989,20 +2989,26 @@ test("the font is the game's own, for the game and its guide, and no other site 
   const guide = page.frames().find((f) => f.url().endsWith('/guide.html'));
   if (!guide) throw new Error('no guide');
   for (const frame of [page.mainFrame(), guide]) {
-    // Asked for by a word on the page, and here; then the rarer letters a pet's name may have.
+    // Loaded by the words on the page. Then each weight, with a letter from each file: a pet's name may have any of them.
     await frame.waitForFunction(
       () => [...document.fonts].some((f) => /Grandstander/.test(f.family) && f.status === 'loaded'),
       null,
       { timeout: 5000 },
     );
     const got = await frame.evaluate(async () => {
-      const faces: number[] = [];
+      const faces: string[] = [];
       for (const weight of [500, 700, 800])
-        for (const letters of ['Net Profit', 'Łódź', 'ơ'])
-          faces.push((await document.fonts.load(`${weight} 16px Grandstander`, letters)).length);
-      return faces.every((n) => n > 0);
+        for (const letter of ['N', 'Ł', 'ạ'])
+          for (const f of await document.fonts.load(`${weight} 16px Grandstander`, letter))
+            faces.push(`${letter} ${f.weight} ${f.status}`);
+      // A link to connect to another site early asks for nothing, so it would not be among what was asked for.
+      const links = [...document.querySelectorAll('link')].map((l) => new URL(l.href).origin);
+      return { faces, links: [...new Set(links)] };
     });
-    expect(got).toBe(true);
+    expect(got.faces).toEqual(
+      [500, 700, 800].flatMap((w) => ['N', 'Ł', 'ạ'].map((letter) => `${letter} ${w} loaded`)),
+    );
+    expect(got.links).toEqual([new URL(page.url()).origin]);
   }
   const here = new URL(page.url()).origin;
   expect([...asked].filter((u) => !u.startsWith(`${here}/`) && !u.startsWith('data:'))).toEqual([]);
