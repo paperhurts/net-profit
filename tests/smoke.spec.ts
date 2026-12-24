@@ -9,7 +9,7 @@
  * Ported from the prototype smoke_test.py. Timings and thresholds are the
  * same so the port can be checked against legacy/net-profit.html.
  */
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 
 /** The slice of window.__np the smoke test touches. */
 type CtfFighter = {
@@ -90,6 +90,7 @@ type Climb = {
 };
 type Np = {
   earned: number;
+  played: number;
   experimental: boolean;
   dims: { gun: boolean; best: number; kills: number; diff: string; peppers: number; cls: string };
   dim: { round: number; size: number; nextT: number; elite: unknown } | null;
@@ -7655,23 +7656,58 @@ test('another device: the shop copies a link to the game, and opened elsewhere i
   expect(errors).toEqual([]);
 });
 
-/** A stand-in for the online saves (supabase/migrations), with their rule: a game that has earned less is refused. */
+/** A row of the stand-in for the online saves; one from a game before 2026-12-24 has only the first two. */
+type Row = { game: string; earned: number; played?: number; device?: string };
+type Put = {
+  p_code: string;
+  p_game: string;
+  p_earned: number;
+  p_played?: number;
+  p_device?: string;
+  p_seen_earned?: number;
+  p_seen_played?: number;
+};
+/** The stand-in's np_save_game and np_load_game: the same rules as supabase/migrations/net_profit_saves_played.sql. */
+function onlineAnswer(store: Map<string, Row>, url: string, b: Put) {
+  const had = store.get(b.p_code);
+  const at = '2026-10-16T16:00:00Z';
+  if (!url.includes('np_save_game')) return had ? { played: 0, device: null, ...had, at } : null;
+  const far = (e?: number, p?: number) => [e ?? 0, p ?? 0] as const;
+  const upTo = (x: readonly [number, number], y: readonly [number, number]) =>
+    x[0] < y[0] || (x[0] === y[0] && x[1] <= y[1]);
+  const mine = far(b.p_earned, b.p_played);
+  const there = far(had?.earned, had?.played);
+  const seen = b.p_seen_earned !== undefined && upTo(there, far(b.p_seen_earned, b.p_seen_played));
+  const own = !b.p_device || had?.device === b.p_device;
+  const saved = !had || (upTo(there, mine) && (own || seen));
+  if (saved)
+    store.set(b.p_code, {
+      game: b.p_game,
+      earned: mine[0],
+      played: mine[1],
+      device: had && upTo(mine, there) ? had.device : b.p_device,
+    });
+  const [earned, played] = saved ? mine : there;
+  return { saved, earned, played, at };
+}
+/** A stand-in for the online saves, what was put there and what was asked for. */
 function onlineSaves() {
-  const store = new Map<string, { game: string; earned: number }>();
+  const store = new Map<string, Row>();
   const loads: string[] = [];
+  const puts: { p_code: string; p_earned: number }[] = [];
+  /** Taken, but the answer lost on the way back. */
+  const lost = { answers: false };
   const answer = (p: Page) =>
     p.route(/rpc\/np_(save|load)_game/, async (route) => {
+      const url = route.request().url();
       const b = route.request().postDataJSON();
-      const had = store.get(b.p_code);
-      let out: unknown = had ? { game: had.game, earned: had.earned, at: '' } : null;
-      if (route.request().url().includes('np_save_game')) {
-        const saved = !had || had.earned <= b.p_earned;
-        if (saved) store.set(b.p_code, { game: b.p_game, earned: b.p_earned });
-        out = { saved, earned: saved ? b.p_earned : had?.earned };
-      } else loads.push(b.p_code);
-      await route.fulfill({ contentType: 'application/json', body: JSON.stringify(out) });
+      if (url.includes('np_save_game')) puts.push(b);
+      else loads.push(b.p_code);
+      const body = JSON.stringify(onlineAnswer(store, url, b));
+      if (lost.answers) await route.abort();
+      else await route.fulfill({ contentType: 'application/json', body });
     });
-  return { store, loads, answer };
+  return { store, loads, puts, lost, answer };
 }
 /** A save as a code in a link made before links were copies: just as it is, its save code and all. */
 const oldLink = (o: Record<string, unknown>) =>
@@ -7814,6 +7850,369 @@ test('a link opened on a device already sharing a code: the game played on furth
   expect(errors).toEqual([]);
 });
 
+/** A device of its own with a game on it: day 3, 300 coins, an hour in hand, unless it says otherwise. */
+const SHARED = 'otter-maple-reef-cove';
+const devices: BrowserContext[] = [];
+// Shut with the test, or their games would run on behind every test after it.
+test.afterEach(async () => {
+  await Promise.all(devices.splice(0).map((c) => c.close()));
+});
+async function device(browser: Browser, errors: string[], save: Record<string, unknown> = {}) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 } });
+  devices.push(context);
+  await context.addInitScript(cloudOff, false);
+  await context.addInitScript(
+    (s: string) => {
+      if (!localStorage.getItem('netprofit.v1')) localStorage.setItem('netprofit.v1', s);
+    },
+    JSON.stringify({
+      muted: true,
+      coins: 300,
+      earned: 1200,
+      played: 3_600_000,
+      day: 3,
+      saveCode: SHARED,
+      codeTold: Date.now(),
+      ...save,
+    }),
+  );
+  const p = await context.newPage();
+  p.on('pageerror', (e) => errors.push(String(e)));
+  const say = () => p.evaluate(() => window.__np.cloudState);
+  return {
+    p,
+    /** Play a little, touching it, and change what it has. */
+    async play(change: { coins?: number; earned?: number; played?: number }) {
+      const from = await p.evaluate(() => window.__np.played);
+      await p.mouse.move(CX, CY);
+      await p.mouse.move(CX + 5, CY);
+      await p.waitForFunction((n) => window.__np.played > n + 200, from, { timeout: 5000 });
+      await p.evaluate((c) => Object.assign(window.__np, c), change);
+    },
+    /** Put away: it saves, and goes online, if it has nothing on the way there already. */
+    async leave() {
+      await expect.poll(say).not.toBe('none');
+      await p.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    },
+    asks: (what: RegExp | string, from: RegExp | string) =>
+      Promise.all([
+        expect(p.locator('#carryThere')).toHaveText(what, { timeout: 6000 }),
+        expect(p.locator('#carryFrom')).toHaveText(from, { timeout: 6000 }),
+        expect(p.locator('#carryAsk')).toBeVisible({ timeout: 6000 }),
+      ]),
+    quiet: () => expect(p.locator('#carryAsk')).toBeHidden(),
+    /** (One over another, the last having its say: taken off, there is a moment with nothing in the way of the real one.) */
+    signal: (on: boolean, answer: (p: Page) => Promise<unknown>) =>
+      on ? answer(p) : p.route(/rpc\/np_(save|load)_game/, (r) => r.abort()),
+  };
+}
+/** The game in the stand-in under a code, opened. */
+async function onlineGame(p: Page, store: Map<string, { game: string }>) {
+  return p.evaluate(async (t) => {
+    const b = Uint8Array.from(atob(t.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (x) =>
+      x.charCodeAt(0),
+    );
+    if (t[0] === 'j') return JSON.parse(new TextDecoder().decode(b));
+    const s = new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return JSON.parse(await new Response(s).text());
+  }, store.get(SHARED)?.game ?? '');
+}
+const FURTHER = 'Played on further on another device';
+const TOO = 'Played on another device too';
+
+test('two devices on one code: the one played last is kept, though it sold nothing, and the other asks', async ({
+  browser,
+}) => {
+  const { store, loads, puts, answer } = onlineSaves();
+  const errors: string[] = [];
+  const phone = await device(browser, errors);
+  const laptop = await device(browser, errors);
+  const online = async () => (await onlineGame(phone.p, store)).coins;
+  await answer(phone.p);
+  await answer(laptop.p);
+
+  // The phone: played a little, a boat bought, nothing sold.
+  await phone.p.goto('./');
+  await expect.poll(() => store.get(SHARED)?.played).toBe(3_600_000);
+  await phone.p.click('#go');
+  await phone.play({ coins: 40 });
+  await phone.leave();
+  await expect.poll(online).toBe(40);
+  // Put down, with the page still up.
+  await phone.p.evaluate(() => {
+    Object.assign(window, { hiddenNow: true });
+    Object.defineProperty(document, 'visibilityState', {
+      get: () => ((window as unknown as { hiddenNow: boolean }).hiddenNow ? 'hidden' : 'visible'),
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await phone.p.waitForTimeout(400);
+
+  // The laptop, its copy an hour old: asked at once. Nothing of it goes while it asks, though it had more to show.
+  await laptop.p.goto('./');
+  await laptop.asks('day 3, 40 coins', FURTHER);
+  const sent = puts.length;
+  await laptop.p.evaluate(() => Object.assign(window.__np, { earned: 1300, coins: 9 }));
+  await laptop.leave();
+  await laptop.p.waitForTimeout(300);
+  expect(puts.length).toBe(sent);
+  // Closed with no answer and opened again, it asks again, though it has earned more by now.
+  await laptop.p.reload();
+  await laptop.asks('day 3, 40 coins', TOO);
+  expect(await online()).toBe(40);
+  // Loaded, it is the phone's game, and goes on from there.
+  await Promise.all([laptop.p.waitForEvent('load'), laptop.p.locator('#carryYes').click()]);
+  await laptop.p.waitForFunction(() => window.__np?.coins === 40, null, { timeout: 5000 });
+  await expect.poll(() => laptop.p.evaluate(() => window.__np.cloudState)).toBe('saved');
+  await laptop.quiet();
+  await laptop.p.click('#go');
+  await laptop.play({ coins: 41, played: 9_000_000 });
+  await laptop.leave();
+  await expect.poll(online).toBe(41);
+
+  // And the phone in its turn, taken up again days later. It keeps its own.
+  await phone.quiet();
+  await phone.p.evaluate(() => {
+    const at = Date.now() + 3 * 24 * 3_600_000;
+    Date.now = () => at;
+    Object.assign(window, { hiddenNow: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await phone.asks('day 3, 41 coins', FURTHER);
+  await phone.p.locator('#carryNo').click();
+  await expect.poll(() => phone.p.evaluate(() => window.__np.cloudState)).toBe('behind');
+  await phone.leave();
+  await phone.p.waitForTimeout(300);
+  await phone.quiet();
+  expect(await online()).toBe(41);
+  // Further on than the one it was asked about, it takes its place, and the laptop is asked.
+  await phone.play({ earned: 1250, coins: 90 });
+  await phone.leave();
+  await expect.poll(online).toBe(90);
+  await laptop.p.reload();
+  await laptop.asks('day 3, 90 coins', FURTHER);
+  await laptop.p.locator('#carryNo').click();
+  // Both played at once: told once to keep its own, neither asks again and again, and the one further on is kept.
+  await phone.play({ earned: 1260, coins: 91 });
+  await phone.leave();
+  await expect.poll(online).toBe(91);
+  const loaded = loads.length;
+  await laptop.p.click('#go');
+  await laptop.play({ earned: 1270, coins: 8 });
+  await laptop.leave();
+  await expect.poll(online).toBe(8);
+  expect(loads.length).toBeGreaterThan(loaded);
+  await laptop.quiet();
+  // What the other does past this one's own is not taken as seen: opened again, it asks about that.
+  await phone.play({ earned: 1400, coins: 92 });
+  await phone.leave();
+  await expect.poll(online).toBe(92);
+  await phone.quiet();
+  await laptop.play({ coins: 7 });
+  await laptop.leave();
+  await laptop.p.waitForTimeout(400);
+  await laptop.quiet();
+  await laptop.p.reload();
+  await laptop.asks('day 3, 92 coins', FURTHER);
+  expect(errors).toEqual([]);
+});
+
+test('an older copy played on with no signal, sold from, closed and opened again, still asks before it goes over a newer one', async ({
+  browser,
+}) => {
+  const { store, lost, answer } = onlineSaves();
+  const errors: string[] = [];
+  const phone = await device(browser, errors);
+  const boat = await device(browser, errors);
+  const online = async () => (await onlineGame(phone.p, store)).coins;
+  // Both have been online with it before.
+  for (const d of [boat, phone]) {
+    await answer(d.p);
+    await d.p.goto('./');
+    await expect.poll(() => d.p.evaluate(() => window.__np.cloudState)).toBe('saved');
+  }
+  await phone.p.click('#go');
+  await phone.play({ coins: 40 });
+  await phone.leave();
+  await expect.poll(online).toBe(40);
+  // Out of signal, the other goes on, sells, and is closed.
+  await boat.signal(false, answer);
+  await boat.p.reload();
+  await boat.p.click('#go');
+  await expect.poll(() => boat.p.evaluate(() => window.__np.cloudState)).toBe('down');
+  await boat.play({ earned: 5000, coins: 4100 });
+  await boat.leave();
+  await boat.signal(true, answer);
+  await boat.p.reload();
+  await boat.asks('day 3, 40 coins', TOO);
+  expect(await online()).toBe(40);
+  // Kept, it is further on already, and goes online at once.
+  await boat.p.locator('#carryNo').click();
+  await expect.poll(online).toBe(4100);
+
+  // What is done in the first minute, before a try that failed is made again, goes online as the game is put away.
+  await boat.signal(false, answer);
+  await boat.p.reload();
+  await expect.poll(() => boat.p.evaluate(() => window.__np.cloudState)).toBe('down');
+  await boat.p.click('#go');
+  await boat.signal(true, answer);
+  await boat.play({ coins: 4000 });
+  await boat.leave();
+  await expect.poll(online).toBe(4000);
+  // Closed before it heard that its game was taken, it knows it for its own when it is opened again.
+  await expect.poll(() => boat.p.evaluate(() => window.__np.cloudState)).toBe('saved');
+  lost.answers = true;
+  await boat.play({ coins: 3900 });
+  await boat.leave();
+  await expect.poll(online).toBe(3900);
+  await boat.p.reload();
+  await expect.poll(() => boat.p.evaluate(() => window.__np.cloudState)).toBe('down');
+  lost.answers = false;
+  await boat.p.reload();
+  await expect.poll(() => boat.p.evaluate(() => window.__np.cloudState)).toBe('saved');
+  await boat.quiet();
+  expect(errors).toEqual([]);
+});
+
+test('two devices from before games said how long they had been in hand: the days sailed tell the older, on every opening', async ({
+  browser,
+}) => {
+  const { store, answer } = onlineSaves();
+  const errors: string[] = [];
+  const there = { muted: true, coins: 77, earned: 1200, day: 5, saveCode: SHARED };
+  store.set(SHARED, { game: oldLink(there).slice(6), earned: 1200 });
+  const older = await device(browser, errors, { played: undefined, day: 4 });
+  // With no signal the first time, and closed: it has "played" in its save by now, and is asked all the same.
+  await older.signal(false, answer);
+  await older.p.goto('./');
+  await older.leave();
+  await older.signal(true, answer);
+  for (let i = 0; i < 2; i++) {
+    await older.p.reload();
+    await older.asks('day 5, 77 coins', FURTHER);
+    await older.leave();
+  }
+  expect((await onlineGame(older.p, store)).day).toBe(5);
+  // One further on goes online with nothing asked.
+  const newer = await device(browser, errors, { played: undefined, day: 6 });
+  await answer(newer.p);
+  await newer.p.goto('./');
+  await expect.poll(async () => (await onlineGame(newer.p, store)).day).toBe(6);
+  await newer.quiet();
+  expect(errors).toEqual([]);
+});
+
+test('the question about another device waits its turn behind a link, says how far ahead two alike are, and only play counts', async ({
+  browser,
+}) => {
+  const { store, loads, answer } = onlineSaves();
+  const errors: string[] = [];
+  const d = await device(browser, errors);
+  await answer(d.p);
+  const there = { coins: 300, earned: 1200, played: 3_600_000 + 12 * 60_000, day: 3 };
+  store.set(SHARED, {
+    game: oldLink({ ...there, saveCode: SHARED }).slice(6),
+    earned: there.earned,
+    played: there.played,
+  });
+  await d.p.goto(`./${oldLink({ coins: 5, earned: 5, day: 1 })}`);
+  await d.asks('day 1, 5 coins', 'In the link');
+  await expect.poll(() => loads.length).toBeGreaterThan(0);
+  await d.p.waitForTimeout(300);
+  await d.p.locator('#carryNo').click();
+  await d.quiet();
+  await d.p.evaluate(() => {
+    window.__np.coins = 299;
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  await d.asks('day 3, 300 coins', FURTHER);
+  await d.p.locator('#carryNo').click();
+  await d.p.evaluate(() => {
+    window.__np.coins = 300;
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  await d.p.waitForTimeout(300);
+  const loaded = loads.length;
+  await d.p.reload();
+  await expect.poll(() => loads.length).toBeGreaterThan(loaded);
+  await d.p.waitForTimeout(300);
+  await d.quiet();
+  // The two alike, and another device on by twelve minutes more.
+  store.set(SHARED, {
+    game: oldLink({ ...there, played: there.played + 1, saveCode: SHARED }).slice(6),
+    earned: there.earned,
+    played: there.played + 1,
+  });
+  await d.p.reload();
+  await d.asks('day 3, 300 coins, played 12 minutes longer', FURTHER);
+  await d.p.locator('#carryNo').click();
+  // Not in hand: at the title card, or cast off with nobody there. In hand: touched.
+  const played = () => d.p.evaluate(() => window.__np.played);
+  const at = await played();
+  await d.p.mouse.move(CX, CY);
+  await d.p.waitForTimeout(300);
+  expect(await played()).toBe(at);
+  await d.p.reload();
+  await d.p.waitForTimeout(300);
+  const opened = await played();
+  await d.p.evaluate(() => document.getElementById('go')?.click());
+  await d.p.waitForTimeout(500);
+  await d.leave();
+  expect(await played()).toBe(opened);
+  await d.play({});
+  expect(errors).toEqual([]);
+});
+
+test('a game only opened and closed, its pets trained meanwhile, does not look played; and a browser too old to open the other game leaves it be', async ({
+  browser,
+}) => {
+  const { store, loads, answer } = onlineSaves();
+  const errors: string[] = [];
+  // (Not long enough for a level: the word of that takes the first count.)
+  const pets = {
+    house: true,
+    tr: Date.now() - 40 * 60_000,
+    drawn: [{ id: 1, nm: 'Wiggles', d: 'EUUsUyetoUoOeOU.EYoYv.EgpWv.Ekpkv', got: 1 }],
+  };
+  const d = await device(browser, errors, { pets });
+  await answer(d.p);
+  await d.p.goto('./');
+  await expect.poll(() => store.get(SHARED)?.played).toBe(3_600_000);
+  // Some minutes on the title card, the pointer over it, and past the pets' next count.
+  await d.p.evaluate(() => {
+    const now = Date.now;
+    Date.now = () => now() + 10 * 60_000;
+  });
+  await d.p.waitForTimeout(6000);
+  await d.p.mouse.move(CX, CY);
+  await d.p.mouse.move(CX + 5, CY);
+  await d.leave();
+  await expect
+    .poll(async () => (await onlineGame(d.p, store)).pets.tr)
+    .toBeGreaterThan(pets.tr + 60_000);
+  expect(store.get(SHARED)?.played).toBe(3_600_000);
+
+  const theirs = { game: 'zAAAA', earned: 1200, played: 9_000_000, device: 'another0' };
+  store.set(SHARED, theirs);
+  const loaded = loads.length;
+  await d.p.addInitScript(() => {
+    Object.assign(window, { CompressionStream: undefined, DecompressionStream: undefined });
+  });
+  await d.p.reload();
+  await expect.poll(() => loads.length).toBeGreaterThan(loaded);
+  await d.p.waitForTimeout(300);
+  await d.p.click('#go');
+  await d.play({ earned: 1300 });
+  await d.leave();
+  await expect.poll(() => loads.length).toBeGreaterThan(loaded + 1);
+  await d.p.waitForTimeout(300);
+  await d.quiet();
+  expect(store.get(SHARED)).toEqual(theirs);
+  await d.p.locator('#carryBtn').dispatchEvent('click');
+  await expect(d.p.locator('#cloudSay')).toContainText('too old to open that one');
+  expect(errors).toEqual([]);
+});
+
 test("a game's own code typed in brings back what another device played on to, and says so when there is nothing to bring", async ({
   context,
   page,
@@ -7851,7 +8250,6 @@ test("a game's own code typed in brings back what another device played on to, a
   await expect(page.locator('#carryOwn')).toBeHidden();
   await page.locator('#carryNo').click();
   // Out of reach, it says that.
-  await page.unroute(/rpc\/np_(save|load)_game/);
   await page.route(/rpc\/np_(save|load)_game/, (r) => r.abort());
   await page.locator('#carryBtn').dispatchEvent('click');
   await type();
@@ -7863,8 +8261,7 @@ test('online: the game keeps itself under a save code, the code brings it to ano
   context,
   page,
 }) => {
-  // A stand-in for the online saves (supabase/migrations), with their rule: a game that has earned less is refused.
-  const store = new Map<string, { game: string; earned: number }>();
+  const { store, puts, answer } = onlineSaves();
   const plain = (o: Record<string, unknown>) =>
     `j${btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
   const seal = 'seal-pine-moon-kite';
@@ -7872,22 +8269,8 @@ test('online: the game keeps itself under a save code, the code brings it to ano
     game: plain({ muted: true, coins: 4321, earned: 9000, day: 7, saveCode: seal }),
     earned: 9000,
   });
-  const puts: { p_code: string; p_earned: number }[] = [];
   await context.addInitScript(cloudOff, false);
-  await page.route(/rpc\/np_(save|load)_game/, async (route) => {
-    const b = route.request().postDataJSON();
-    const had = store.get(b.p_code);
-    let out: unknown = had
-      ? { game: had.game, earned: had.earned, at: '2026-10-16T16:00:00Z' }
-      : null;
-    if (route.request().url().includes('np_save_game')) {
-      puts.push(b);
-      const saved = !had || had.earned <= b.p_earned;
-      if (saved) store.set(b.p_code, { game: b.p_game, earned: b.p_earned });
-      out = { saved, earned: saved ? b.p_earned : had?.earned };
-    }
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify(out) });
-  });
+  await answer(page);
   const errors = await boot(context, page, {
     muted: true,
     coins: 300,

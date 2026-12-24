@@ -18,8 +18,14 @@ export const GAME_HASH = 'game=';
 const SQUEEZED = 'z';
 const PLAIN = 'j';
 
-const canSqueeze = (): boolean =>
-  typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+const canSqueeze = (): boolean => {
+  // Asked for by name: some that squeeze (Chrome before 103) do not know this way of it, and say so by throwing.
+  try {
+    return !!new CompressionStream('deflate-raw') && !!new DecompressionStream('deflate-raw');
+  } catch {
+    return false;
+  }
+};
 
 function toB64url(bytes: Uint8Array): string {
   let s = '';

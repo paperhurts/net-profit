@@ -3,10 +3,11 @@
  * accounts, and nothing asked of a player; their pets' names and drawings, in the save, go with it. Each game has a
  * save code, four words (otter-maple-reef-cove), made once and kept in its save, and now and then the game puts itself
  * online under it, squeezed as for a link (state/share.ts). The other end is a table in the owner's Supabase project
- * and two functions (supabase/migrations), the only way in. It refuses a game that has earned less than the one it
- * holds, so an old copy on another device cannot write over a newer one. Typed into the game on another device, the
- * code fetches the game, and the game asks before it takes the place of the one there, as a link does. Offline, or
- * with the project asleep (the free plan's, after a quiet week), nothing changes but that the copy online waits.
+ * and two functions (supabase/migrations), the only way in. It refuses a game that is not as far on as the one it
+ * holds, and one from a device that has not seen the one it holds, so an old copy on another device cannot write over a
+ * newer one: the game asks which to keep. Typed into the game on another device, the code fetches the game, and the
+ * game asks before it takes the place of the one there, as a link does. Offline, or with the project asleep (the free
+ * plan's, after a quiet week), nothing changes but that the copy online waits.
  */
 
 /** Where the saves are kept, and the key that lets the game in: public, as any web page's must be; the table is shut
@@ -57,11 +58,71 @@ export const CLOUD_WAIT = 8000;
 /** How often, at most, the game puts itself online while it is played: a minute. */
 export const CLOUD_EVERY = 60_000;
 
-/** Put online: kept, or refused because the one there has earned more (and how much); or the project not reached. */
-export type Put = { saved: boolean; earned: number } | 'down';
-/** Fetched: the game (squeezed), what it has earned and when it was put there; null if there is none under the code;
- *  or the project not reached. */
-export type Got = { game: string; earned: number; at: string } | null | 'down';
+/** How far on a game is: what it has earned in all, and how long it has been in hand (milliseconds). */
+export type Far = { earned: number; played: number };
+/** The most time in hand there is, some three hundred years: np_save_game takes no more. */
+export const PLAYED_MAX = 1e13;
+/**
+ * Whether one game is further on than another: it has earned more, or as much and been in hand for longer. Both only ever
+ * go up in a game, and one or the other at every change made by hand, so an older copy is never further on than the game
+ * that grew out of it, whatever the clocks of two devices say. np_save_game has the same rule.
+ */
+export const furtherOn = (a: Far, b: Far): boolean =>
+  a.earned > b.earned || (a.earned === b.earned && a.played > b.played);
+
+/** What puts one game ahead of another, in words, for when nothing else tells them apart. */
+export function aheadBy(a: Far, b: Far): string {
+  if (a.earned > b.earned) return 'with more sold';
+  const m = Math.max(1, Math.round((a.played - b.played) / 60_000));
+  return m < 100
+    ? `played ${m === 1 ? 'a minute' : `${m} minutes`} longer`
+    : `played ${Math.round(m / 60)} hours longer`;
+}
+
+/**
+ * What this device knows of the game online under a code, kept beside the save and not in it, since it is the device's:
+ * a word for the device, made up for the one code, and how far on the game online was when it last put it there, loaded
+ * it, or was asked about it and kept its own (null: never looked yet). Further on than that, another device has played it
+ * since.
+ */
+export type Online = { code: string; device: string; seen: Far | null };
+export const ONLINE_KEY = 'netprofit.online';
+/**
+ * Any game there is further on than this, so another device's is always asked about: for a code just made here, and for a
+ * game that has been looked at but whose question is still to be answered.
+ */
+export const NOT_SEEN: Far = { earned: -1, played: 0 };
+
+const far = (v: unknown): Far | null => {
+  const o = v as Far | null;
+  return o && typeof o === 'object' && Number.isFinite(o.earned) && Number.isFinite(o.played)
+    ? { earned: Math.max(-1, Math.floor(o.earned)), played: Math.max(0, Math.floor(o.played)) }
+    : null;
+};
+
+/** What was kept, if it is about this code; null if it is not, or is nothing. */
+export function readOnline(raw: string | null, code: string): Online | null {
+  try {
+    const o = JSON.parse(raw || 'null') as Online | null;
+    return o && o.code === code && /^[a-z0-9]{8,32}$/.test(o.device)
+      ? { code, device: o.device, seen: far(o.seen) }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A word for a device, from random bytes. */
+export const makeDevice = (bytes: ArrayLike<number>): string =>
+  Array.from({ length: 8 }, (_, i) => ((bytes[i] ?? 0) & 255).toString(16).padStart(2, '0')).join(
+    '',
+  );
+
+/** Put online: kept, or refused, and how far on the one there is; or the project not reached. */
+export type Put = ({ saved: boolean } & Far) | 'down';
+/** Fetched: the game (squeezed), how far on it is, the device that put it there ('' for a game from before devices had a
+ *  word) and when; null if there is none under the code; or the project not reached. */
+export type Got = ({ game: string; device: string; at: string } & Far) | null | 'down';
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 const num = (v: unknown): number =>
@@ -104,19 +165,27 @@ async function call(
 export async function putGame(
   code: string,
   game: string,
-  earned: number,
+  { earned, played }: Far,
+  { device, seen }: Pick<Online, 'device' | 'seen'>,
   { cloud = CLOUD, f = fetch as Fetch, keepalive = false } = {},
 ): Promise<Put> {
   const r = await call(
     'np_save_game',
-    { p_code: code, p_game: game, p_earned: Math.max(0, Math.floor(earned)) },
+    {
+      p_code: code,
+      p_game: game,
+      p_earned: Math.max(0, Math.floor(earned)),
+      p_played: Math.max(0, Math.min(PLAYED_MAX, Math.floor(played))),
+      p_device: device,
+      ...(seen ? { p_seen_earned: seen.earned, p_seen_played: seen.played } : {}),
+    },
     cloud,
     f,
     keepalive,
   );
   if (!r || typeof r !== 'object') return 'down';
-  const o = r as { saved?: unknown; earned?: unknown };
-  return { saved: o.saved === true, earned: num(o.earned) };
+  const o = r as { saved?: unknown; earned?: unknown; played?: unknown };
+  return { saved: o.saved === true, earned: num(o.earned), played: num(o.played) };
 }
 
 /** Fetch the game under a code. Never throws. */
@@ -127,8 +196,15 @@ export async function getGame(
   const r = await call('np_load_game', { p_code: code }, cloud, f, false);
   if (r === 'down') return 'down';
   if (!r || typeof r !== 'object') return null;
-  const o = r as { game?: unknown; earned?: unknown; at?: unknown };
-  return typeof o.game === 'string' && o.game
-    ? { game: o.game, earned: num(o.earned), at: typeof o.at === 'string' ? o.at : '' }
+  const o = r as Record<'game' | 'earned' | 'played' | 'device' | 'at', unknown>;
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  return text(o.game)
+    ? {
+        game: text(o.game),
+        earned: num(o.earned),
+        played: num(o.played),
+        device: text(o.device),
+        at: text(o.at),
+      }
     : null;
 }
