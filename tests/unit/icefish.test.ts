@@ -12,6 +12,7 @@ import {
   icePool,
   LINE_MAX,
   leftToCatch,
+  letGo,
 } from '../../src/fishing/icefish';
 import { drawIceScene } from '../../src/render/icefish';
 import { drawFloe } from '../../src/render/icefloe';
@@ -141,6 +142,7 @@ describe('a drop of the line', () => {
       on: false,
       calm: 0,
       ph: 0,
+      home: 600,
     };
     const jelly: IceFish = { ...fish, kind: 'jelly', sp: -1, y: 400 };
     const run = new IceRun([fish, jelly]);
@@ -208,5 +210,19 @@ describe('the ice floe', () => {
     v.v.onScreen = () => true;
     drawFloe(v.v, 2);
     expect(v.calls.fill ?? 0).toBeGreaterThan(30);
+  });
+});
+
+describe('a fish let go with the hold full', () => {
+  it('goes back down the hole to the depth it keeps, not left hanging at the top', () => {
+    const pool = icePool(3);
+    for (const f of pool) {
+      const deep = f.y;
+      f.y = 40;
+      f.caught = true;
+      f.on = true;
+      letGo(f);
+      expect([f.y, f.caught, f.on]).toEqual([deep, false, false]);
+    }
   });
 });

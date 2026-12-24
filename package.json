@@ -10,7 +10,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check .",
+    "lint": "biome check . && biome lint --config-path=biome.names.json src/main.js",
     "format": "biome format --write .",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",

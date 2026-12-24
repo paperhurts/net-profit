@@ -43,6 +43,8 @@ export type IceFish = {
   y: number;
   vx: number;
   size: number;
+  /** The depth it keeps to. */
+  home: number;
   /** Caught today: not under the hole any more. */
   caught: boolean;
   /** On the line now. */
@@ -69,17 +71,27 @@ const KINDS: readonly {
   { kind: 'jelly', sp: -1, n: 4, y0: 300, y1: 900, v: 10, size: 22 },
 ];
 
+/** Let go again, the hold being full: back down the hole, to the depth it keeps. */
+export function letGo(f: IceFish): void {
+  f.caught = false;
+  f.on = false;
+  f.y = f.home;
+}
+
 /** A day's fish under the hole, the same for the same day. */
 export function icePool(day: number): IceFish[] {
   const r = seeded(9001 + day * 31);
   const out: IceFish[] = [];
   for (const k of KINDS)
     for (let i = 0; i < k.n; i++) {
+      const x = 20 + r() * (ICE_W - 40);
+      const y = k.y0 + ((k.y1 - k.y0) * (i + r() * 0.8)) / k.n;
       out.push({
         kind: k.kind,
         sp: k.sp,
-        x: 20 + r() * (ICE_W - 40),
-        y: k.y0 + ((k.y1 - k.y0) * (i + r() * 0.8)) / k.n,
+        x,
+        y,
+        home: y,
         vx: (r() < 0.5 ? -1 : 1) * k.v * (0.7 + r() * 0.6),
         size: k.size,
         caught: false,
@@ -159,6 +171,7 @@ export class IceRun {
     }
     // What is on the line hangs under the hook.
     this.line.forEach((f, i) => {
+      if (!f.on) return; // up on the ice, or let go again
       f.x = this.x + Math.sin(this.T * 4 + i) * 4;
       f.y = this.y + 14 + i * 16;
     });

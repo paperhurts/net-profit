@@ -5488,7 +5488,7 @@ test("ice fishing: alongside the floe with the Reaper's kit, drop the line and l
       y: -2244 + 340 * Math.SQRT1_2,
       h: 3.9,
       clock: 0.3,
-      hold: [],
+      hold: [110],
     },
   });
   await page.evaluate(() => {
@@ -5514,6 +5514,42 @@ test("ice fishing: alongside the floe with the Reaper's kit, drop the line and l
   expect(await page.evaluate(() => window.__np.iceRuns)).toBe(1);
   expect(await page.evaluate(() => window.__np.hold)).toBeGreaterThanOrEqual(1);
   await expect(page.locator('#toast')).toContainText('arctic char');
+  // With the hold full the next one goes back down the hole, to its own depth, and there is still a way off the ice.
+  await page.evaluate(() => {
+    window.__np.lv.hold = 3;
+  });
+  await page.click('#iceDrop');
+  const home = await page.evaluate(() => {
+    const r = window.__np.iceRun as unknown as {
+      phase: string;
+      y: number;
+      line: unknown[];
+      pool: { kind: string; caught: boolean; on: boolean; y: number; home: number }[];
+    };
+    const f = r.pool.find((q) => q.kind === 'char' && !q.caught);
+    if (!f) throw new Error('no char left');
+    f.on = true;
+    r.line = [f];
+    r.phase = 'up';
+    r.y = 60;
+    return f.home;
+  });
+  await page.waitForFunction(() => window.__np.iceRun?.phase === 'done', null, { timeout: 6000 });
+  await expect(page.locator('#toast')).toContainText('hold is full');
+  expect(
+    await page.evaluate((y) => {
+      const pool = window.__np.iceRun?.pool as unknown as {
+        home: number;
+        y: number;
+        caught: boolean;
+      }[];
+      const f = pool.find((q) => q.home === y);
+      return !!f && !f.caught && Math.abs(f.y - y) < 40;
+    }, home),
+  ).toBe(true);
+  await page.evaluate(() => {
+    window.__np.lv.hold = 5;
+  });
   await page.click('#iceLeave');
   await page.waitForFunction(() => !window.__np.icing, null, { timeout: 2000 });
   expect(errors).toEqual([]);
@@ -7025,10 +7061,12 @@ test("the Old One's rising, owed to a game the tester skipped past him: it plays
   await page.waitForFunction(() => window.__np.floor === 16);
   // The whole scene, soul armour and all, as if for the first time; then down he goes, and no fight.
   await page.waitForFunction(() => window.__np.oldOne.state === 'rise', null, { timeout: 5000 });
-  expect(await page.evaluate(() => window.__np.oldOwed)).toBe(false);
+  // Still owed until it has been seen to its end: left half way, it plays again.
+  expect(await page.evaluate(() => window.__np.oldOwed)).toBe(true);
   await expect(page.locator('#toast')).toContainText('soul armour', { timeout: 12000 });
   await page.waitForFunction(() => window.__np.oldOne.state === 'sink', null, { timeout: 8000 });
   await expect(page.locator('#toast')).toContainText('long ago');
+  expect(await page.evaluate(() => window.__np.oldOwed)).toBe(false);
   await page.waitForFunction(() => window.__np.oldOne.state === 'gone', null, { timeout: 8000 });
   expect(await page.evaluate(() => [window.__np.isle7Stage, window.__np.coins])).toEqual([
     4,

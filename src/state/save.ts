@@ -174,6 +174,9 @@ export type SaveData = {
   /** The ice floe in the far deep found, and how many times the line has gone down through its hole. */
   iceSeen: boolean;
   iceRuns: number;
+  /** The day the last fish came up through it, and which of that day's are caught (a bit each). */
+  iceDay: number;
+  iceTaken: number;
   /** Lionfish have been seen in the outer sea. */
   lionSeen: boolean;
   /** Lionfish caught on the rod, for the bounty. */
@@ -531,6 +534,8 @@ export function defaultSave(b: Bounds): SaveData {
     leggy: 0,
     iceSeen: false,
     iceRuns: 0,
+    iceDay: 0,
+    iceTaken: 0,
     lionSeen: false,
     lionCaught: 0,
     aquarium: false,
@@ -806,6 +811,9 @@ export function parseSave(raw: string | null, b: Bounds): SaveData {
     typeof o.iceRuns === 'number' && Number.isFinite(o.iceRuns) && o.iceRuns > 0
       ? Math.floor(o.iceRuns)
       : 0;
+  // Missing in a save from before the hole kept its day's catch, read as none taken.
+  d.iceDay = Math.max(0, int(o.iceDay));
+  d.iceTaken = int(o.iceTaken) & 0xfffff;
   d.lionSeen = !!o.lionSeen;
   d.lionCaught = Math.max(0, int(o.lionCaught));
   d.aquarium = !!o.aquarium;
@@ -1061,6 +1069,8 @@ export function serializeSave(d: SaveData): string {
     leggy: d.leggy,
     iceSeen: d.iceSeen,
     iceRuns: d.iceRuns,
+    iceDay: d.iceDay,
+    iceTaken: d.iceTaken,
     lionSeen: d.lionSeen,
     lionCaught: d.lionCaught,
     aquarium: d.aquarium,

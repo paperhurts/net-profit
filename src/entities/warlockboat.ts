@@ -106,7 +106,7 @@ export class WarlockBoat implements Entity {
       steerShip(this, st.x, st.y, top, TURN, dt);
     }
     // Fishing, from his boat, while he is on it and you are both at sea.
-    if (!this.crewed || w.figure) return;
+    if (!this.crewed || w.figure || w.docked) return;
     this.cd -= dt;
     if (this.cd > 0) return;
     this.cd = FISH_EVERY;

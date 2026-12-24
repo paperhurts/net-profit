@@ -97,6 +97,8 @@ export class TarDragon implements Entity {
   to: Pt = { x: 0, y: 0 };
   /** The blow landing this frame: the balls splatting, or the swoop going by low. */
   blow: 'spit' | 'swoop' | null = null;
+  /** The balls that landed this frame, for whoever they land on. */
+  private fell: { x: number; y: number }[] = [];
   /** Whether its next blow is the spit; whether a stun has held it down this landing. */
   private spitNext = true;
   private held = false;
@@ -246,8 +248,10 @@ export class TarDragon implements Entity {
       if (this.t >= BALL_T) {
         this.blow = 'spit';
         this.onSplat?.();
-        if (fig && this.catches(fig.x, fig.y)) this.onHit?.(DRAGON_DMG);
+        // Kept for this frame, for whoever else it lands on.
+        this.fell = this.balls;
         this.balls = [];
+        if (fig && this.catches(fig.x, fig.y)) this.onHit?.(DRAGON_DMG);
         this.set('hover');
       }
       return;
@@ -343,7 +347,7 @@ export class TarDragon implements Entity {
 
   /** Whether the balls splatting this frame catch whoever is at (x, y). */
   catches(x: number, y: number): boolean {
-    return this.balls.some((b) => Math.hypot(x - b.x, y - b.y) < BALL_R);
+    return [...this.balls, ...this.fell].some((b) => Math.hypot(x - b.x, y - b.y) < BALL_R);
   }
 
   /** Whether its swoop, going by low this frame, catches whoever is at (x, y), someone it has not caught this swoop. */

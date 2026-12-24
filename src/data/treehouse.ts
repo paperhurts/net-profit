@@ -344,9 +344,10 @@ export function parseClimbs(v: unknown): Climbs | undefined {
   const o = v as Record<string, unknown>;
   const n = Math.floor(Number(o.climbs));
   const climbs = Number.isFinite(n) ? Math.max(0, Math.min(CLIMBS_MAX, n)) : 0;
-  if (!climbs) return undefined;
   const t = Math.floor(Number(o.top));
   const top = Number.isFinite(t) ? Math.max(0, Math.min(STAGES, t)) : 0;
+  // A first climb still going has got to the top of a stage or two before it is counted as a climb.
+  if (!climbs && !top) return undefined;
   const best: Partial<Record<number, number>> = {};
   const b = o.best && typeof o.best === 'object' ? (o.best as Record<string, unknown>) : {};
   for (let s = 1; s <= STAGES; s++) {
