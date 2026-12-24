@@ -17264,13 +17264,20 @@ test('New Dimensions: the Paladin: holy light blinds and heals, healing light, P
         });
     });
   // Holy light, one heart down: each monkey (not dead) loses 1, and a heart comes back.
+  // In one step, the hearts set, the button pressed and the hearts read, as for the healing light below: the
+  // monkeys stand beside him, and a bonk landing between the hearts being set and the press took the heart
+  // straight back (the whole suite on a busy machine, 2026-12-24: twice in six runs).
   await gather();
-  await page.evaluate(() => window.__np.setHearts(2));
-  await page.locator('#ability2').click();
+  expect(
+    await page.evaluate(() => {
+      window.__np.setHearts(2);
+      document.getElementById('ability2')?.click();
+      return window.__np.hearts;
+    }),
+  ).toBe(3);
   await page.waitForFunction(() => window.__np.dimHps.every((hp) => hp === 7), null, {
     timeout: 2000,
   });
-  expect(await page.evaluate(() => window.__np.hearts)).toBe(3);
   // Healing light: hearts full already, then down to one and 2 back.
   // In one step, the button pressed and the hearts read: the monkeys stand beside him, and a bonk landing between
   // the press and the reading took one of the hearts back (CI, 2026-11-29).
