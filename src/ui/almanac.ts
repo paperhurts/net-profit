@@ -79,7 +79,7 @@ export function kindsFound(seen: boolean, kinds: readonly string[] | undefined):
   const out = new Set<GoatKind>();
   if (!seen) return out;
   out.add('fainting');
-  for (const k of kinds ?? []) if (k in KIND_NAMES) out.add(k as GoatKind);
+  for (const k of kinds ?? []) if (Object.hasOwn(KIND_NAMES, k)) out.add(k as GoatKind);
   return out;
 }
 

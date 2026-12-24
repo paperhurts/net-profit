@@ -359,7 +359,11 @@ let fight = null, pullSmooth = 0, slipT = 0, slipShow = 9, castShown = false; //
 function noteFirst(sp){ if (!first[sp]) first[sp] = day; }
 const SAVE_BOUNDS = {maxLevel: MAXLV, paints: PAINTS.length, stages: STAGES.length, species: SPECIES.length, worldSize: WS, deep: DEEP + FAR + FARFAR, pockets: [FOG_SEA], holdCaps: HOLD};
 let savedTrip = null, saveOff = false, updateReady = false; // saveOff: another game has been put in the save, and this one must not write over it as the page goes
-{ let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+// The game as this tab last read or wrote it. Anything else in its place was put there by the game open in another tab,
+// played on there or loaded from a link: this one must not write its older game over it (the sweep, 2026-12-24).
+let kept = null;
+function movedOn(){ let at = null; try { at = localStorage.getItem(SAVE_KEY); } catch (e) {} return at !== null && at !== kept; }
+{ let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {} kept = raw;
   const s = parseSave(raw, SAVE_BOUNDS);
   petSave = s.pets; petAwayUps = trainPets(petSave, Date.now());
   coins = s.coins; earned = s.earned; muted = s.muted; lv.net = s.lv.net; lv.hold = s.lv.hold; lv.engine = s.lv.engine;
@@ -368,7 +372,8 @@ experimental = s.experimental; dims = s.dims; tombFogK = tombIsle.lever ? 0 : 1;
 setMuted(muted);
 // A save from before the sea map: open the water such a player must know, round home and each island found.
 if (earned > 0 && sailedCount(sailed) === 0) seedSailed(sailed, [[isle2Seen, ISLE2], [isle3Seen, ISLE3], [isle3Stage >= 4, ISLE4], [isle5Seen, ISLE5], [isle6Seen, ISLE6], [isle7Seen, ISLE7], [isle10Seen, ISLE10], [isle11Seen, ISLE11], [isle12Seen, ISLE12], [endless.seen, ENDLESS13], [gardenIsle.seen, ISLE14], [goatIsle.seen, GOAT_ISLE], [tombIsle.seen, TOMB_ISLE], [isle8Seen, ISLE8], [isle8Seen, ISLE9]].filter(([f]) => f).map(([, i]) => i));
-function save(){ if (saveOff) return; try { const json = serializeSave({coins, earned, muted, lv, paint, log, order, wood, build, market, day, first, levSeen, whaleSeen, mantaSeen, cthuluSeen, anglerSeen, petted, isle2Seen, isle3Seen, isle3Stage, isle4Stage, isle5Seen, isle5Stage, isle6Seen, chests6, isle6Stage, isle7Seen, soulArmour, isle7Stage, flag, gulperSeen, meteorSeen, reaperSeen, reaperLandSeen, reaperRematch, oldOwed, kingOwed, snacks, bugSpray, honey, hiveDay, pelicanBeaten, bread, feederFull, crows: crowsOwned, finder, sunkenDay, sunkenFound, badges, sub, subFound, reaperEgg, eggDay, crew, junk, muffins, leggy: leggy.count, iceSeen, iceRuns, lionSeen, lionCaught, aquarium, bases, pots, trenchSeen, abyssSeen, bridgeSeen, bridgeIn, stealth1, invis, stay: [...stay], tarDay, tarTaken, tarBucket, tarCaught, tarIsleSeen, tarLeaderBeaten, eelStage, abyssDown, remoroDay, hunterDay, hq, gardenDay, sharp, trenchDeep: Math.round(trenchDeep), trenchLoot, iceLoot, pearlDay, wreckChest, stormSeen, lurkerSeen, lurkerStung, charter, chartersRun, nagaFree, isle8Seen, isle10Seen, isle11Seen, isle12Seen, catermanFree, skullKey, cryptWon, skrillBeaten, krakenBeaten, krakenFoot, castleHQ, scanner, scanned, saveCode, codeTold, barge, bargeWins, heronStage, heronFled, look: charLook, otterFed: otter.fed, neilFed: neil.fed, radioDay, spear, armour, sailed: encodeSailed(sailed), masks, towerTaken, driven, turtleSeen, turtleSwims, drone, mer, endless, garden: gardenIsle, goat: goatIsle, tomb: tombIsle, experimental, dims, gear, snook, pets: petSave, trip: tripSnapshot() || null, keys: keyMode}); localStorage.setItem(SAVE_KEY, json); cloudSoon(json); } catch (e) {} }
+function save(){ if (saveOff) return; if (movedOn()){ saveOff = true; toast('This game is being played in another tab or window, so it is not saved here. Come back to this one and it catches up.', 9000, 2); return; }
+  try { const json = serializeSave({coins, earned, muted, lv, paint, log, order, wood, build, market, day, first, levSeen, whaleSeen, mantaSeen, cthuluSeen, anglerSeen, petted, isle2Seen, isle3Seen, isle3Stage, isle4Stage, isle5Seen, isle5Stage, isle6Seen, chests6, isle6Stage, isle7Seen, soulArmour, isle7Stage, flag, gulperSeen, meteorSeen, reaperSeen, reaperLandSeen, reaperRematch, oldOwed, kingOwed, snacks, bugSpray, honey, hiveDay, pelicanBeaten, bread, feederFull, crows: crowsOwned, finder, sunkenDay, sunkenFound, badges, sub, subFound, reaperEgg, eggDay, crew, junk, muffins, leggy: leggy.count, iceSeen, iceRuns, lionSeen, lionCaught, aquarium, bases, pots, trenchSeen, abyssSeen, bridgeSeen, bridgeIn, stealth1, invis, stay: [...stay], tarDay, tarTaken, tarBucket, tarCaught, tarIsleSeen, tarLeaderBeaten, eelStage, abyssDown, remoroDay, hunterDay, hq, gardenDay, sharp, trenchDeep: Math.round(trenchDeep), trenchLoot, iceLoot, pearlDay, wreckChest, stormSeen, lurkerSeen, lurkerStung, charter, chartersRun, nagaFree, isle8Seen, isle10Seen, isle11Seen, isle12Seen, catermanFree, skullKey, cryptWon, skrillBeaten, krakenBeaten, krakenFoot, castleHQ, scanner, scanned, saveCode, codeTold, barge, bargeWins, heronStage, heronFled, look: charLook, otterFed: otter.fed, neilFed: neil.fed, radioDay, spear, armour, sailed: encodeSailed(sailed), masks, towerTaken, driven, turtleSeen, turtleSwims, drone, mer, endless, garden: gardenIsle, goat: goatIsle, tomb: tombIsle, experimental, dims, gear, snook, pets: petSave, trip: tripSnapshot() || null, keys: keyMode}); localStorage.setItem(SAVE_KEY, json); kept = json; cloudSoon(json); } catch (e) {} }
 // The game online too (state/cloud.ts), under its save code: put there at most once a minute while it is played, and as
 // the page goes. Refused, because the game there has earned more (played on further on another device), it offers that
 // one, once. The state is for the Play on another device card to tell.
@@ -386,7 +391,7 @@ async function cloudPut(going){ const c = cloudLast; if (!c || !saveCode || clou
 // Played on further on another device: that game, offered, to load here in place of this one.
 async function cloudOffer(){ cloudOffered = true; const got = await getGame(saveCode); if (!got || got === 'down') return;
   const un = await unpackGame(got.game); if (!('json' in un) || !looksLikeSave(un.json)) return;
-  const d = parseSave(un.json, SAVE_BOUNDS); if (d.earned <= earned) return;
+  let d = null; try { d = parseSave(un.json, SAVE_BOUNDS); } catch (e) {} if (!d || d.earned <= earned) return;
   askLoad(un.json, 'Played on further on another device'); }
 // The Battle Barge at sea (below): where the boat came from, its ring's size, and whether the fight is won.
 let seaFight = null, seaWon = false, seaView = 0, revealT = 0, revealView = 0, revealAt = 'skull'; const seaCam = {x: 0, y: 0, k: SEA_ZOOM_MAX};
@@ -5118,6 +5123,9 @@ window.addEventListener('pagehide', () => { pageGone = true; earshot(); });
 window.addEventListener('pageshow', () => { pageGone = false; earshot(); });
 if (onPhone){ window.addEventListener('blur', () => quietWhileUnfocused(true)); window.addEventListener('focus', () => quietWhileUnfocused(false)); }
 window.addEventListener('pagehide', () => { save(); cloudPut(true); });
+// Back at this tab with the game gone on in another: that game, from where it is now.
+function catchUp(){ if (document.visibilityState === 'visible' && movedOn()){ saveOff = true; location.reload(); } }
+document.addEventListener('visibilitychange', catchUp); window.addEventListener('pageshow', catchUp); window.addEventListener('focus', catchUp);
 
 /* ---------- HUD ---------- */
 const elCoins = $('coins'), elHoldTxt = $('holdTxt'), elHoldBar = $('holdBar'), elHoldPill = $('holdPill');
@@ -6685,17 +6693,22 @@ if (navigator.share) $('carrySend').hidden = false;
 $('carrySend').addEventListener('click', () => { const t = elCarryLink.value; if (!t.includes('#')) return;
   navigator.share({title: 'Net Profit', text: 'My Net Profit game', url: t}).catch(() => {}); });
 // A game from a link or the paste box: read it, and ask.
-async function carryAsk(code){ const got = await unpackGame(code);
+// Pasted with more words after it ("Sent from my phone"), the link is the part before the first gap.
+async function carryAsk(code, first = null){ let got = await unpackGame(code);
+  if (first && first !== code && (!('json' in got) || !looksLikeSave(got.json))) got = await unpackGame(first);
   if (!('json' in got) || !looksLikeSave(got.json)){
     const m = got.fault === 'old' ? 'This browser is too old to open that game link. Try another browser.' : 'That link has no game in it. Copy it again, all of it.';
     if (elCarry.hidden) toast(m, 4200); else carryNote(m); return; }
   askLoad(got.json, 'In the link'); }
 // A game from somewhere, asked about before it takes the place of this one.
-function askLoad(json, from){ carryJson = json; const d = parseSave(json, SAVE_BOUNDS);
+function askLoad(json, from){ let d = null; try { d = parseSave(json, SAVE_BOUNDS); } catch (e) {}
+  if (!d){ const m = 'There is no game in that.'; if (elCarry.hidden) toast(m, 4200); else carryNote(m); return; }
+  carryJson = json;
   $('carryFrom').textContent = from; $('carryThere').textContent = gameSummary(d); $('carryHere').textContent = here();
   elCarry.hidden = true; elAsk.hidden = false; }
 // A game by its save code, fetched from online.
-async function loadByCode(c){ if (c === saveCode){ carryNote('That is this game\'s own code. Type it on the other device.'); return; }
+// (Its own code is worth typing in when the game online has gone further on another device: the card says to.)
+async function loadByCode(c){ if (c === saveCode && cloudState !== 'behind'){ carryNote('That is this game\'s own code. Type it on the other device.'); return; }
   const got = await getGame(c);
   if (got === 'down'){ carryNote('The online saves cannot be reached just now. Try again in a bit, or use a link.'); return; }
   if (!got){ carryNote('No game is saved under that code. Check the four words.'); return; }
@@ -6710,7 +6723,7 @@ $('carryLoad').addEventListener('click', () => { const t = elCarryIn.value.trim(
   if (byCode){ loadByCode(byCode); return; }
   if (t.includes('#') && said){ testerSay(said); elCarry.hidden = true; return; }
   const code = gameCode(t); if (!code){ carryNote('That is not a save code or a game link. A code is four words.'); return; }
-  carryAsk(code); });
+  carryAsk(code, gameCode(t.slice(Math.max(0, t.indexOf('#game='))).split(/\s/)[0])); });
 // The #… on the end of the link, read on load and again when it changes, since typing it onto a page already open
 // does not reload it: #tester and #tester-off, and #game=…. Read, it is tidied away.
 function onHash(){ const said = testerFromHash(location.hash), code = said ? null : gameCode(location.hash);
@@ -7573,9 +7586,10 @@ function update(dt){
   irisT = Math.max(0, irisT - dt);
   if (swallowT <= 0){ hp = mend(hp, dt, !pastBuoys(boat.x, boat.y), docked); hudHull(); }
   // Tied up at the Garden Isle, the compost bin (part ten) takes the fish it keeps before the crates buy the rest.
-  if (docked && holdTotal > 0 && dockHere === GARDEN_DOCK && gardenIsle.binKeep){ const took = fillBin(gardenIsle, hold), n = took.reduce((a, b) => a + (b ?? 0), 0);
+  // Not before Cast off: until then the trip is saved as it was loaded, hold and all, and the fish were sold again at every opening.
+  if (started && docked && holdTotal > 0 && dockHere === GARDEN_DOCK && gardenIsle.binKeep){ const took = fillBin(gardenIsle, hold), n = took.reduce((a, b) => a + (b ?? 0), 0);
     if (n){ holdTotal -= n; hud(); save(); toast(`The compost bin keeps ${n === 1 ? 'a fish' : n + ' fish'} for your beds.`, 2400); } }
-  if (docked && holdTotal > 0 && dockHere !== TOMB_DOCK){
+  if (started && docked && holdTotal > 0 && dockHere !== TOMB_DOCK){
     sellT -= dt;
     while (sellT <= 0 && holdTotal > 0){ sellOne(); sellT += .045; }
     if (holdTotal === 0) finishSale();
@@ -7642,7 +7656,7 @@ function update(dt){
     toast('A seal at the edge of the ice floe, watching your boat. He looks like a Neil. Stop beside him and tap him to toss him an ice fish.', 4800, 1); }
   if (!otter.free && !otterSeenTold && walker.aboard && Math.hypot(boat.x - OTTER_HOME.x, boat.y - OTTER_HOME.y) < 320){ otterSeenTold = true;
     toast('An otter, floating on his back off the dock! Stop beside him and tap him to toss him a fish from your hold.', 4200, 1); }
-  naga.free = had('naga'); hiredBoats.here = isle7Stage >= 1 && farOpen() && heronStage < 2; // beaten for good, his boats go home; his camps stay hiredSpotT -= dt; if (nagaFree && nagaCage < 1) nagaCage = Math.min(1, nagaCage + dt);
+  naga.free = had('naga'); hiredBoats.here = started && isle7Stage >= 1 && farOpen() && heronStage < 2; // beaten for good, his boats go home; his camps stay hiredSpotT -= dt; if (nagaFree && nagaCage < 1) nagaCage = Math.min(1, nagaCage + dt);
   // Island 8's tower is barred until the Heron's war has begun, and island 9's until he has fled to it: at a barred door, say so.
   barredT -= dt;
   if (barredT <= 0 && floor < 0 && walker.state === 'ashore' && walker.dock === ISLE8_DOCK){

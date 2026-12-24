@@ -21,19 +21,22 @@ const isFont = (url) =>
 /** Keep a fresh copy of the page, and exactly the assets it uses. */
 async function keepPage(cache, res) {
   const html = await res.clone().text();
-  await cache.put(PAGE, res);
   const want = new Set(
     [...html.matchAll(/(?:src|href)="([^"]*assets\/[^"]+)"/g)].map((m) => new URL(m[1], PAGE).href),
   );
-  for (const req of await cache.keys())
-    if (isAsset(new URL(req.url)) && !want.has(req.url)) await cache.delete(req);
+  // The new scripts first, all of them; then the page that names them; and only then are the old ones let go. With the signal
+  // lost part way, what is kept is still a whole game.
   await Promise.all(
     [...want].map(async (u) => {
       if (await cache.match(u, ANY)) return;
       const r = await fetch(u);
-      if (r.ok) await cache.put(u, r);
+      if (!r.ok) throw new Error(`${r.status} ${u}`);
+      await cache.put(u, r);
     }),
   );
+  await cache.put(PAGE, res);
+  for (const req of await cache.keys())
+    if (isAsset(new URL(req.url)) && !want.has(req.url)) await cache.delete(req);
 }
 
 self.addEventListener('install', (e) => {
