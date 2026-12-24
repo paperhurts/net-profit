@@ -461,6 +461,11 @@ export function seaIsleWay(
     landing,
   };
 }
+/** Where a piece is kept, to three places: rounded before it is judged, or one at the very edge was gone on the next load. */
+const put = (p: SeaIsle): SeaIsle => ({
+  x: Math.round(p.x * 1000) / 1000,
+  y: Math.round(p.y * 1000) / 1000,
+});
 /** A tap on the chart: on an island, the next who on it (nobody, a Reaper, Star), and after Star it takes the island
  * away; on open water it adds an island there, if one may go there. */
 export function seaIsleTap(
@@ -473,8 +478,8 @@ export function seaIsleTap(
   const next = hit >= 0 ? SEA_WHO[SEA_WHO.indexOf(isles[hit]?.who) + 1] : undefined;
   if (next) return isles.map((i, k) => (k === hit ? { ...i, who: next } : i));
   if (hit >= 0) return isles.filter((_, k) => k !== hit);
-  if (seaIsleNo(isles, p, tar, bridges)) return [...isles];
-  return [...isles, { x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 }];
+  const at = put(p);
+  return seaIsleNo(isles, at, tar, bridges) ? [...isles] : [...isles, at];
 }
 
 /**
@@ -514,8 +519,8 @@ export function seaTarTap(
 ): SeaIsle[] {
   const hit = tar.findIndex((t) => Math.hypot(p.x - t.x, p.y - t.y) <= SEA_TAR_R);
   if (hit >= 0) return tar.filter((_, k) => k !== hit);
-  if (seaTarNo(tar, p, isles, bridges)) return [...tar];
-  return [...tar, { x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 }];
+  const at = put(p);
+  return seaTarNo(tar, at, isles, bridges) ? [...tar] : [...tar, at];
 }
 /** The share of its top speed a boat keeps in tar: it crawls through. */
 export const SEA_TAR_SLOW = 0.35;
@@ -581,8 +586,8 @@ export function seaBridgeTap(
 ): SeaIsle[] {
   const hit = bridges.findIndex((b) => bridgeShare(b, p.x, p.y) <= SEA_BRIDGE_REACH * 0.6);
   if (hit >= 0) return bridges.filter((_, k) => k !== hit);
-  if (seaBridgeNo(bridges, p, isles, tar)) return [...bridges];
-  return [...bridges, { x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 }];
+  const at = put(p);
+  return seaBridgeNo(bridges, at, isles, tar) ? [...bridges] : [...bridges, at];
 }
 
 /**

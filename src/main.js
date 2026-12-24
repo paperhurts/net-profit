@@ -30,7 +30,7 @@ import { lionAt, Lionfishes } from './entities/lionfish';
 import { LION_BOUNTY, Rod, ROD_RANGE, ROD_SPEED } from './fishing/rod';
 import { PET_REACH, Pets } from './entities/pets';
 import { FEED_REACH, OTTER_FEEDS, OTTER_HOME, Otter } from './entities/otter';
-import { Leviathan, seaWater as levRing } from './entities/leviathan';
+import { BUOY_WATER, Leviathan, roomBeside, seaWater as levRing } from './entities/leviathan';
 import { Cthuluviathan, DEEP_CITY, LAIR as CTHULU_LAIR, SIGHT_RADIUS as CTHULU_SIGHT, seaCity } from './entities/cthuluviathan';
 import { LENS, LEVIATHANS, nextSeen, SCOPE_AT, SCOPE_REACH, SCOPE_SWING, seaZone } from './data/observatory';
 import { CASTLE_LANDING, LANDING_R, LANDING_REACH, LANDING_STOP, FORGE_AT, FORGE_REACH, GARDEN_AT, BIG_TOWER_AT, BIG_TOWER_DOOR, BIG_TOWER_REACH, gardenReady, HQ, HQ_KINDS, noHq, PICK_REACH, PLANS_AT, PLANS_REACH, SHARP_RELOAD, sharpened } from './data/hq';
@@ -238,7 +238,7 @@ import { atTower12, CRATES12, nearEye12, DOCK12, fromSkull, TOWER12_DOOR, inside
 import { drawIsle12Flat, drawIsle12Sea, isle12Solids } from './render/isle12';
 import { CLEAR_LAND16, CLEAR_SEA16, DOCK16, FOG_LIFT16, LEVER16, LEVER_REACH, MERCHANT16, MERCHANT_REACH, SIGHT_LAND16, nearIsle16, pushOffIsle16, REVEAL16, REVEAL16_T, revealZoom16, SIGHT16, TOMB_ISLE, fromTomb, WAY_IN16 } from './world/tombisle';
 import { COFFIN_ROOMS, COFFIN_WAKE, coffinKind, coffinRise, ELITE_COINS, ELITES16, HAUNTS16 } from './world/tombundead';
-import { CASTLE16_DOOR, COFFINS16, inMaze16, PASSAGE16, PASSAGE_REACH } from './world/tombisle';
+import { CASTLE16_DOOR, COFFINS16, inMaze16, PASSAGE16, PASSAGE_REACH, stoneBetween } from './world/tombisle';
 import { FOG_EXIT, FOG_GATE, FOG_IN, FOG_OUT, FOG_SEA, holdInFogSea, inFogSea, SIGHT_SEA } from './world/fogsea';
 import { BONE_COINS, BONE_KINDS, BONE_LEASH, BONE_NOTICE, BONE_SPOTS, boneRing, keepBone } from './world/fogbones';
 import { boneView } from './render/bone';
@@ -554,7 +554,8 @@ rareEntity.onCatch = (sp) => { const S = SPECIES[sp]; hold[sp]++; holdTotal++; l
   addText(rare.x, rare.y, 40, S.name[0].toUpperCase() + S.name.slice(1) + '!', '#FFF3C4', 24, 2.6);
   for (let i=0;i<14;i++) sparks.push({x:rare.x, y:rare.y, vx:(Math.random()-.5)*160, vy:(Math.random()-.5)*160, z:10, vz:40+Math.random()*60, age:0, life:.9+Math.random()*.6});
   sfx.rareCaught(); hud(); save(); };
-const leviathan = new Leviathan(); const lev = leviathan.lev;
+// Goat Isle stands a little way past the buoys: it does not rise on top of it.
+const leviathan = new Leviathan(Math.random, {...BUOY_WATER, room: (x, y, h, d) => goatIsle.up ? roomBeside(GOAT_ISLE, x, y, h, d) : d}); const lev = leviathan.lev;
 leviathan.onPass = () => { shake = Math.max(shake,.4);
   sfx.leviathan();
   toast(levSeen ? 'The leviathan passes beneath you.' : 'Something enormous is moving beneath you.', 3200, 1);
@@ -3470,6 +3471,7 @@ const ELITE_WAKE = {mummyElite: 'The sword mummy! An elite soldier: twice as tou
 const ELITE_NAME = {mummyElite: 'The sword mummy', necroElite: 'The big necromancer'};
 const castleHordes = TOMB_FLOORS.map(i => hordes[i] = new Horde(ROOMS[i], TOMB_SPAWNS[i] ?? []));
 const TOMB_HORDES = [...tombHordes, ...coffinHordes, ...eliteHordes];
+for (const h of TOMB_HORDES) h.blocked = stoneBetween;
 const coffinsBurst = new Set(); let tombWoken = false;
 [...TOMB_HORDES, ...castleHordes].forEach((h, n) => { if (!castleHordes.includes(h)) hordes['tomb' + n] = h;
   h.onHit = (by, k) => bonked(by, k); h.onWindup = () => sfx.spearThrow(); h.onShoot = () => sfx.spearThrow();
@@ -3642,8 +3644,10 @@ function seaBossAt(kind, at, fog = null){
   if (kind === 'meteor'){ const m = new MeteorSerpent({...seaHaunt(at), ...near});
     // Afraid of the Deep One here too: off to space while one is up, and back once they are all beaten.
     m.scaredOf = () => deeps().some(d => d.state === 'rise' || d.state === 'fight');
-    m.onScared = () => { sfx.meteorDive(); addText(m.x, m.y, m.z + 40, 'Too big! Off to space!', '#FFD27A', 18, 2); };
-    m.onSpace = () => { if (seaSpaceTold) return; seaSpaceTold = true; toast("Star saw the Deep One and shot up into space! He'll be back once it's beaten.", 3600, 1); };
+    // In the fog sea they are all about at once: only said of one near enough to see.
+    const seen = () => !fog || Math.hypot(m.x - boat.x, m.y - boat.y) < 1400;
+    m.onScared = () => { if (!seen()) return; sfx.meteorDive(); addText(m.x, m.y, m.z + 40, 'Too big! Off to space!', '#FFD27A', 18, 2); };
+    m.onSpace = () => { if (seaSpaceTold || !seen()) return; seaSpaceTold = true; toast("Star saw the Deep One and shot up into space! He'll be back once it's beaten.", 3600, 1); };
     m.onWarn = serpent.onWarn; m.onHit = serpent.onHit; m.onSplash = serpent.onSplash; return m; }
   const ring = fog ? boneRing(fog) : {...SEA_ARENA, r: seaFight.r};
   if (kind === 'guard'){ const l = new Leviathan(Math.random, levRing(at, ring, (x, y) => seaWall(x, y, 60)));
@@ -3719,8 +3723,8 @@ function summon(kind){ audio(); if (!staffHere()) return;
     const r = 22 + staffOut()*16, tx = walker.x + Math.cos(a)*r, ty = walker.y + Math.sin(a)*r; if (walkable(tx, ty, build)){ x = tx; y = ty; break; } }
   allies.call(x, y, kind, true, STAFF_IDLE); sfx.portal(); shake = Math.max(shake, .15);
   addText(x, y, 30, kind === 'vampire' ? 'Rise, vampire!' : 'Rise, skeleton!', '#B8F0C8', 16, 1.2); }
-$('summonS').addEventListener('click', () => summon('skeleton'));
-$('summonV').addEventListener('click', () => summon('vampire'));
+onPress($('summonS'), () => summon('skeleton'));
+onPress($('summonV'), () => summon('vampire'));
 const staffBand = {update(){ const show = staffHere();
     const busy = show && (T < staffAt + STAFF_COOL || staffOut() >= STAFF_MAX), key = show ? (busy ? 'busy' : 'ready') : null;
     if (key === staffShown) return; staffShown = key;
@@ -3786,7 +3790,7 @@ function bargeFighter(kind, room, at){ const f = new Fighter(FIGHTER_SPECS[kind]
   f.onBeaten = () => bargeDown(f.x, f.y);
   return f; }
 /** One of the bosses on the barge, at this spot in the arena, with its blows, its sounds, and Down! when it is beaten. */
-function bargeBossAt(kind, room, at){ const R = ROOMS[room];
+function bargeBossAt(kind, room, at, nth = 0){ const R = ROOMS[room];
   if (kind === 'sorcerer'){ const b = new Sorcerer(R); b.field = R.r + 80; b.a0 = Math.atan2(at.y - R.y, at.x - R.x); b.reset();
     b.onHit = (by) => bonked(by); b.onCast = () => sfx.tentacle(); b.onBeaten = () => bargeDown(b.x, b.y); return b; }
   if (kind === 'forgotten'){ const b = new Forgotten(R, at);
@@ -3808,6 +3812,8 @@ function bargeBossAt(kind, room, at){ const R = ROOMS[room];
     b.onCall = (x, y) => { sfx.gorillaRoar(); bargeTar.summon([[x + 46, y + 30], [x - 30, y + 46]].filter(([px0, py0]) => onFloor(px0, py0))); };
     b.onBeaten = () => bargeDown(b.x, b.y); b.wake(); return b; }
   if (kind === 'tardragon'){ const b = new TarDragon({x: R.x, y: R.y}, (x, y) => onFloor(x, y)); b.here = true;
+    // Two or more, each from its own spot, hanging off the figure at an angle of its own, and not all at once.
+    b.x = at.x; b.y = at.y; b.turn = nth * .9; b.lag = Math.abs(nth) * .9 + (nth > 0 ? .45 : 0);
     for (const k of ['onSpit', 'onAim', 'onSplat']) b[k] = tarDragon[k];
     b.onRise = () => { sfx.shriek(); shake = Math.max(shake, .3); }; b.onLand = () => { sfx.whump(); shake = Math.max(shake, .45); };
     b.onHit = (n) => bonked(b.blow === 'swoop' ? 'claw' : 'tarball', n); b.onBeaten = () => bargeDown(b.x, b.y); b.wake(); return b; }
@@ -4995,9 +5001,13 @@ function drawEggWords(){ const t = cine.t, p = eggSeat(), ex = px(p.x, p.y), ey 
   const u = t - POP_T - .15; if (u < 0) return; const a = Math.min(1, u/.2, (EGG_CINE - .3 - t)/.4);
   word('Congratulations!', W/2, H*.2, Math.min(W/9, 46)*pop(u), '#F2C230', -.04, a);
   word('It\'s a baby Reaper!', W/2, H*.2 + Math.min(W/9, 46)*1.05, Math.min(W/13, 32)*pop(Math.max(0, u - .2)), '#BFE0FF', .03, u < .2 ? 0 : a); }
-/** Whether the figure is still where a haunt of Tomb Island's undead can reach it: woken, they stay up until the next landing. */
-function nearHaunt(h){ return walker.state === 'ashore' && walker.dock === TOMB_DOCK && floor < 0 && Math.hypot(walker.x - h.room.x, walker.y - h.room.y) < h.room.r + 60; }
-function inFight(){ return !!ctf || [monkeys, monkeys7, hired8, hired9, ...camps, demonMonkeys, roofMonkeys].some(c => c.list.some(m => m.state === 'chase')) || HORDES.some(h => (!TOMB_HORDES.includes(h) || nearHaunt(h)) && h.list.some(u => Horde.up(u))) || forgotten.up || forgotten2.up || boss.up || boss3.up || boss7.up || heron.up || heron9.up || brother.up || nest.up || swordsman.up || demons.some(d => d.up) || anchorer.up || landReaper.awake || cth.up || lancers.roused || gators.roused || gorillas.roused || TARS.some(g => g.roused) || MEN.some(g => g.roused) || BEASTS.some(g => g.roused) || (tarAshore && krakenAshore.up) || tarLeader.up || tarDragon.up || skrill.up || bargeLancers.roused || bargeGators.roused || bargeGorillas.roused || bargeFighters.some(f => f.up) || bargeBosses().some(b => b.up) || bargeBoss.reaper.some(r => r.awake) || seaReapers.some(r => r.awake) || seaStars.some(m => m.hunting) || bargeBoss.spider.some(sd => sd.awake) || spider10.awake || pelican.up || oldOne.up || !!oldScene || pullT > 0; }
+/** Whether Tomb Island's undead out of doors are on the figure: woken, they stay up until the next landing, so only those near it
+ * with no wall between count (a ghost comes through them), and for a few seconds after, so a corner turned is not a fight over. */
+const TOMB_FOE = 110, TOMB_FOE_T = 3; let tombFoeAt = -99;
+function tombFight(){ if (walker.state !== 'ashore' || walker.dock !== TOMB_DOCK || floor >= 0){ tombFoeAt = -99; return false; }
+  if (TOMB_HORDES.some(h => h.list.some(u => Horde.up(u) && Math.hypot(u.x - walker.x, u.y - walker.y) < TOMB_FOE && (u.kind === 'ghost' || !stoneBetween(u.x, u.y, walker.x, walker.y))))) tombFoeAt = T;
+  return T - tombFoeAt < TOMB_FOE_T; }
+function inFight(){ return !!ctf || [monkeys, monkeys7, hired8, hired9, ...camps, demonMonkeys, roofMonkeys].some(c => c.list.some(m => m.state === 'chase')) || HORDES.some(h => !TOMB_HORDES.includes(h) && h.list.some(u => Horde.up(u))) || tombFight() || forgotten.up || forgotten2.up || boss.up || boss3.up || boss7.up || heron.up || heron9.up || brother.up || nest.up || swordsman.up || demons.some(d => d.up) || anchorer.up || landReaper.awake || cth.up || lancers.roused || gators.roused || gorillas.roused || TARS.some(g => g.roused) || MEN.some(g => g.roused) || BEASTS.some(g => g.roused) || (tarAshore && krakenAshore.up) || tarLeader.up || tarDragon.up || skrill.up || bargeLancers.roused || bargeGators.roused || bargeGorillas.roused || bargeFighters.some(f => f.up) || bargeBosses().some(b => b.up) || bargeBoss.reaper.some(r => r.awake) || seaReapers.some(r => r.awake) || seaStars.some(m => m.hunting) || bargeBoss.spider.some(sd => sd.awake) || spider10.awake || pelican.up || oldOne.up || !!oldScene || pullT > 0; }
 warlock.fighting = inFight;
 function dive(){ resetTowers(); towerWon = false; tower = DEPTHS; toRoom(HALL); walker.diving = true; applyStage(); sfx.hop();
   toast(isle3Stage >= 2 ? 'Down at the tower\'s foot again. The portal is still turning.' : 'Down to the foot of the tower, under the sea.', 3000, 1); }
@@ -5204,7 +5214,7 @@ function sendToast(msg, ux = 0, uy = 0){ sfx.click(); toasts.dismiss(msg, perfor
 // 2026-10-16: "the text covers the action all the time").
 const TOAST_TOP = 140, TOAST_TOP_BIG = 106, TOAST_SIDE = 160, TOAST_WIDE = 360; // the tops as index.html's --toast0
 function placeToast(){ const k = uiK(); let left = 0;
-  for (const el of [$('order'), $('charter'), $('ctfBar')]){ const r = el.getBoundingClientRect(); if (r.height) left = Math.max(left, r.bottom/k); }
+  for (const el of [$('order'), $('charter'), $('ctfBar'), $('leave')]){ const r = el.getBoundingClientRect(); if (r.height) left = Math.max(left, r.bottom/k); }
   const rc = $('rchips').getBoundingClientRect(), gap = rc.left/k - 22;
   const side = rc.height > 0 && rc.bottom/k > left + 60 && gap >= TOAST_SIDE;
   elToast.classList.toggle('side', side); elToast.style.maxWidth = side ? Math.min(gap, TOAST_WIDE) + 'px' : '';
@@ -5959,7 +5969,7 @@ function fillBarge(room, pick = barge.pick, places = arenaSpots(bargeTotal(pick)
   bargeMen.place(at.boneman.map(s => [s.x, s.y])); bargeMen.wake();
   bargeBeasts.place(at.displacer.map(s => [s.x, s.y])); bargeBeasts.wake();
   bargeFighters = FIGHTER_FOES.flatMap(kind => at[kind].map(s => bargeFighter(kind, room, s)));
-  for (const kind of BOSS_FOES) bargeBoss[kind] = at[kind].map(s => bargeBossAt(kind, room, s)); }
+  for (const kind of BOSS_FOES) bargeBoss[kind] = at[kind].map((s, i, all) => bargeBossAt(kind, room, s, i - (all.length - 1)/2)); }
 /** Won once every one of them is beaten. */
 function bargeCheck(){ if (tower !== BARGE || bargeWon) return; const room = BARGE.first, h = hordes[room];
   const standing = (s) => s !== 'fall' && s !== 'gone';
@@ -6563,6 +6573,8 @@ function startSea(){ if (!seaTotal(barge.sea) && !seaIsleFoes()) return;
   const onIsle = (x, y) => isles.some(i => Math.hypot(x - i.x, y - i.y) < i.r - 12) && !palms.some(p => Math.hypot(x - p.x, y - p.y) < 8);
   setWalkLand(bridges.length || isles.length ? {on: (x, y) => onIsle(x, y) || bridges.some(b => onSeaBridge(b, x, y)), z: (x, y) => { const b = bridges.find(b => onSeaBridge(b, x, y)); return b ? seaBridgeZ(b, x, y) : 0; }} : null);
   for (const kind of SEA_FOES) seaBoss[kind] = spots.slice(k, k += barge.sea[kind]).map(p => seaBossAt(kind, p));
+  // Two of a kind do not rise, or strike, as one: each a while after the last.
+  seaBoss.guard.forEach((l, i) => { l.lev.cool = i * 2.5; }); seaBoss.cthulu.forEach((c, i) => { c.drowsy = i * .45; });
   sfx.portal(); shake = Math.max(shake, .3); toasts.clear(); const ashore = seaReapers.length + seaStars.length;
   toast(`The Battle Barge, at sea! ${seaTotal(barge.sea) + ashore} to beat. ${!seaTotal(barge.sea) ? 'Go ashore on your islands to fight them.' : ashore ? 'Harpoon them, and go ashore on your islands for the rest.' : 'Harpoon them!'}`, 2600, 2); }
 /** How many of the kid's islands have someone on them. */
@@ -7503,7 +7515,7 @@ function update(dt){
   world.T = T; world.started = started && tower !== BARGE && !seaFight; world.docked = docked || !walker.aboard; // tied up at the tar's edge too, with nobody aboard
   /* input and boat: the stick points; the keys drive or point, by setting */
   updateCine(dt);
-  if (fight || swallowT > 0 || cine || kingDying() || deep.holding || seaBoss.deep.some(d => d.holding) || fogBones.some(d => d.holding)){ steerBoat(boat, 0, 0, SPEED[lv.engine], dt); }
+  if (fight || swallowT > 0 || cine || kingDying() || (walker.aboard && (deep.holding || seaBoss.deep.some(d => d.holding) || fogBones.some(d => d.holding)))){ steerBoat(boat, 0, 0, SPEED[lv.engine], dt); }
   else if (!walker.aboard){ steerBoat(boat, 0, 0, SPEED[lv.engine], dt);
     // Ashore the stick walks, and the keys always point: driving a person by turning them reads as a tank.
     let ix = 0, iy = 0;

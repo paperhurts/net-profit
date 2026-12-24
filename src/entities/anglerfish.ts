@@ -22,6 +22,7 @@ import { clamp } from '../core/math';
 import { AWAY, RESOLVE } from '../data/harpoon';
 import { SPECIES } from '../data/tuning';
 import { drawSkull, drawSpine } from '../render/skeleton';
+import { nearIsle15 } from '../world/goatisle';
 import { DEEP, pastBuoys, WS } from '../world/island';
 import { nearIsle2 } from '../world/isle2';
 import { nearIsle3 } from '../world/isle3';
@@ -91,7 +92,8 @@ export function lurkAt(
     if (
       nearIsle2(x, y, ISLE2_CLEAR) ||
       nearIsle3(x, y, ISLE2_CLEAR) ||
-      nearIsle4(x, y, ISLE2_CLEAR)
+      nearIsle4(x, y, ISLE2_CLEAR) ||
+      nearIsle15(x, y, ISLE2_CLEAR)
     )
       continue;
     if (away && Math.hypot(x - away.x, y - away.y) < far) continue;
@@ -114,6 +116,7 @@ export const DEEP_WATER: AnglerWater = {
   inWater: (x, y) =>
     inDeep(x, y) &&
     Math.hypot(x - LAIR.x, y - LAIR.y) >= LAIR_CLEAR &&
+    !nearIsle15(x, y, ISLE2_CLEAR) &&
     !nearIsle2(x, y, ISLE2_CLEAR) &&
     !nearIsle3(x, y, ISLE2_CLEAR) &&
     !nearIsle4(x, y, ISLE2_CLEAR),
@@ -129,15 +132,22 @@ export function seaWater(ring: { x: number; y: number; r: number }): AnglerWater
   return {
     lurk(rng, away, far = 0) {
       const keep = Math.min(far, ring.r * 0.8);
+      // Nowhere far enough (a boat near the middle of a small ring): the farthest there was, never right under the boat.
+      let best: [number, number] = [ring.x, ring.y];
+      let bd = -1;
       for (let i = 0; i < 40; i++) {
         const a = rng() * Math.PI * 2;
         const d = Math.sqrt(rng()) * inner;
         const x = ring.x + Math.cos(a) * d;
         const y = ring.y + Math.sin(a) * d;
-        if (away && Math.hypot(x - away.x, y - away.y) < keep) continue;
-        return [x, y];
+        const off = away ? Math.hypot(x - away.x, y - away.y) : keep;
+        if (off >= keep) return [x, y];
+        if (off > bd) {
+          bd = off;
+          best = [x, y];
+        }
       }
-      return [ring.x, ring.y];
+      return best;
     },
     inWater: (x, y) => Math.hypot(x - ring.x, y - ring.y) < ring.r - 100,
     night: false,

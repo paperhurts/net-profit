@@ -23,7 +23,7 @@
 import { rgba } from '../core/color';
 import { angDiff, clamp } from '../core/math';
 import type { DrawView, Entity, Layer, World } from './entity';
-import { walkStep } from './walker';
+import { walkable, walkStep } from './walker';
 
 export type UndeadKind =
   | 'skeleton'
@@ -332,6 +332,9 @@ export class Horde implements Entity {
 
   private awake = false;
 
+  /** Out of doors, whether something solid stands between two spots: no swing is started or lands through it. */
+  blocked: ((ax: number, ay: number, bx: number, by: number) => boolean) | null = null;
+
   constructor(
     readonly room: { x: number; y: number; r: number },
     readonly spawns: readonly Spawn[],
@@ -541,7 +544,9 @@ export class Horde implements Entity {
         u.cd -= dt;
         if (u.cd <= 0) {
           u.cd = sp.summon;
-          u.raised = [this.raise(u.x + (dx / d) * 30, u.y + (dy / d) * 30, 'skeleton')];
+          // Out in front of it, or as near to that as there is ground: one raised inside a wall could never leave it.
+          const k = [30, 20, 10].find((r) => walkable(u.x + (dx / d) * r, u.y + (dy / d) * r, 99));
+          u.raised = [this.raise(u.x + (dx / d) * (k ?? 0), u.y + (dy / d) * (k ?? 0), 'skeleton')];
           for (const q of u.raised) this.onRaise?.(q);
         }
       }
@@ -581,7 +586,7 @@ export class Horde implements Entity {
           this.step(u, mx * sp.speed * dt, my * sp.speed * dt);
           break;
         }
-        if (d < sp.reach * 0.85) {
+        if (d < sp.reach * 0.85 && !this.blocked?.(u.x, u.y, f.x, f.y)) {
           u.state = 'windup';
           u.t = 0;
           this.onWindup?.();
@@ -594,7 +599,11 @@ export class Horde implements Entity {
         if (u.t >= sp.windup) {
           u.state = 'swing';
           u.t = 0;
-          if (d < sp.reach + SLASH_SLACK && Math.abs(angDiff(u.h, Math.atan2(dy, dx))) < SLASH_ARC)
+          if (
+            d < sp.reach + SLASH_SLACK &&
+            Math.abs(angDiff(u.h, Math.atan2(dy, dx))) < SLASH_ARC &&
+            !this.blocked?.(u.x, u.y, f.x, f.y)
+          )
             this.onHit?.('slash', sp.damage);
         }
         break;

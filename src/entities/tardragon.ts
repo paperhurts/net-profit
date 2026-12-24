@@ -99,6 +99,10 @@ export class TarDragon implements Entity {
   blow: 'spit' | 'swoop' | null = null;
   /** The balls that landed this frame, for whoever they land on. */
   private fell: { x: number; y: number }[] = [];
+  /** On the Battle Barge with others of its kind: how far round the figure it hangs from the rest, and how long after them it
+   * goes for its first blow, so two are never one on top of the other. */
+  turn = 0;
+  lag = 0;
   /** Whether its next blow is the spit; whether a stun has held it down this landing. */
   private spitNext = true;
   private held = false;
@@ -308,15 +312,19 @@ export class TarDragon implements Entity {
     const dy = this.y - fig.y;
     const d = Math.hypot(dx, dy) || 1;
     // Off the figure on the far side from the viewer, so up high it is seen out beyond the figure, not over it.
-    const sx = dx / d - FAR_PULL;
-    const sy = dy / d - FAR_PULL;
+    const fx = dx / d - FAR_PULL;
+    const fy = dy / d - FAR_PULL;
+    // (Turned about it by its own angle, where there are more dragons than one.)
+    const sx = fx * Math.cos(this.turn) - fy * Math.sin(this.turn);
+    const sy = fx * Math.sin(this.turn) + fy * Math.cos(this.turn);
     const s = Math.hypot(sx, sy) || 1;
     const hx = fig.x + (sx / s) * HOVER_OFF;
     const hy = fig.y + (sy / s) * HOVER_OFF;
     this.fly(hx, hy, dt);
     const there = Math.hypot(hx - this.x, hy - this.y) < 24;
     this.h = Math.atan2(-dy, -dx);
-    if (this.t < HOVER_T || (!there && this.t < HOVER_MAX)) return;
+    if (this.t < HOVER_T + this.lag || (!there && this.t < HOVER_MAX + this.lag)) return;
+    this.lag = 0;
     const ad = Math.hypot(fig.x - this.x, fig.y - this.y) || 1;
     const ux = (fig.x - this.x) / ad;
     const uy = (fig.y - this.y) / ad;

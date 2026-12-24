@@ -474,7 +474,8 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #store10 .joke,#store16 .joke,#droneCard .joke{margin:4px 4px 10px;padding:10px 12px;border-radius:11px;background:#FFF6DC;color:#4A2E1A;font-size:15px;font-weight:800;line-height:1.3}
 #store10 .joke small,#store16 .joke small,#droneCard .joke small{display:block;margin-top:4px;font-size:12px;color:#8A5A34}
 #store10 .shelf,#store16 .shelf,#hqCard .shelf,#droneCard .shelf{display:grid;gap:8px}
-#store10 .item,#store16 .item,#hqCard .item,#droneCard .item{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px;border:0;border-radius:11px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22);font:inherit;cursor:pointer}
+#store10 .shelf,#store16 .shelf,#hqCard .shelf,#droneCard .shelf,#gardenCard .shelf{grid-template-columns:minmax(0,1fr)}
+#store10 .item,#store16 .item,#hqCard .item,#droneCard .item{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px;border:0;border-radius:11px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22);font:inherit;cursor:pointer}
 #store10 .item b,#store16 .item b,#hqCard .item b,#droneCard .item b{display:block;font-size:15px;font-weight:800}
 #store10 .item small,#store16 .item small,#hqCard .item small,#droneCard .item small{display:block;font-size:12px;font-weight:700;color:var(--muted)}
 #store10 .item .buy,#store16 .item .buy,#hqCard .item .buy,#droneCard .item .buy{font-weight:800;font-size:14px;padding:6px 10px;border-radius:999px;background:var(--coin);color:#2A1E08;white-space:nowrap}
@@ -494,7 +495,7 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #gardenCard h2 .pill{height:32px;padding:0 10px}
 #gardenCard .tnote{margin:4px 4px 8px;font-size:13px;font-weight:700}
 #gardenCard .shelf{display:grid;gap:8px}
-#gardenCard .item{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px;border:0;border-radius:11px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22);font:inherit;cursor:pointer}
+#gardenCard .item{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px;border:0;border-radius:11px;background:var(--card);color:var(--card-fg);box-shadow:0 3px 0 rgba(0,0,0,.22);font:inherit;cursor:pointer}
 #gardenCard .item b{display:block;font-size:15px;font-weight:800}
 #gardenCard .item small{display:block;font-size:12px;font-weight:700;color:var(--muted)}
 #gardenCard .item .buy{font-weight:800;font-size:14px;padding:6px 10px;border-radius:999px;background:var(--coin);color:#2A1E08;white-space:nowrap}
