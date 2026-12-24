@@ -161,6 +161,9 @@ describe("Skrill's men", () => {
     m.x += BONE_LEASH + 10;
     tick(b, { x: m.x + 10, y: m.y });
     expect(m.state).toBe('back');
+    // Left alone by a spear from out there, and not from nearer.
+    expect(b.nearest(m.x + 10, m.y, 60, true)).toBeNull();
+    expect(b.nearest(m.x - 40, m.y, 60, true)).toBe(m);
     b.reset();
     expect(m.state).toBe('guard');
     expect(m.hp).toBe(BONEMAN_HP);

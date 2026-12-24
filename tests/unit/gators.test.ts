@@ -166,4 +166,17 @@ describe("island 10's gators", () => {
     run(g, 1.5, () => spot);
     expect(bites).toBe(0);
   });
+
+  it('is left alone on the way home by a spear from past where it follows', () => {
+    const g = new Gators();
+    const q = g.list[2] as Gator;
+    run(g, 1, () => bank(q, 20));
+    const far = { x: q.pool.x + GATOR_LEASH + 5, y: q.pool.y };
+    q.state = 'back';
+    expect(g.nearest(far.x, far.y, 600, true)).not.toBe(q);
+    expect(g.nearest(q.pool.x + GATOR_LEASH - 5, q.pool.y, 600, true)).not.toBeNull();
+    // From inside, a hit rouses it again.
+    g.hit(q, 1, q.pool.x + 60, q.pool.y);
+    expect(Gators.up(q)).toBe(true);
+  });
 });

@@ -789,6 +789,7 @@ type Np = {
   floors: {
     list: { x: number; y: number; state: string }[];
     hit(m: unknown, power: number, fx: number, fy: number): void;
+    respawn: boolean;
   }[];
   boss: { up: boolean; hit(power: number): void };
   driven: Record<string, number>;
@@ -1621,6 +1622,14 @@ test('Tomb Island: Necromanda at the top of his castle, laughing, his fake tomb,
   await strike(5);
   await expect(page.locator('#toast')).toContainText('is he beaten?', { timeout: 3000 });
   await expect(page.locator('#toast')).toContainText('FAKE', { timeout: 6000 });
+  // A skeleton climbs out with him.
+  expect(
+    await page.evaluate(() =>
+      window.__np.topHorde.list.some(
+        (q) => q.kind === 'skeleton' && !['fall', 'gone'].includes(q.state),
+      ),
+    ),
+  ).toBe(true);
   await page.waitForTimeout(1200);
   await strike(5);
   // Whatever he raised goes down with him.
@@ -4916,6 +4925,12 @@ test('tower: in at the door, up both floors, beat the sorcerer, and the tower is
   for (const id of ['#order', '#holdPill', '#hull', '#wood'])
     await expect(page.locator(id)).toBeHidden();
   await expect(page.locator('#hearts')).toBeVisible();
+  // A floor stays beaten till the tower is left, in every tower of the kind.
+  expect(
+    await page.evaluate(() =>
+      [0, 1, 3, 4, 9, 10, 17, 18, 20, 21].filter((i) => window.__np.floors[i]?.respawn !== false),
+    ),
+  ).toEqual([]);
   for (const f of [0, 1]) {
     // Beat the floor, step onto its stairs, climb.
     await page.evaluate((i) => {
@@ -6725,6 +6740,20 @@ test('the necromancer: with the Heron beaten for good he comes along, and in a f
     null,
     { timeout: 6000 },
   );
+  // Beaten, however long he has stood, the next is ten seconds coming.
+  expect(
+    await page.evaluate(() => {
+      const n = window.__np as unknown as {
+        allies: { list: Record<string, unknown>[]; hurt: (a: unknown) => void };
+        necroPal: { raiseCd: number };
+      };
+      const a = n.allies.list.find((q) => q.kind === 'hamster');
+      Object.assign(a ?? {}, { state: 'fight', hp: 1, invuln: 0 });
+      n.necroPal.raiseCd = 0;
+      n.allies.hurt(a);
+      return n.necroPal.raiseCd;
+    }),
+  ).toBe(10);
   expect(errors).toEqual([]);
 });
 

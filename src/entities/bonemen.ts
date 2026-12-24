@@ -155,6 +155,8 @@ export class BoneMen implements Entity {
     let bd = range;
     for (const m of this.list) {
       if (!(BoneMen.up(m) || (quiet && (m.state === 'guard' || m.state === 'back')))) continue;
+      // On his way home from someone past where he follows: left alone, as he leaves them alone.
+      if (m.state === 'back' && Math.hypot(x - m.home[0], y - m.home[1]) > BONE_LEASH) continue;
       const d = Math.hypot(m.x - x, m.y - y);
       if (d <= bd) {
         bd = d;

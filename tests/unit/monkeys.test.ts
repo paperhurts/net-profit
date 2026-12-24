@@ -79,6 +79,9 @@ describe('the monkey camp', () => {
     expect(Math.hypot(f.x - CAMP.x, f.y - CAMP.y)).toBeGreaterThan(LEASH);
     for (let i = 0; i < 1 / DT; i++) e.update(DT, w);
     for (const m of e.list) expect(m.state).toBe('idle');
+    // Nor are they speared from out there on their way back.
+    expect(e.nearest(CAMP.x + LEASH + 5, CAMP.y, 600)).toBeNull();
+    expect(e.nearest(CAMP.x + LEASH - 5, CAMP.y, 600)).not.toBeNull();
   });
 
   it('takes two hits to beat a monkey, or one with a barbed spear; it drops its mask and runs', () => {

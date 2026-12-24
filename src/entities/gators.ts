@@ -170,6 +170,8 @@ export class Gators implements Entity {
     let bd = range;
     for (const g of this.list) {
       if (!(Gators.up(g) || (quiet && Gators.quiet(g)))) continue;
+      // On its way home from someone past where it follows: left alone, as it leaves them alone.
+      if (g.state === 'back' && Math.hypot(x - g.pool.x, y - g.pool.y) > this.leash) continue;
       const d = Math.hypot(g.x - x, g.y - y);
       if (d <= bd) {
         bd = d;

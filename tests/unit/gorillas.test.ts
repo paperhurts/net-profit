@@ -116,4 +116,13 @@ describe("island 10's gorillas", () => {
     expect(q.state).toBe('sit');
     expect(Math.hypot(q.x - q.home[0], q.y - q.home[1])).toBeLessThan(4);
   });
+
+  it('is left alone on the way home by a spear from past where it follows', () => {
+    const g = new Gorillas();
+    const q = g.list[0] as Gorilla;
+    q.state = 'back';
+    for (const o of g.list) if (o !== q) o.state = 'gone';
+    expect(g.nearest(q.home[0] + GORILLA_LEASH + 5, q.home[1], 600, true)).toBeNull();
+    expect(g.nearest(q.home[0] + GORILLA_LEASH - 5, q.home[1], 600, true)).toBe(q);
+  });
 });

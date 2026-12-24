@@ -362,6 +362,14 @@ describe('the necromancer, freed from the orb', () => {
     up = 0;
     for (let i = 0; i < 2 / DT; i++) p.update(DT, w);
     expect(raised).toHaveLength(2);
+    // Beaten, however long it stood, the next is a while coming.
+    for (let i = 0; i < (HAMSTER_EVERY + 5) / DT; i++) p.update(DT, w);
+    up = 0;
+    p.raisedBeaten();
+    for (let i = 0; i < (HAMSTER_EVERY - 1) / DT; i++) p.update(DT, w);
+    expect(raised).toHaveLength(2);
+    for (let i = 0; i < 2 / DT; i++) p.update(DT, w);
+    expect(raised).toHaveLength(3);
     for (let i = 0; i < NECRO_HP; i++) {
       p.invuln = 0;
       p.hurt();
