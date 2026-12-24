@@ -155,6 +155,12 @@ describe("island 10's gators", () => {
     const spot = bank(q, 20);
     untilGape(g, q, 4, () => spot);
     expect(q.state).toBe('gape');
+    // Only slowed, it waits where it is.
+    const was = q.t;
+    g.stun(q, 0.5, true);
+    run(g, 0.4, () => spot);
+    expect(q.state).toBe('gape');
+    expect(q.t).toBeCloseTo(was, 6);
     g.stun(q, 2);
     expect(q.state).toBe('chase');
     run(g, 1.5, () => spot);

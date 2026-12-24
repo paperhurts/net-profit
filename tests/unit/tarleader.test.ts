@@ -169,6 +169,12 @@ describe('the tar leader', () => {
     const fig = { x: LEADER_HOME.x + 30, y: LEADER_HOME.y + 30 };
     awake(L, fig);
     until(L, 'windup', 3, () => fig);
+    // Only slowed, it waits where it is.
+    const { t } = L;
+    L.stun(0.5, true);
+    run(L, 0.4, () => fig);
+    expect([L.state, L.fan === null]).toEqual(['windup', false]);
+    expect(L.t).toBeCloseTo(t, 6);
     L.stun(1);
     expect(L.state).toBe('chase');
     expect(L.fan).toBeNull();

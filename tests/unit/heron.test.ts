@@ -211,6 +211,22 @@ describe('the Heron', () => {
     expect(zaps).toBe(0);
   });
 
+  it('waits with his aim while he is held, and then fires', () => {
+    const { b, w } = fight();
+    until(b, w, 'aim');
+    let zaps = 0;
+    b.onZap = () => zaps++;
+    const { t } = b;
+    b.stun(0.5);
+    run(b, w, 0.45);
+    expect([b.state, zaps]).toEqual(['aim', 0]);
+    expect(b.t).toBeCloseTo(t, 6);
+    run(b, w, 0.05 + AIM_T - 0.1);
+    expect(zaps).toBe(0);
+    run(b, w, 0.2);
+    expect(zaps).toBe(1);
+  });
+
   it('starts over when the figure leaves his roof, and stays away once flown to island 9', () => {
     const { b, w } = fight();
     b.hit(3);

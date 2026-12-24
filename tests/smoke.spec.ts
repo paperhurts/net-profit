@@ -97,6 +97,9 @@ type Np = {
   dimFoes: () => [unknown, boolean, boolean][];
   /** Every enemy that can be hit now, hit this hard. */
   dimHit: (p: number) => void;
+  /** Another field of them on the dimension's floor, now. */
+  dimField: (pick: Record<string, number>) => void;
+  assassinTrick: (slot: number) => void;
   /** The tester's: the next trip through the portal starts at the round of fifty. */
   dimSkip: boolean;
   roundPick: (n: number, d?: string) => Record<string, number>;
@@ -1037,7 +1040,7 @@ type Np = {
   CRYPT: number;
   SKULL_DOOR: { x: number; y: number };
   PORTAL11_FRONT: { x: number; y: number };
-  allies: { list: { kind: string; state: string; hp: number }[] };
+  allies: { list: { kind: string; state: string; hp: number }[]; clear: () => void };
   bonesPal: { shown: boolean; free: boolean };
   lancers: { list: { state: string }[] };
   oldOne: { state: string; up: boolean; hit(power: number): boolean };
@@ -18041,6 +18044,19 @@ test('New Dimensions: the Assassin: daggers, Vanish (unhurt while unseen), a sne
   await page.evaluate(() => window.__np.assassinBasic());
   expect(await page.evaluate(() => window.__np.vanishT)).toBe(0);
   expect(await page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0))).toBe(before - 2);
+  // His knives are a strike too: thrown from Vanish, he is seen again.
+  await gather(100);
+  expect(
+    await page.evaluate(() => {
+      const n = window.__np;
+      n.fury.cd.vanish = 0;
+      n.fury.cd.knives = 0;
+      n.assassinTrick(0);
+      const unseen = n.vanishT;
+      n.assassinTrick(1);
+      return [unseen > 4, n.vanishT, n.bolts.filter((b) => b.kind === 'knife').length];
+    }),
+  ).toEqual([true, 0, 3]);
   // Shadow step: behind the nearest, from across the floor.
   await gather(150);
   const at = await page.evaluate(() => ({ x: window.__np.walker.x, y: window.__np.walker.y }));
@@ -18157,6 +18173,48 @@ test('New Dimensions: the Witch Doctor: glitter lightning, her Bloodrot Terriers
   await gather();
   await page.locator('#ability4').click();
   expect(await page.evaluate(() => window.__np.muds.length)).toBe(2);
+  // Another class, picked between rounds, starts without hers: neither her crew nor her mud. The same one keeps them.
+  await page.evaluate(() => window.__np.dimHit(999));
+  await expect(page.locator('#dimSwitch')).toBeVisible({ timeout: 4000 });
+  const crew = () =>
+    page.evaluate(() => [
+      window.__np.allies.list.filter((a) => a.kind === 'terrier' && a.state !== 'gone').length,
+      window.__np.muds.length > 0,
+    ]);
+  await page.locator('#dimSwitch').click();
+  await page.locator('#dimGo').click();
+  expect((await crew())[0]).toBe(3);
+  await page.locator('#dimSwitch').click();
+  await page.locator('[data-cls="warrior"]').click();
+  await page.locator('#dimGo').click();
+  expect(await crew()).toEqual([0, false]);
+  await page.locator('#dimSwitch').click();
+  await page.locator('[data-cls="witchdoctor"]').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 2, null, { timeout: 8000 });
+  await gather();
+  await page.locator('#ability4').click();
+  // Mud slows a blow being wound up, and does not put it off: a lancer beside her still lands his thrust.
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.allies.clear();
+    n.dimField({ lancer: 1 });
+  });
+  await page.waitForFunction(
+    () => {
+      const n = window.__np;
+      const l = (n.bargeLancers.list as { x: number; y: number; state: string }[])[0];
+      if (!l) return false;
+      n.setHearts(7);
+      // One patch of it, under him all the while.
+      (n.muds as { x: number; y: number; t: number }[]).forEach((m, i) => {
+        Object.assign(m, { x: l.x, y: l.y, t: i ? 0 : 4 });
+      });
+      return l.state === 'thrust';
+    },
+    null,
+    { timeout: 15000 },
+  );
   expect(errors).toEqual([]);
 });
 

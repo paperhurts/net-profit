@@ -428,3 +428,18 @@ describe('the fight for the throne', () => {
     expect(slowAlone.lost).toBeGreaterThan(1.5);
   });
 });
+
+describe('a class changed in New Dimensions', () => {
+  it('takes its own helpers with it, and leaves the ones a companion raised', () => {
+    const allies = new Allies();
+    allies.call(0, 0, 'ghost');
+    allies.call(0, 0, 'skeleton');
+    allies.call(0, 0, 'hamster');
+    // A class's: up until beaten; and the frost spiders, up a moment.
+    allies.call(0, 0, 'skeleton', false, Infinity);
+    allies.call(0, 0, 'terrier', false, Infinity);
+    allies.call(0, 0, 'frostspider', false, 2);
+    allies.clearClass();
+    expect(allies.list.map((a) => a.kind)).toEqual(['ghost', 'skeleton', 'hamster']);
+  });
+});

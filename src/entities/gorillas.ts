@@ -199,10 +199,10 @@ export class Gorillas implements Entity {
   }
 
   /** Tar in its face: it stands this many seconds, and fists it had up come down on nothing. */
-  stun(g: Gorilla, s: number): void {
+  stun(g: Gorilla, s: number, slow = false): void {
     if (!Gorillas.up(g) || g.state === 'slam') return;
     g.stunT = Math.max(g.stunT, s);
-    if (g.state === 'windup') {
+    if (g.state === 'windup' && !slow) {
       g.state = 'chase';
       g.t = 0;
     }
@@ -230,6 +230,8 @@ export class Gorillas implements Entity {
       }
       if (g.stunT > 0) {
         g.stunT -= dt;
+        // Only slowed, its fists wait where they are.
+        if (g.state === 'windup') g.t -= dt;
         continue;
       }
       if (g.state === 'windup') {

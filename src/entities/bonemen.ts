@@ -181,10 +181,10 @@ export class BoneMen implements Entity {
   }
 
   /** Tar in his face, or a stun: he stands this many seconds, and a sweep he was drawing back comes to nothing. */
-  stun(m: BoneMan, s: number): void {
+  stun(m: BoneMan, s: number, slow = false): void {
     if (!BoneMen.up(m) || m.state === 'sweep') return;
     m.stunT = Math.max(m.stunT, s);
-    if (m.state === 'windup') this.set(m, 'chase');
+    if (m.state === 'windup' && !slow) this.set(m, 'chase');
   }
 
   update(dt: number, w: World): void {
@@ -218,6 +218,8 @@ export class BoneMen implements Entity {
       }
       if (m.stunT > 0) {
         m.stunT -= dt;
+        // Only slowed, his sweep waits where it is drawn back to.
+        if (m.state === 'windup') m.t -= dt;
         continue;
       }
       if (m.state === 'windup') {

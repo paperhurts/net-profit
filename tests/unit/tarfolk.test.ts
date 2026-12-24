@@ -187,6 +187,12 @@ describe('the tar creatures', () => {
     const { g, q } = folk('human', at.x, at.y);
     const fig = { x: at.x + 26, y: at.y };
     until(g, q, 'windup', 5, () => fig);
+    // Only slowed, it waits where it is.
+    const was = q.t;
+    g.stun(q, 0.5, true);
+    run(g, 0.4, () => fig);
+    expect(q.state).toBe('windup');
+    expect(q.t).toBeCloseTo(was, 6);
     g.stun(q, 1);
     expect(q.state).toBe('chase');
     expect(q.stunT).toBe(1);

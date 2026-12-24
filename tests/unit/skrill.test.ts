@@ -231,6 +231,12 @@ describe('Skrill', () => {
     const at = { x: R.x, y: R.y };
     const s = awake(at);
     until(s, 'windup', at);
+    // Only slowed, it waits where it is.
+    const { t } = s;
+    s.stun(0.5, true);
+    for (let i = 0; i < 28; i++) s.update(1 / 60, baseWorld({ figure: { ...at, vx: 0, vy: 0 } }));
+    expect([s.state, s.fan === null]).toEqual(['windup', false]);
+    expect(s.t).toBeCloseTo(t, 6);
     s.stun(1);
     expect(s.state).toBe('chase');
     expect(s.fan).toBe(null);

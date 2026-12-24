@@ -164,6 +164,13 @@ export class Allies implements Entity {
     this.list.length = 0;
   }
 
+  /** Gone at once, as a class of New Dimensions is changed: its own, which stay up until beaten, and its frost spiders.
+   * What a companion raised stays. */
+  clearClass(): void {
+    const stay = this.list.filter((a) => a.idleMax !== Infinity && a.kind !== 'frostspider');
+    this.list.splice(0, this.list.length, ...stay);
+  }
+
   /** A hit on one. Returns whether it hurt. */
   hurt(a: Ally): boolean {
     if (a.state !== 'fight' || a.invuln > 0) return false;

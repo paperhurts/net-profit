@@ -207,10 +207,11 @@ export class Skrill implements Entity {
   }
 
   /** A stun stops his sword being drawn back, and holds him on the floor a moment longer once he has landed. */
-  stun(s: number): void {
+  stun(s: number, slow = false): void {
     if (this.state === 'windup') {
-      this.fan = null;
       this.stunT = Math.max(this.stunT, s);
+      if (slow) return;
+      this.fan = null;
       this.set('chase');
     } else if (this.state === 'chase') this.stunT = Math.max(this.stunT, s);
     else if (this.state === 'landed' && !this.held) {
@@ -252,6 +253,12 @@ export class Skrill implements Entity {
       return;
     }
     if (this.state === 'windup') {
+      // Only slowed, his sword waits where it is drawn back to.
+      if (this.stunT > 0) {
+        this.stunT -= dt;
+        this.t -= dt;
+        return;
+      }
       if (this.t >= SLASH_WINDUP) {
         this.set('slash');
         this.blow = 'slash';

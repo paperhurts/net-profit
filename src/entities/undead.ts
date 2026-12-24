@@ -487,10 +487,10 @@ export class Horde implements Entity {
   }
 
   /** Tar on its face: it stands there this many seconds, and a raised sword comes down unswung. */
-  stun(u: Undead, s: number): void {
+  stun(u: Undead, s: number, slow = false): void {
     if (!Horde.up(u)) return;
     u.stun = Math.max(u.stun, s);
-    if (u.state === 'windup') {
+    if (u.state === 'windup' && !slow) {
       u.state = 'walk';
       u.t = 0;
     }
@@ -569,6 +569,8 @@ export class Horde implements Entity {
       u.homeT = 0;
       if (u.stun > 0) {
         u.stun -= dt;
+        // Only slowed, a raised sword waits where it is.
+        if (u.state === 'windup') u.t -= dt;
         continue;
       }
       this.act(u, f, dt);

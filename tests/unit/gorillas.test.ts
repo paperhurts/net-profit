@@ -95,6 +95,12 @@ describe("island 10's gorillas", () => {
     const r = g.list[0] as Gorilla;
     const spot = { x: r.x + 50, y: r.y };
     until(g, r, 'windup', 8, () => spot);
+    // Only slowed, it waits where it is.
+    const was = r.t;
+    g.stun(r, 0.5, true);
+    run(g, 0.4, () => spot);
+    expect(r.state).toBe('windup');
+    expect(r.t).toBeCloseTo(was, 6);
     g.stun(r, 2);
     expect(r.state).toBe('chase');
     g.reset();
