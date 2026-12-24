@@ -34,6 +34,7 @@ import { noSnacks, parseHoney, parseSnacks, parseSprays, type Snacks } from '../
 import { SPEAR_MAX } from '../data/spear';
 import { type Companion, parseStay } from '../data/stay';
 import { type Climbs, parseClimbs } from '../data/treehouse';
+import { DAY_LEN } from '../data/tuning';
 import { CROWS } from '../entities/crows';
 import { LEGGY_MAX } from '../entities/leggy';
 import { type Charter, parseCharter } from '../fishing/charter';
@@ -44,7 +45,7 @@ import { LOOT_ALL } from '../world/loot';
 import { noSubFound, parseSubFound, type SubFound } from '../world/subsea';
 import { SUNKEN_COUNT } from '../world/sunken';
 import { TD } from '../world/trench';
-import { readCode } from './cloud';
+import { PLAYED_MAX, readCode } from './cloud';
 
 export const SAVE_KEY = 'netprofit.v1';
 
@@ -93,6 +94,12 @@ export const NEIL_FEEDS = 3;
 export type SaveData = {
   coins: number;
   earned: number;
+  /**
+   * How long the game has been in hand, in whole milliseconds: played, not left open. It only ever goes up, and at every
+   * change made by hand, so of a game and the one that grew out of it, having earned the same, it says which is the older
+   * copy (state/cloud.ts, furtherOn). Missing in old saves, and read as the days sailed, five minutes each, which only ever go up too.
+   */
+  played: number;
   muted: boolean;
   lv: Levels;
   paint: number;
@@ -489,6 +496,7 @@ export function defaultSave(b: Bounds): SaveData {
   return {
     coins: 0,
     earned: 0,
+    played: 0,
     muted: false,
     lv: { net: 0, hold: 0, engine: 0 },
     paint: 0,
@@ -1011,6 +1019,12 @@ export function parseSave(raw: string | null, b: Bounds): SaveData {
     }
   }
   d.trip = parseTrip(o.trip, b, d.lv.hold);
+  d.played = Math.min(
+    PLAYED_MAX,
+    typeof o.played === 'number' && o.played >= 0
+      ? Math.floor(o.played)
+      : Math.round((d.day - 1 + (d.trip?.clock ?? 0)) * DAY_LEN * 1000),
+  );
   d.keys = o.keys === 'point' ? 'point' : 'drive';
   d.experimental = o.experimental === true;
   d.dims = parseDims(o.dims);
@@ -1022,6 +1036,7 @@ export function serializeSave(d: SaveData): string {
   return JSON.stringify({
     coins: d.coins,
     earned: d.earned,
+    played: d.played,
     muted: d.muted,
     lv: d.lv,
     paint: d.paint,
