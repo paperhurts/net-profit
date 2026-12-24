@@ -5,6 +5,7 @@ import { steerBoat } from '../../src/entities/boat';
 import type { World } from '../../src/entities/entity';
 import { Gulper, HUNT_MAX, inZone, REST, ZONE } from '../../src/entities/gulper';
 import { WS } from '../../src/world/island';
+import { stormHandling } from '../../src/world/storm';
 import { fakeView } from './helpers/view';
 import { baseWorld } from './helpers/world';
 
@@ -41,7 +42,13 @@ function encounter(r: () => number) {
 }
 
 /** Play one encounter with a person who reacts after `react` seconds by doing `plan`; how many bites. */
-function play(g: Gulper, w: World, react: number, plan: 'away' | 'still'): number {
+function play(
+  g: Gulper,
+  w: World,
+  react: number,
+  plan: 'away' | 'still',
+  sea = { speed: 1, turn: 1 },
+): number {
   let bites = 0;
   let hunted = -1;
   let t = 0;
@@ -55,7 +62,7 @@ function play(g: Gulper, w: World, react: number, plan: 'away' | 'still'): numbe
     let iy = 0;
     if (plan === 'away' && hunted >= 0 && t - hunted > react)
       [ix, iy] = stick(w.boat.x - g.x, w.boat.y - g.y);
-    steerBoat(w.boat, ix, iy, SPEED[5], DT);
+    steerBoat(w.boat, ix, iy, (SPEED[5] ?? 0) * sea.speed, DT, sea.turn);
     w.boat.x = Math.min(WS + 1160, w.boat.x);
   }
   return bites;
@@ -102,6 +109,20 @@ describe('the gulper', () => {
       }
       expect(bites, `bites at ${react}`).toBeLessThan(12);
     }
+  });
+
+  it('can be run from in a storm only as with ballast, which is how the boat sails while it hunts', () => {
+    const eaten = (ballast: boolean) => {
+      const r = rng(5);
+      let n = 0;
+      for (let e = 0; e < 120; e++) {
+        const { g, w } = encounter(r);
+        if (play(g, w, 1 / 3, 'away', stormHandling(1, ballast)) >= 3) n++;
+      }
+      return n;
+    };
+    expect(eaten(true)).toBe(0);
+    expect(eaten(false)).toBeGreaterThan(10);
   });
 
   it('gives up when the boat crosses home, and rests before it hunts again', () => {

@@ -98,6 +98,9 @@ type Np = {
   dimFoes: () => [unknown, boolean, boolean][];
   /** Every enemy that can be hit now, hit this hard. */
   dimHit: (p: number) => void;
+  /** Another field of them on the dimension's floor, now. */
+  dimField: (pick: Record<string, number>) => void;
+  assassinTrick: (slot: number) => void;
   /** The tester's: the next trip through the portal starts at the round of fifty. */
   dimSkip: boolean;
   roundPick: (n: number, d?: string) => Record<string, number>;
@@ -787,6 +790,7 @@ type Np = {
   floors: {
     list: { x: number; y: number; state: string }[];
     hit(m: unknown, power: number, fx: number, fy: number): void;
+    respawn: boolean;
   }[];
   boss: { up: boolean; hit(power: number): void };
   driven: Record<string, number>;
@@ -1037,7 +1041,7 @@ type Np = {
   CRYPT: number;
   SKULL_DOOR: { x: number; y: number };
   PORTAL11_FRONT: { x: number; y: number };
-  allies: { list: { kind: string; state: string; hp: number }[] };
+  allies: { list: { kind: string; state: string; hp: number }[]; clear: () => void };
   bonesPal: { shown: boolean; free: boolean };
   lancers: { list: { state: string }[] };
   oldOne: { state: string; up: boolean; hit(power: number): boolean };
@@ -1619,6 +1623,14 @@ test('Tomb Island: Necromanda at the top of his castle, laughing, his fake tomb,
   await strike(5);
   await expect(page.locator('#toast')).toContainText('is he beaten?', { timeout: 3000 });
   await expect(page.locator('#toast')).toContainText('FAKE', { timeout: 6000 });
+  // A skeleton climbs out with him.
+  expect(
+    await page.evaluate(() =>
+      window.__np.topHorde.list.some(
+        (q) => q.kind === 'skeleton' && !['fall', 'gone'].includes(q.state),
+      ),
+    ),
+  ).toBe(true);
   await page.waitForTimeout(1200);
   await strike(5);
   // Whatever he raised goes down with him.
@@ -4914,6 +4926,12 @@ test('tower: in at the door, up both floors, beat the sorcerer, and the tower is
   for (const id of ['#order', '#holdPill', '#hull', '#wood'])
     await expect(page.locator(id)).toBeHidden();
   await expect(page.locator('#hearts')).toBeVisible();
+  // A floor stays beaten till the tower is left, in every tower of the kind.
+  expect(
+    await page.evaluate(() =>
+      [0, 1, 3, 4, 9, 10, 17, 18, 20, 21].filter((i) => window.__np.floors[i]?.respawn !== false),
+    ),
+  ).toEqual([]);
   for (const f of [0, 1]) {
     // Beat the floor, step onto its stairs, climb.
     await page.evaluate((i) => {
@@ -6396,6 +6414,21 @@ test("island 10's old man: a dad joke and his store; snacks bought, kept, and ea
   await expect(page.locator('#store10')).toBeHidden();
   // The bag by the hearts. A banana with full hearts is kept; hurt, it gives two back.
   await expect(page.locator('#snackBanana')).toBeVisible();
+  // Each is small to look at, but takes a tap a little over and under it too, and never another's.
+  const taps = await page.evaluate(() =>
+    ['snackApple', 'snackCarrot', 'snackBanana'].map((id) => {
+      const b = (document.getElementById(id) as HTMLElement).getBoundingClientRect();
+      const at = (y: number) =>
+        document.elementFromPoint(b.x + b.width / 2, y)?.closest('button')?.id;
+      return { id, on: at(b.y + b.height / 2), under: at(b.bottom + 4), over: at(b.top - 4) };
+    }),
+  );
+  for (const t of taps) {
+    expect(t.on).toBe(t.id);
+    expect(t.under).toMatch(/^snack/);
+    expect(t.over).toMatch(/^snack/);
+  }
+  expect(taps.at(-1)?.under).toBe('snackBanana');
   await page.click('#snackBanana');
   await expect(page.locator('#toast')).toContainText('Keep the banana');
   await page.evaluate(() => window.__np.setHearts(1));
@@ -6723,6 +6756,20 @@ test('the necromancer: with the Heron beaten for good he comes along, and in a f
     null,
     { timeout: 6000 },
   );
+  // Beaten, however long he has stood, the next is ten seconds coming.
+  expect(
+    await page.evaluate(() => {
+      const n = window.__np as unknown as {
+        allies: { list: Record<string, unknown>[]; hurt: (a: unknown) => void };
+        necroPal: { raiseCd: number };
+      };
+      const a = n.allies.list.find((q) => q.kind === 'hamster');
+      Object.assign(a ?? {}, { state: 'fight', hp: 1, invuln: 0 });
+      n.necroPal.raiseCd = 0;
+      n.allies.hurt(a);
+      return n.necroPal.raiseCd;
+    }),
+  ).toBe(10);
   expect(errors).toEqual([]);
 });
 
@@ -15786,6 +15833,18 @@ test('the evil monkey: caged in the science room once the tar eel is beaten, and
   await expect(page.locator('#toast')).toContainText('DO NOT LET IT OUT');
   await page.click('#climb');
   await expect(page.locator('#toast')).toContainText('let it out');
+  // The cage is not to be walked through.
+  const cage = await page.evaluate(() => {
+    const n = window.__np as unknown as { MONKEY_CAGE: { x: number; y: number } };
+    window.__np.walker.x = n.MONKEY_CAGE.x + 6;
+    window.__np.walker.y = n.MONKEY_CAGE.y + 6;
+    return n.MONKEY_CAGE;
+  });
+  await page.waitForFunction(
+    ([x, y]) => Math.hypot(window.__np.walker.x - x, window.__np.walker.y - y) > 20,
+    [cage.x, cage.y] as const,
+    { timeout: 3000 },
+  );
   // Before the tar eel is beaten, there is no cage.
   await page.evaluate(() => {
     window.__np.eelStage = 1;
@@ -16750,6 +16809,42 @@ test('your walking pet: taken along from the book, it rides the boat, follows yo
   expect(errors).toEqual([]);
 });
 
+test('storms: with the gulper hunting it, the boat runs as it would with ballast', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    isle2Seen: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 5700, y: 1500, h: Math.PI / 2, clock: 0.3, hold: [] },
+  });
+  await page.evaluate(() => {
+    const n = window.__np as unknown as {
+      storm: { bring(): void; phase: string; t: number };
+      gulper: { x: number; y: number };
+      keys: string;
+    };
+    n.storm.bring();
+    n.storm.phase = 'storm';
+    n.storm.t = 60;
+    Object.assign(n.gulper, { x: 5700, y: 900 });
+    n.keys = 'drive';
+  });
+  await page.waitForFunction(
+    () => {
+      const n = window.__np as unknown as { stormE: number; gulper: { state: string } };
+      return n.stormE > 0.9 && n.gulper.state === 'hunt';
+    },
+    null,
+    { timeout: 5000 },
+  );
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => window.__np.boat.v > 290, null, { timeout: 5000 });
+  await page.keyboard.up('ArrowUp');
+  expect(errors).toEqual([]);
+});
+
 test('the Garden Isle in a storm: out near it, the rain makes ripe fruit Wet and a bolt makes one Shocked', async ({
   context,
   page,
@@ -17442,6 +17537,29 @@ test("the Garden Isle's Moonkoi: after dark, a Moonlit dragon fruit on the hook,
   // At night, with a Moonlit dragon fruit in the basket, the cast is for the Moonkoi; the strawberry stays.
   const cast = page.locator('#lilycast');
   await expect(cast).toHaveText('Cast a Moonlit dragon fruit', { timeout: 4000 });
+  // It asks first: the fruit is not cheap, and the button turned to this by itself.
+  await cast.dispatchEvent('click');
+  await expect(page.locator('#toast')).toContainText('Win or lose, the fruit is gone');
+  await expect(cast).toHaveText('Cast it? Tap again');
+  expect(await page.evaluate(() => window.__np.gardenIsle.bag)).toHaveLength(2);
+  // Not tapped again, it goes back to carp; walked off and come back to, it asks again.
+  await expect(cast).toHaveText('Cast with a strawberry', { timeout: 7000 });
+  await page.evaluate(() => {
+    const n = window.__np;
+    Object.assign(window, { at: [n.walker.x, n.walker.y] });
+    const p = n.LILY_POND;
+    n.walker.x = p.x + (n.walker.x - p.x) * 3;
+    n.walker.y = p.y + (n.walker.y - p.y) * 3;
+  });
+  await expect(cast).toBeHidden();
+  await page.evaluate(() => {
+    const [x, y] = (window as unknown as { at: [number, number] }).at;
+    window.__np.walker.x = x;
+    window.__np.walker.y = y;
+  });
+  await expect(cast).toHaveText('Cast a Moonlit dragon fruit');
+  await cast.dispatchEvent('click');
+  await expect(cast).toHaveText('Cast it? Tap again');
   await cast.dispatchEvent('click');
   expect(await page.evaluate(() => window.__np.gardenIsle.bag)).toEqual([
     { c: 'strawberry', m: 1 },
@@ -18395,6 +18513,19 @@ test('New Dimensions: the Assassin: daggers, Vanish (unhurt while unseen), a sne
   await page.evaluate(() => window.__np.assassinBasic());
   expect(await page.evaluate(() => window.__np.vanishT)).toBe(0);
   expect(await page.evaluate(() => window.__np.dimHps.reduce((a, b) => a + b, 0))).toBe(before - 2);
+  // His knives are a strike too: thrown from Vanish, he is seen again.
+  await gather(100);
+  expect(
+    await page.evaluate(() => {
+      const n = window.__np;
+      n.fury.cd.vanish = 0;
+      n.fury.cd.knives = 0;
+      n.assassinTrick(0);
+      const unseen = n.vanishT;
+      n.assassinTrick(1);
+      return [unseen > 4, n.vanishT, n.bolts.filter((b) => b.kind === 'knife').length];
+    }),
+  ).toEqual([true, 0, 3]);
   // Shadow step: behind the nearest, from across the floor.
   await gather(150);
   const at = await page.evaluate(() => ({ x: window.__np.walker.x, y: window.__np.walker.y }));
@@ -18511,6 +18642,48 @@ test('New Dimensions: the Witch Doctor: glitter lightning, her Bloodrot Terriers
   await gather();
   await page.locator('#ability4').click();
   expect(await page.evaluate(() => window.__np.muds.length)).toBe(2);
+  // Another class, picked between rounds, starts without hers: neither her crew nor her mud. The same one keeps them.
+  await page.evaluate(() => window.__np.dimHit(999));
+  await expect(page.locator('#dimSwitch')).toBeVisible({ timeout: 4000 });
+  const crew = () =>
+    page.evaluate(() => [
+      window.__np.allies.list.filter((a) => a.kind === 'terrier' && a.state !== 'gone').length,
+      window.__np.muds.length > 0,
+    ]);
+  await page.locator('#dimSwitch').click();
+  await page.locator('#dimGo').click();
+  expect((await crew())[0]).toBe(3);
+  await page.locator('#dimSwitch').click();
+  await page.locator('[data-cls="warrior"]').click();
+  await page.locator('#dimGo').click();
+  expect(await crew()).toEqual([0, false]);
+  await page.locator('#dimSwitch').click();
+  await page.locator('[data-cls="witchdoctor"]').click();
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 2, null, { timeout: 8000 });
+  await gather();
+  await page.locator('#ability4').click();
+  // Mud slows a blow being wound up, and does not put it off: a lancer beside her still lands his thrust.
+  await page.evaluate(() => {
+    const n = window.__np;
+    n.allies.clear();
+    n.dimField({ lancer: 1 });
+  });
+  await page.waitForFunction(
+    () => {
+      const n = window.__np;
+      const l = (n.bargeLancers.list as { x: number; y: number; state: string }[])[0];
+      if (!l) return false;
+      n.setHearts(7);
+      // One patch of it, under him all the while.
+      (n.muds as { x: number; y: number; t: number }[]).forEach((m, i) => {
+        Object.assign(m, { x: l.x, y: l.y, t: i ? 0 : 4 });
+      });
+      return l.state === 'thrust';
+    },
+    null,
+    { timeout: 15000 },
+  );
   expect(errors).toEqual([]);
 });
 

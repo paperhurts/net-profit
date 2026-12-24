@@ -135,10 +135,10 @@ export class Pelican implements Entity {
   }
 
   /** Tar on its bill: it stands this many seconds, and a spit it was winding up comes to nothing. */
-  stun(s: number): void {
+  stun(s: number, slow = false): void {
     if (!this.low) return;
     this.stunT = Math.max(this.stunT, s);
-    if (this.state === 'spit') this.set('waddle');
+    if (this.state === 'spit' && !slow) this.set('waddle');
   }
 
   /** Whether a dive coming down now catches whoever is at (x, y). */
@@ -174,6 +174,8 @@ export class Pelican implements Entity {
     }
     if (this.stunT > 0) {
       this.stunT -= dt;
+      // Only slowed, a spit it is winding up waits.
+      if (this.state === 'spit') this.t -= dt;
       return;
     }
     const dx = f.x - this.x;
