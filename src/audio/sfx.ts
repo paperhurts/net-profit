@@ -16,17 +16,43 @@ let muted = false;
 /** The game is out of sight (quietWhileHidden): nothing wakes the sound until it is back. */
 let away = false;
 
-/** Create the context on the first user gesture and wake it if the browser slept it. */
+/**
+ * Put to sleep by the game (out of sight, or a phone's browser out of focus). Nothing is played meanwhile: the engine's
+ * clock stands still, so everything asked for was saved up for one instant and burst out together on waking.
+ */
+let asleep = false;
+export const isAsleep = (): boolean => asleep;
+
+function sleep(): void {
+  asleep = true;
+  if (ac?.state === 'running') void ac.suspend();
+}
+function wake(): void {
+  asleep = false;
+  if (ac && ac.state !== 'running' && ac.state !== 'closed') void ac.resume();
+}
+/** Falling asleep and waking take a moment, and the page can be hidden or shown again within it: put right after. */
+function settle(): void {
+  try {
+    if (away && ac?.state === 'running') sleep();
+    else if (!away && !asleep && ac?.state === 'suspended') wake();
+  } catch {
+    // As in quietWhileHidden.
+  }
+}
+
+/** Create the context on the first user gesture and wake it if the browser slept it, or Safari interrupted it. */
 export function unlock(): void {
   if (!ac) {
     try {
       const w = window as unknown as { webkitAudioContext?: typeof AudioContext };
       ac = new (window.AudioContext || w.webkitAudioContext || AudioContext)();
+      ac.addEventListener?.('statechange', settle);
     } catch {
       // No audio on this device; the game is fine without it.
     }
   }
-  if (ac && ac.state === 'suspended' && !away) ac.resume();
+  if (!away) wake();
 }
 
 /**
@@ -40,9 +66,8 @@ export function quietWhileHidden(hidden: boolean): void {
   away = hidden;
   if (!ac) return;
   try {
-    if (hidden) {
-      if (ac.state === 'running') void ac.suspend();
-    } else if (ac.state !== 'running' && ac.state !== 'closed') void ac.resume();
+    if (hidden) sleep();
+    else wake();
   } catch {
     // An engine that cannot sleep or wake: the next tap's unlock tries again.
   }
@@ -56,9 +81,8 @@ export function quietWhileHidden(hidden: boolean): void {
 export function quietWhileUnfocused(blurred: boolean): void {
   if (!ac) return;
   try {
-    if (blurred) {
-      if (ac.state === 'running') void ac.suspend();
-    } else if (!away && ac.state !== 'running' && ac.state !== 'closed') void ac.resume();
+    if (blurred) sleep();
+    else if (!away) wake();
   } catch {
     // As above.
   }
@@ -121,7 +145,7 @@ export class NoteGate {
 const gate = new NoteGate();
 
 function play(f: number, d: number, type: Wave, vol: number, slide: number, delay: number): void {
-  if (!ac || muted) return;
+  if (!ac || muted || asleep) return;
   if (!gate.allow(`${f}|${d}|${type}|${vol}|${slide}|${delay}`, ac.currentTime)) return;
   onCue?.();
   try {

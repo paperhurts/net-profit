@@ -51,6 +51,11 @@ export const SCAN_KINDS = [
   'oldone',
   'brother',
   'egg',
+  'mummy',
+  'vampire',
+  'mummyElite',
+  'necroElite',
+  'necromanda',
 ] as const;
 export type ScanKind = (typeof SCAN_KINDS)[number];
 
@@ -272,6 +277,29 @@ export const SCANS: Record<ScanKind, Scan> = {
     name: 'A necromancer',
     beat: 'Six hits. It never attacks you: it raises skeletons. Beat it first, and everything it raised falls with it.',
     weak: 'Beat it and its skeletons fall.',
+  },
+  mummy: {
+    name: 'A mummy',
+    beat: 'Eight hits. It is slow, and holds its arms up before it swings: throw, and step back as they go up.',
+  },
+  vampire: {
+    name: 'A vampire',
+    beat: 'Eight hits. Quicker than you would think, and it winds up in half the time a mummy does: keep moving, and throw as it comes.',
+    weak: "The Cosmedic's Sunshine burns it twice as hard.",
+  },
+  mummyElite: {
+    name: 'The sword mummy',
+    beat: 'Sixteen hits, and its sword takes three hearts and reaches further than it looks. It is slow: throw from well back, and never let it get close.',
+  },
+  necroElite: {
+    name: 'The big necromancer',
+    beat: 'Fourteen hits. It comes at you swinging its staff for two hearts, and raises a skeleton as it comes: go for it first.',
+    weak: 'Beat it and its skeletons fall.',
+  },
+  necromanda: {
+    name: 'Necromanda',
+    beat: 'Ten hits, one at a time whatever your spear, and two hearts a swing. He raises skeletons: go for him first. And do not trust a tomb.',
+    weak: 'Beat him and what he raised falls with him.',
   },
   lagoon: {
     name: 'A lagoon creature',

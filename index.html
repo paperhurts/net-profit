@@ -72,7 +72,7 @@ button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
 :root[data-text]{--vw:calc(100vw / var(--ts));--vh:calc(100vh / var(--ts));--dvh:calc(100dvh / var(--ts))}
 :root[data-narrow]{--hud2:48px;--toast0:106px}
 body>*{zoom:var(--ts)}
-#sea,body>script{zoom:1}
+#sea,body>script,#steerHint{zoom:1} /* (how to sail is as big as Bigger already, and grown it covered the boat) */
 #mapBtn,#bargeBtn,#portalBtn,#throw,#potBtn,#seineBtn,#invisBtn,#sprayBtn,#honeyBtn,#scanBtn,#summonS,#summonV,#thPad,#thJump,#gcGrab,#radar,body>.abBtn:not(.pfBtn){zoom:1}
 /* At Normal the Aa button is on the title card and by the shop's close, not in the top row: there it took half the
    hold's bar. At Big and Bigger the second row has room for it, beside the sound's. */
@@ -300,6 +300,7 @@ body.singing #radar,body.singing #merSing{display:none}
 #aboard{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);z-index:3;
   background:var(--buoy);color:var(--buoy-fg);font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #aboard:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#lilycast{touch-action:none} /* held down to pull in the Moonkoi: a thumb that drifted was taken for a scroll, and let go */
 #climb{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);z-index:3;
   background:#3E9E5C;color:#FFF6E5;font-weight:800;font-size:17px;height:46px;padding:3px 22px 0;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
 #climb:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
@@ -319,8 +320,8 @@ body.singing #radar,body.singing #merSing{display:none}
 /* How to sail, big, for a new player who has not moved yet: words large enough to read without lenses, and a gold
    fingertip sliding the way a drag goes. Low on the screen, clear of the boat and the messages up top; touches go
    straight through it to the water. */
-#steerHint{position:fixed;left:50%;bottom:calc(140px + var(--sab));transform:translateX(-50%);z-index:4;pointer-events:none;text-align:center;
-  width:min(calc(var(--vw) - 32px),380px);background:rgba(18,48,58,.9);color:#FFF6E5;border-radius:18px;padding:14px 18px 16px;
+#steerHint{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;pointer-events:none;text-align:center;
+  width:min(calc(100vw - 32px),380px);background:rgba(18,48,58,.9);color:#FFF6E5;border-radius:18px;padding:14px 18px 16px;
   box-shadow:0 6px 0 rgba(0,0,0,.25)}
 #steerHint[hidden]{display:none}
 #steerHint p{margin:6px 0 6px;font-size:27px;font-weight:800;line-height:1.15}
@@ -474,6 +475,9 @@ body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw
 #carryAsk{z-index:6;display:grid;place-items:center}
 #carry .crow,#carryAsk .crow{display:flex;gap:8px;align-items:center;margin:0 0 10px}
 #carry input{flex:1;min-width:0;height:40px;padding:0 10px;border:0;border-radius:11px;background:var(--card);color:var(--card-fg);font:700 14px var(--font);box-shadow:inset 0 2px 0 rgba(0,0,0,.12)}
+/* Your save code whole, on a line of its own with bigger words: cut short, what was written down was not the code. */
+:root[data-text] #carry .crow{flex-wrap:wrap}
+:root[data-text] #codeOut{flex-basis:100%;font-size:12px;padding:0 6px}
 #carry .crow .buy,#carryAsk .crow .buy{flex:none;height:40px;padding:0 14px;font-size:15px}
 #carryAsk .crow{justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 #carryAsk .crow .pill{height:40px;padding:0 14px;font-size:15px}
@@ -725,6 +729,8 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #radar[hidden]{display:none}
 #mapPill{position:absolute;left:10px;top:-52px;font-size:16px;height:42px;padding:3px 16px 0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #shop:not(.open) #mapPill{visibility:hidden}
+/* On a narrow screen with bigger words the two of them met in the middle. */
+:root[data-narrow] #mapPill,:root[data-narrow] #ashore{font-size:13px;padding-left:9px;padding-right:9px}
 #flagger{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(12px + var(--sat)) 10px calc(12px + var(--sab));background:rgba(8,30,40,.45);touch-action:pan-y}
 #flagger[hidden]{display:none}
 #flagger .planks{max-width:420px;margin:0 auto;padding:10px}

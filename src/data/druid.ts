@@ -116,7 +116,22 @@ export function formHearts(base: number, f: Form | null): number {
 }
 /** Changing shape, his hurts come with him: the hearts lost stay lost, and he keeps at least 1. */
 export function heartsAfterShift(hearts: number, maxBefore: number, maxAfter: number): number {
-  return Math.max(1, Math.min(maxAfter, maxAfter - (maxBefore - hearts)));
+  return shiftHearts(hearts, maxBefore, maxAfter, 0).hearts;
+}
+/**
+ * The same, with what that last heart let him off (owed) carried to his next change: a bear on his last heart who became
+ * the owl and then the bear again came back with five.
+ */
+export function shiftHearts(
+  hearts: number,
+  maxBefore: number,
+  maxAfter: number,
+  owed: number,
+): { hearts: number; owed: number } {
+  // Whole again since: nothing is owed.
+  const lost = hearts >= maxBefore ? 0 : maxBefore - hearts + owed;
+  const left = maxAfter - lost;
+  return { hearts: Math.max(1, left), owed: Math.max(0, 1 - left) };
 }
 
 /** The owl's Swoop: down on the nearest within reach, fast, for the Warrior's blow and 1, dazing it. */

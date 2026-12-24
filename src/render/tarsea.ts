@@ -7,7 +7,7 @@
 
 import type { DrawView } from '../entities/entity';
 import { METAL_BRIDGE, NORTH_EDGE } from '../world/metalbridge';
-import { EDGE_BUOY_GAP, TAR_BERTH, TAR_SEA } from '../world/tarsea';
+import { EDGE_BUOY_GAP, JETTY_FROM, TAR_BERTH, TAR_SEA } from '../world/tarsea';
 
 const TAR = '#17121B';
 const SEA = '#2E7FA0';
@@ -113,7 +113,7 @@ export function drawBerth(v: DrawView): void {
 /** The jetty from the tar dock, on the bridge's back, out to the berth: planks on posts, for the sorted solids. */
 export function tarJetty(v: DrawView): { d: number; f: () => void } {
   const x = METAL_BRIDGE.x;
-  const y0 = TAR_BERTH.y + 36;
+  const y0 = TAR_BERTH.y + JETTY_FROM;
   const y1 = METAL_BRIDGE.face - METAL_BRIDGE.depth;
   return {
     d: x + y0,

@@ -337,7 +337,11 @@ export class TarFolks implements Entity {
         const dx = f.x - fig.x;
         const dy = f.y - fig.y;
         const d = Math.hypot(dx, dy) || 1;
-        if (d > TAR_WAKE * 2) continue;
+        // Far enough: it has got away, and the fight with it is over. (It counted as one for good, and hearts never came back.)
+        if (d > TAR_WAKE * 2) {
+          this.set(f, 'back');
+          continue;
+        }
         // Straight away; round a rock, a tree or the tower, well to either side; at the tar's edge only a little,
         // not along the shore, so the tar corners it.
         const sp = spec.speed * 1.1 * dt;

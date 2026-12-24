@@ -49,6 +49,8 @@ export class OldOne implements Entity {
   onSummon: ((at: { x: number; y: number }[]) => void) | null = null;
   /** A slam landed on the figure. */
   onHit: (() => void) | null = null;
+  /** His hand down, on a patch of ground this far round (x, y): on whoever is in it. */
+  onSlam: ((x: number, y: number, r: number) => void) | null = null;
   /** His hand went up over a ring. */
   onSlamWarn: (() => void) | null = null;
   /** Beaten: he is sinking. */
@@ -176,6 +178,7 @@ export class OldOne implements Entity {
     if (this.slam) {
       this.slam.t += dt;
       if (this.slam.t >= SLAM_WARN) {
+        this.onSlam?.(this.slam.x, this.slam.y, SLAM_R);
         if (f && Math.hypot(f.x - this.slam.x, f.y - this.slam.y) < SLAM_R) this.onHit?.();
         this.slam = null;
         this.slamCd = SLAM_EVERY;

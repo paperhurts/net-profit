@@ -27,6 +27,10 @@ export const TAR_MARGIN = 40;
  * that the building does not hide the boat), and how near and slow to go in there.
  */
 export const TAR_BERTH = { x: METAL_BRIDGE.x, y: NORTH_EDGE - 240 } as const;
+/** The jetty's end this far in from the berth, its planks this wide either side, and a hull kept this far off them. */
+export const JETTY_FROM = 36;
+export const JETTY_HALF = 10;
+const JETTY_PAD = 20;
 export const BERTH_REACH = 140;
 export const BERTH_STOP = 25;
 
@@ -40,6 +44,15 @@ export function keepOnTar(b: { x: number; y: number; v: number }): void {
   if (x !== b.x || y !== b.y) b.v *= 0.6;
   b.x = x;
   b.y = y;
+  // Off the tar dock's jetty, from the bridge's back out to the berth: off its end, or off its side.
+  const side = JETTY_HALF + JETTY_PAD;
+  const over = b.y - (TAR_BERTH.y + JETTY_FROM - JETTY_PAD);
+  const in_ = side - Math.abs(b.x - TAR_BERTH.x);
+  if (over > 0 && in_ > 0) {
+    if (over < in_) b.y -= over;
+    else b.x = TAR_BERTH.x + (b.x < TAR_BERTH.x ? -side : side);
+    b.v *= 0.6;
+  }
 }
 
 /** The chemistry boat stopped at its berth. */
