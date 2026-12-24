@@ -5028,6 +5028,34 @@ test('a second finger works the seine, the pots and Swim back up: they answer th
   expect(errors).toEqual([]);
 });
 
+test('a press that opens something is one press: the same finger let go buys nothing off what it opened', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    trip: { x: 1500, y: 1500, h: 0.6, clock: 0.3, hold: [] },
+  });
+  // A button of the page put just where the press will be, as a card opened by it might have one.
+  const out = await page.evaluate(() => {
+    const hits: string[] = [];
+    const b = document.createElement('button');
+    document.body.append(b);
+    b.addEventListener('click', () => hits.push('ghost'));
+    const climb = document.getElementById('climb') as HTMLElement;
+    const at = { bubbles: true, clientX: 200, clientY: 600, pointerId: 4, button: 0 };
+    climb.dispatchEvent(new PointerEvent('pointerdown', at));
+    climb.dispatchEvent(new PointerEvent('pointerup', at));
+    b.dispatchEvent(new MouseEvent('click', { ...at, detail: 1, cancelable: true }));
+    // The next tap is a tap.
+    b.dispatchEvent(new MouseEvent('click', { ...at, detail: 1, cancelable: true }));
+    b.remove();
+    return hits;
+  });
+  expect(out).toEqual(['ghost']);
+  expect(errors).toEqual([]);
+});
+
 test('a boss beaten and still falling when you leave is beaten all the same', async ({
   context,
   page,
@@ -16312,6 +16340,9 @@ test("pet battles: in the ring by the pet house, a drawn pet picks how it fights
   await page.locator('#petFightGo').click();
   await expect(page.locator('#petRing')).toBeHidden();
   await expect(page.locator('#petFightHud')).toBeVisible();
+  // The order and the bubbles step aside: they lay over the ring.
+  await expect(page.locator('#order')).toBeHidden();
+  await expect(page.locator('#rchips')).toBeHidden();
   await expect(page.locator('#pfSpecial')).toContainText('Roar');
   const d = await page.evaluate(() => window.__np.pets.save.drawn[0]);
   expect([d?.fb, d?.fs]).toEqual(['strong', 'roar']);
@@ -18344,6 +18375,46 @@ test('text size: Big and Bigger from the title card, the shop and the top row; k
   expect(errors).toEqual([]);
 });
 
+test('text size: Bigger on a small phone: the title card scrolls to its last button, the action button wraps, and all four shells are there to tap', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await context.addInitScript(() => {
+    localStorage.setItem('netprofit.textsize', 'bigger');
+  });
+  const errors = await boot(context, page, {
+    muted: true,
+    trip: { x: 1500, y: 1500, h: 0.6, clock: 0.3, hold: [] },
+  });
+  const out = await page.evaluate(() => {
+    const intro = document.getElementById('intro') as HTMLElement;
+    const text = document.getElementById('textIntro') as HTMLElement;
+    intro.classList.remove('gone');
+    text.scrollIntoView();
+    const last = text.getBoundingClientRect();
+    intro.classList.add('gone');
+    const climb = document.getElementById('climb') as HTMLElement;
+    const was = climb.textContent;
+    climb.hidden = false;
+    climb.textContent = "Look at a piece of the Cthuluviathan's dome";
+    const long = climb.getBoundingClientRect();
+    climb.hidden = true;
+    climb.textContent = was;
+    const shells = document.getElementById('shells') as HTMLElement;
+    shells.hidden = false;
+    const four = [...shells.querySelectorAll('.shell')].map((b) => b.getBoundingClientRect());
+    shells.hidden = true;
+    return {
+      last: last.bottom <= innerHeight && last.top >= 0,
+      long: long.left >= 0 && long.right <= innerWidth,
+      shells: four.map((r) => r.left >= 0 && r.right <= innerWidth && r.width > 20),
+    };
+  });
+  expect(out).toEqual({ last: true, long: true, shells: [true, true, true, true] });
+  expect(errors).toEqual([]);
+});
+
 test('text size: the words drawn on the game grow too: a cutscene’s lines and Tap to skip, and the names on the map', async ({
   context,
   page,
@@ -18713,5 +18784,39 @@ test('text size: on a phone with a notch, the notch’s margin is not made bigge
   await page.locator('#txt').click();
   expect(await page.evaluate(() => document.documentElement.getAttribute('data-text'))).toBeNull();
   expect(await tops()).toEqual({ coins: 57, map: 52 });
+  expect(errors).toEqual([]);
+});
+
+test('text size: a message that comes as the shop slides up is on its boards, not off the bottom of the screen', async ({
+  context,
+  page,
+}) => {
+  await context.addInitScript(() => {
+    try {
+      localStorage.setItem('netprofit.textsize', 'bigger');
+    } catch {
+      // Storage can be unavailable in some contexts; the game copes.
+    }
+  });
+  const errors = await boot(context, page, {
+    muted: true,
+    trip: { x: 900, y: 700, h: 0.6, clock: 0.3, hold: [] },
+  });
+  // Said in the very moment the shop opens, as the charter's fare and the shaken-out jellyfish are.
+  await page.evaluate(() => {
+    const shop = document.getElementById('shop') as HTMLElement;
+    new MutationObserver((_, o) => {
+      if (!shop.classList.contains('open')) return;
+      o.disconnect();
+      window.__np.toast('Shook a jellyfish out of the net.', 6000, 2);
+    }).observe(shop, { attributes: true, attributeFilter: ['class'] });
+    window.__np.boat.x = window.__np.DOCK.x;
+    window.__np.boat.y = window.__np.DOCK.y;
+    window.__np.boat.v = 0;
+  });
+  await expect(page.locator('#toast')).toContainText('Shook a jellyfish');
+  await expect(page.locator('#shop')).toHaveClass(/open/);
+  const box = await page.locator('#toast').boundingBox();
+  expect((box?.y ?? 9999) + (box?.height ?? 0)).toBeLessThan(780);
   expect(errors).toEqual([]);
 });

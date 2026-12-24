@@ -328,7 +328,13 @@ const $ = id => document.getElementById(id);
 const sameHtml = (el) => ({set html(h){ if (el.lastHtml !== h){ el.lastHtml = h; el.innerHTML = h; } }});
 /** A button that answers the press, not the click: an iPhone makes no click of a second finger's tap while the first
  * steers. A keyboard's press of it still comes as a click. */
-function onPress(el, f){ el.addEventListener('pointerdown', e => { if (e.button > 0) return; f(); }); el.addEventListener('click', e => { if (e.detail === 0) f(); }); }
+function onPress(el, f){ el.addEventListener('pointerdown', e => { if (e.button > 0) return; pressed = {el, x: e.clientX, y: e.clientY, up: 0}; f(); }); el.addEventListener('click', e => { if (e.detail === 0) f(); }); }
+/** The same finger let go again makes a click of its own, on whatever is under it by then: a card the press has just opened,
+ * and one of its buttons bought something nobody chose. That one click goes no further. */
+let pressed = null;
+window.addEventListener('pointerup', () => { if (pressed && !pressed.up) pressed.up = performance.now(); }, true);
+window.addEventListener('click', e => { const p = pressed; if (!p || e.detail === 0) return; pressed = null;
+  if (p.up && performance.now() - p.up < 400 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 16 && !p.el.contains(e.target)){ e.stopPropagation(); e.preventDefault(); } }, true);
 const cv = $('sea'), ctx = cv.getContext('2d');
 
 /* ---------- tuning ---------- */
@@ -2889,7 +2895,7 @@ function eatMuffin(){ audio(); if (!muffins.length || ctf) return;
   if (hearts >= maxHearts()){ toasts.clear(); toast('Your hearts are full. Keep it for a fight.', 1800); return; }
   muffins.shift(); hearts = Math.min(maxHearts(), hearts + 1); hudHearts(); hudJunk(); sfx.nom(); save();
   if (walker.shown) addText(walker.x, walker.y, 34, 'Nom! +1 heart', '#F28FAE', 17, 1.3); }
-$('muffinBtn').addEventListener('click', eatMuffin);
+onPress($('muffinBtn'), eatMuffin);
 // Left a whole game day in the box, a muffin grows legs and follows you; past six, the oldest wanders off into the sea.
 function growLegs(){ const n = sprouting(muffins, day + clock); if (!n) return; muffins.splice(0, n);
   for (let i = 0; i < n; i++){ const was = leggy.count, at = walker.shown ? walker : crateSeat();
@@ -3722,7 +3728,7 @@ const fogBand = {update(dt){ const here = inFogSea(boat.x, boat.y) && !seaFight 
 let staffAt = -99, staffShown = null;
 const staffOut = () => allies.list.filter(a => a.staff && (a.state === 'rise' || a.state === 'fight')).length;
 /** Not in the isle's battles (nothing there could hurt them), nor where another button stands in its place. */
-const staffHere = () => !!tombIsle.staff && walker.state === 'ashore' && !cine && !ctf && !dim && !diving && !fgScene && !scope;
+const staffHere = () => !!tombIsle.staff && walker.state === 'ashore' && !cine && !ctf && !dim && !tunnels && !diving && !fgScene && !scope;
 function summon(kind){ audio(); if (!staffHere()) return;
   if (T < staffAt + STAFF_COOL || staffOut() >= STAFF_MAX){ sfx.denied(); return; }
   // Up out of the ground beside the figure: ahead if there is ground there, else the first spot round it that has.
@@ -4383,7 +4389,7 @@ function startPetFight(key, trainerId = PET_TRAINERS[0].id, build = null, specia
   if (!fightOf(petSave, key) && (!build || !special || !pickFight(petSave, key, build, special))) return;
   const f = fightOf(petSave, key), lv = petLevelOf(xpOf(petSave, key)).lv;
   closeRing(); if (petBookOpen) closePetBook(); toasts.clear(); save();
-  petFight = new PetFight(petStats(f.build, f.special, lv, f.name), t); pfKey = key; pfShown = ''; pets.inRing = key === 'dog';
+  petFight = new PetFight(petStats(f.build, f.special, lv, f.name), t); document.body.classList.add('petfight'); pfKey = key; pfShown = ''; pets.inRing = key === 'dog';
   pfRigs = {you: doodleRig(artOf(petSave, key)), foe: doodleRig(t.art)};
   // The figure stands at the rope to watch.
   walker.x = RING_WATCH.x; walker.y = RING_WATCH.y; walker.vx = walker.vy = 0;
@@ -4408,7 +4414,7 @@ function updatePetFight(dt){ const f = petFight; if (!f) return;
     else if (e.k === 'over'){ $('pfWord').textContent = e.won ? `${f.trainer.pet} is beaten!` : `${nameOf(petSave, pfKey)} has had enough.`; if (e.won) sfx.tierUp(); else sfx.snort(); } }
   hudPetFight();
   if (f.phase === 'over' && f.t >= PF_OVER_T) endPetFight(f.won); }
-function endPetFight(won, gaveUp = false){ const f = petFight, key = pfKey; if (!f) return; petFight = null; pfKey = null; pets.inRing = false; pfRigs = null; pfStick[0] = pfStick[1] = 0;
+function endPetFight(won, gaveUp = false){ const f = petFight, key = pfKey; if (!f) return; petFight = null; document.body.classList.remove('petfight'); pfKey = null; pets.inRing = false; pfRigs = null; pfStick[0] = pfStick[1] = 0;
   $('petFightHud').hidden = true; $('pfBite').hidden = true; $('pfSpecial').hidden = true; $('pfWord').textContent = '';
   const name = nameOf(petSave, key);
   if (!won){ toast(gaveUp ? `${name} is back at the pet house.` : `${name} is back at the pet house, fine already. Next time, get out of the red before it lands.`, 3600, 1); return; }
@@ -4801,7 +4807,7 @@ function tarLand(){ const b = tarSail; if (!b || tarAshore || !atIsleBerth(b)) r
   walker.landIn(TAR_ISLE_DOCK, JETTY_END.x, JETTY_END.y); walkView = 1; cam.x = walker.x; cam.y = walker.y;
   climbShown = leaveShown = undefined; sfx.hop(); toasts.clear(); const first = !tarIsleSeen; tarIsleSeen = true; save();
   toast(first ? 'Ashore on the tar island, island 2 of the tar ocean! Black rock and dead trees, and on the hill in its middle, the sorcerer\'s old tower, the one you kicked him off. Something moves about up on the high ground...' : 'Ashore on the tar island.', first ? 6500 : 2200, 1); }
-function tarBoard(){ if (!tarAshore) return; tarAshore = false; hearts = maxHearts(); hudHearts(); tarFolk.here = false; tarLeader.here = false; tarDragon.away(); setWalkLand(null);
+function tarBoard(){ if (!tarAshore) return; tarAshore = false; chemShown = -1; hearts = maxHearts(); hudHearts(); tarFolk.here = false; tarLeader.here = false; tarDragon.away(); setWalkLand(null);
   tower = BRIDGE_TOWER; walker.landIn(BRIDGEIN_DOCK, walker.x, walker.y); toRoom(BRIDGE_TARDOCK); walker.x = CHEM_BOAT_LOOK.x; walker.y = CHEM_BOAT_LOOK.y;
   // The buttons the walk on the island showed, put away while sailing.
   elThrow.hidden = true; throwShown = null; elScan.hidden = true; scanShown = false; $('bargeBtn').hidden = true; bargeShown = false;
@@ -5227,13 +5233,20 @@ function sendToast(msg, ux = 0, uy = 0){ sfx.click(); toasts.dismiss(msg, perfor
 // beside it instead, on the left under the order, so it never comes down over the figure or the fight (the owner's,
 // 2026-10-16: "the text covers the action all the time").
 const TOAST_TOP = 140, TOAST_TOP_BIG = 106, TOAST_SIDE = 160, TOAST_WIDE = 360; // the tops as index.html's --toast0
-function placeToast(){ const k = uiK(); let left = 0;
+// And never under an action button, nor off the bottom: up over the bubbles, then, and on top of them.
+const TOAST_FLOOR = ['climb', 'aboard', 'rodcast', 'pondcast', 'lilycast', 'tarcast', 'merSing', 'diveBtn', 'iceBtn', 'iglooBtn', 'mend'];
+function placeToast(){ const k = uiK(); let left = 0; elToast.style.zIndex = '';
   for (const el of [$('order'), $('charter'), $('ctfBar'), $('leave')]){ const r = el.getBoundingClientRect(); if (r.height) left = Math.max(left, r.bottom/k); }
   const rc = $('rchips').getBoundingClientRect(), gap = rc.left/k - 22;
   const side = rc.height > 0 && rc.bottom/k > left + 60 && gap >= TOAST_SIDE;
   elToast.classList.toggle('side', side); elToast.style.maxWidth = side ? Math.min(gap, TOAST_WIDE) + 'px' : '';
   const b = side ? left : Math.max(left, rc.height ? rc.bottom/k : 0);
-  elToast.style.top = b + 10 > (uiNarrow() ? TOAST_TOP_BIG : TOAST_TOP) ? (b + 10) + 'px' : ''; }
+  const t0 = uiNarrow() ? TOAST_TOP_BIG : TOAST_TOP; let top = b + 10 > t0 ? b + 10 : 0;
+  // With the shop up on a narrow phone, on its boards, clear of the tabs standing on top of it.
+  if (uiNarrow() && elShop.classList.contains('open')) top = Math.max(t0, innerHeight/k - elShop.offsetHeight + 8); // (where it will stand: it is still sliding in as this is asked)
+  else { let foot = innerHeight/k - 10; for (const id of TOAST_FLOOR){ const r = $(id).getBoundingClientRect(); if (r.height) foot = Math.min(foot, r.top/k - 8); }
+    const h = elToast.offsetHeight; if (h && (top || t0) + h > foot){ top = Math.max(58, foot - h); elToast.style.zIndex = '4'; } }
+  elToast.style.top = top ? top + 'px' : ''; }
 // The bubbles change as hearts, the hull and the market come and go; the message moves with them.
 hudCharter();
 if (typeof ResizeObserver !== 'undefined'){ const ro = new ResizeObserver(() => { placeCharter(); placeChips(); placeToast(); }); ro.observe($('order')); ro.observe($('rchips')); ro.observe($('charter')); ro.observe($('ctfBar')); ro.observe($('leave')); }
@@ -5242,7 +5255,7 @@ const HEART_SVG = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="
 // Half a heart, as armour leaves in a battle: its left half red over a grey one.
 const HALF_HEART_SVG = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M8 13C3 9 1 7 1 4.5A3.5 3.5 0 0 1 8 3a3.5 3.5 0 0 1 7 1.5C15 7 13 9 8 13z" fill="rgba(128,128,128,.35)"/><path d="M8 13C3 9 1 7 1 4.5A3.5 3.5 0 0 1 8 3V13z" fill="#E4572E"/></svg>';
 function hudHull(){ const show = pastBuoys(boat.x, boat.y) || hp < HP_MAX || swallowT > 0, v = Math.ceil(hp), key = show ? v : -2;
-  if (key === hpShown) return; hpShown = key; const el = $('hull'); el.hidden = !show; if (!show) return;
+  if (key === hpShown) return; hpShown = key; const el = $('hull'); el.hidden = !show; el.classList.toggle('whole', v >= HP_MAX); if (!show) return;
   el.innerHTML = HEART_SVG + `<span class="hbar"><i style="width:${v}%;background:${v <= 34 ? '#E4572E' : '#5BBF6A'}"></i></span><span>${v}</span>`; }
 function hud(){
   elCoins.textContent = coins;
@@ -5450,7 +5463,7 @@ function eatSnack(k){ audio(); if (!snacks[k] || ctf) return;
   else if (k === 'apple'){ appleT = SNACK_FOR; addText(walker.x, walker.y, 34, 'Crunch! Speedy!', '#FF8A80', 17, 1.3); }
   else { carrotT = SNACK_FOR; addText(walker.x, walker.y, 34, 'Crunch! Strong!', '#FFB45A', 17, 1.3); }
   snacks[k]--; sfx.nom(); hudSnacks(); save(); }
-for (const k of SNACK_KINDS) $(SNACK_ID[k]).addEventListener('click', () => eatSnack(k));
+for (const k of SNACK_KINDS) onPress($(SNACK_ID[k]), () => eatSnack(k));
 function updateSnacks(dt){ forgeT = Math.max(0, forgeT - dt); bridgeTalk = Math.max(0, bridgeTalk - dt); bridgeSlap = Math.max(0, bridgeSlap - dt * 2); orbGlow = Math.max(0, orbGlow - dt * (orbOpen ? 0 : 0.8)); cageRattle = Math.max(0, cageRattle - dt * 1.2); updateCrows(); updateSunken(); appleT = Math.max(0, appleT - dt); carrotT = Math.max(0, carrotT - dt); walker.speedK = (appleT > 0 ? APPLE_PACE : 1)*(hasted() ? HASTE : 1)*(formNow() ? FORM_SPECS[formNow()].speed : 1);
   if (storeOpen && (walker.state !== 'ashore' || !OldMan.reaches(walker.x, walker.y))) closeStore10();
   if (store16Open && (walker.state !== 'ashore' || walker.dock !== TOMB_DOCK || Math.hypot(walker.x - MERCHANT16.x, walker.y - MERCHANT16.y) > MERCHANT_REACH + 16)) closeStore16();
@@ -6464,7 +6477,7 @@ function paladinPrayer(slot){ audio(); const a = PRAYERS[slot]; if (!a || !dim |
   else { pray(fury, a); blessings.disagree = DISAGREE_BLOWS; blessings.disagreeT = DISAGREE_TIME; sfx.zap(); addText(walker.x, walker.y, 60, 'Disagree!', '#F0C544', 15, 1); }
   hudWarrior(); }
 function updatePaladin(dt){ const had = blessings.protectT > 0; tickBlessings(blessings, dt); if (had && blessings.protectT <= 0){ hearts = Math.min(hearts, maxHearts()); hudHearts(); } }
-$('pepperBtn').addEventListener('click', () => { audio(); if (!dim || dims.peppers <= 0) return; if (peppered(fury)){ sfx.denied(); return; }
+onPress($('pepperBtn'), () => { audio(); if (!dim || dims.peppers <= 0) return; if (peppered(fury)){ sfx.denied(); return; }
   dims = {...dims, peppers: dims.peppers - 1}; eatPepper(fury); sfx.tierUp(); shake = Math.max(shake, .3); addText(walker.x, walker.y, 60, 'HOT!', '#FF5A3A', 26, 1.4); toasts.clear();
   toast('Hot! Your next 4 cooldowns are skipped, for 8 seconds. Charge, Leap, Charge, Leap!', 2800, 2); hudWarrior(); save(); });
 /** A round's elite, ringed in gold on the floor under it, the ring pulsing. */
@@ -6747,10 +6760,10 @@ function cloudSay(){ const m = Math.round((Date.now() - cloudSavedAt) / 60000);
     : cloudState === 'down' ? 'The online save cannot be reached just now. It keeps trying, and the game is safe on this device.'
     : 'It goes online within a minute of play.'; }
 $('codeCopy').addEventListener('click', () => { const t = saveCode;
-  const done = (ok) => { if (ok){ sfx.upgrade(); toast('Copied the save code.', 2400); } else { $('codeOut').focus(); $('codeOut').select(); toast('Hold on the code to copy it.', 2600); } };
+  const done = (ok) => { if (ok){ sfx.upgrade(); carryNote('Copied the save code.'); } else { $('codeOut').focus(); $('codeOut').select(); carryNote('Hold on the code to copy it.'); } };
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(() => done(true), () => done(false)); else done(false); });
-function carryCopied(ok){ if (ok){ sfx.upgrade(); toast('Copied. Open it on the other device.', 2600); }
-  else { elCarryLink.focus(); elCarryLink.select(); toast('Hold on the link to copy it.', 2600); } }
+function carryCopied(ok){ if (ok){ sfx.upgrade(); carryNote('Copied. Open it on the other device.'); }
+  else { elCarryLink.focus(); elCarryLink.select(); carryNote('Hold on the link to copy it.'); } }
 $('carryBtn').addEventListener('click', openCarry);
 // The Experimental switch (data/experimental.ts): what is still being built shows only while it is on.
 function refreshLab(){ $('labTxt').textContent = experimentsLine(); $('labOn').textContent = experimental ? 'On' : 'Off'; $('labBtn').classList.toggle('on', experimental); $('labBtn').setAttribute('aria-pressed', experimental ? 'true' : 'false'); }
@@ -7248,10 +7261,10 @@ function dockFocus(){ const d = dockHere;
   return {x: TX, y: TY - 30}; }
 function saleSpot(){ return dockHere === ISLE2_DOCK ? POST_MID : dockHere === ISLE3_DOCK ? TRADER_MID : dockHere === ISLE6_DOCK ? POST6_MID : dockHere === ISLE7_DOCK ? POST7_MID : dockHere === ISLE8_DOCK ? POST8_MID : dockHere === ISLE10_DOCK ? CRATES10 : dockHere === ISLE11_DOCK ? CRATES11 : dockHere === GARDEN_DOCK ? CRATES14 : dockHere === GOAT_DOCK ? CRATES15 : dockHere === ISLE12_DOCK ? CRATES12 : dockHere === ENDLESS_P_DOCK ? CRATES13.pirate : dockHere === ENDLESS_N_DOCK ? CRATES13.ninja : CRATE; }
 elAshore.addEventListener('click', () => { audio(); if (walker.stepAshore(dockHere)) toasts.clear(); });
-elAboard.addEventListener('click', () => { audio(); walker.goAboard(); });
+onPress(elAboard, () => { audio(); walker.goAboard(); });
 const elThrow = $('throw'); let throwShown = null, throwWait = false;
 const elClimb = $('climb'), elLeave = $('leave'); let climbShown = null, leaveShown = null;
-elClimb.addEventListener('click', () => { audio(); const a = climbAction(); if (a && a.startsWith('g-')){ useGarden(a); return; } if (a === 'tardock'){ endTarSail(); return; } if (a === 'tarisle'){ tarLand(); return; } if (a === 'tarboard'){ tarBoard(); return; }
+onPress(elClimb, () => { audio(); const a = climbAction(); if (a && a.startsWith('g-')){ useGarden(a); return; } if (a === 'tardock'){ endTarSail(); return; } if (a === 'tarisle'){ tarLand(); return; } if (a === 'tarboard'){ tarBoard(); return; }
   if (a === 'tartower'){ sfx.denied(); toasts.clear(); toast(tarLeaderBeaten ? 'The sorcerer\'s old tower. Its door is still barred from inside. All is quiet up on the high ground now.' : 'The sorcerer\'s old tower. Its door is barred from inside, and from up on the high ground behind it come slow, heavy footsteps...', 4200, 1); return; }
   if (a === 'tar'){ if (walker.stepAshore(tarDock(Math.atan2(boat.y - ISLE4.y, boat.x - ISLE4.x)))) toasts.clear(); return; }
   if (a === 'bridge'){ const d = seaDockNear(); if (d && walker.stepAshore(d)) toasts.clear(); return; }
@@ -8624,7 +8637,10 @@ function drawRadarHud(){ const on = radarOn(); if (elRadar.hidden === on) elRada
   if (elRadar.width !== px){ elRadar.width = elRadar.height = px; }
   radarCtx.setTransform(px / RADAR_PX, 0, 0, px / RADAR_PX, 0, 0);
   drawRadar(radarCtx, RADAR_PX, {boat, blips: radarBlips(), isles: mapIsles(), lines: RADAR_LINES, T, toward: seaFight ? null : sunkenToward()}); }
+let bodyAt = '';
 function draw(){
+  // Where the figure is, for what the page shows there.
+  const at = floor >= 0 ? 'in' : walker.aboard ? 'sea' : 'ashore'; if (at !== bodyAt) document.body.dataset.at = bodyAt = at;
   // As it is worn now, wherever the figure is drawn: out of doors, in a room, on the tar.
   walker.armour = wornArmour(charLook, ARMOURS[HONOR_GUARD - 1].look, armourAt(armour)?.look ?? null); walker.knife = hasKnife(armour); walker.look = charLook;
   drawRadarHud();

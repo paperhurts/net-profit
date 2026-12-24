@@ -50,6 +50,10 @@ class FakeSurface implements JoystickSurface {
   setPointerCapture(id: number): void {
     this.captured.push(id);
   }
+  lost = false;
+  hasPointerCapture(id: number): boolean {
+    return !this.lost && this.captured.includes(id);
+  }
   fire(type: string, e: Partial<PointerLike>): { prevented: boolean } {
     const out = { prevented: false };
     const ev: PointerLike = {
@@ -88,6 +92,22 @@ describe('bindJoystick', () => {
     expect(joy.on).toBe(true);
     surface.fire('pointercancel', { pointerId: 7 });
     expect(joy.on).toBe(false);
+  });
+
+  it('leaves the first thumb steering when a second finger touches the water, unless the first was lost', () => {
+    const surface = new FakeSurface();
+    const joy = createJoystick();
+    bindJoystick(surface, joy, () => {});
+    surface.fire('pointerdown', { pointerId: 1, clientX: 50, clientY: 60 });
+    surface.fire('pointermove', { pointerId: 1, clientX: 90, clientY: 60 });
+    surface.fire('pointerdown', { pointerId: 2, clientX: 300, clientY: 400 });
+    expect(joy).toMatchObject({ on: true, id: 1, x: 90, y: 60 });
+    surface.fire('pointerup', { pointerId: 2 });
+    expect(joy.on).toBe(true);
+    // One the browser took away without a word is not waited for.
+    surface.lost = true;
+    surface.fire('pointerdown', { pointerId: 3, clientX: 10, clientY: 20 });
+    expect(joy).toMatchObject({ on: true, id: 3, x: 10, y: 20 });
   });
 
   it('swallows the context menu so a long press does not open one', () => {

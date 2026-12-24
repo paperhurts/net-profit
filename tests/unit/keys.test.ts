@@ -42,12 +42,18 @@ class FakeTarget implements KeyTarget {
   addEventListener(type: string, listener: (e: KeyLike) => void): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }
-  fire(type: string, key: string, target?: unknown): { prevented: boolean } {
+  fire(
+    type: string,
+    key: string,
+    target?: unknown,
+    more: Partial<KeyLike> = {},
+  ): { prevented: boolean } {
     const out = { prevented: false };
     for (const l of this.listeners.get(type) ?? []) {
       l({
         key,
         target,
+        ...more,
         preventDefault: () => {
           out.prevented = true;
         },
@@ -72,6 +78,19 @@ describe('bindKeys', () => {
 
     target.fire('keyup', 'w');
     expect([...keys]).toEqual(['arrowleft']);
+  });
+
+  it('leaves the browser its shortcuts, and never keeps a key a Mac forgets to let go of', () => {
+    const target = new FakeTarget();
+    const keys = new Set<string>();
+    bindKeys(target, keys, () => {});
+    target.fire('keydown', 'a', undefined, { metaKey: true });
+    target.fire('keydown', 's', undefined, { ctrlKey: true });
+    expect(keys.size).toBe(0);
+    // Held first, then Cmd: its letting go is never told while Cmd is down.
+    target.fire('keydown', 'd');
+    target.fire('keyup', 'Meta');
+    expect(keys.size).toBe(0);
   });
 
   it('stops arrows from scrolling the page but leaves letters alone', () => {
