@@ -63,6 +63,14 @@ function revalidating(req) {
   }
 }
 
+/** What was kept to open in place of this address: the guide for the guide, and for anything else the game. */
+async function kept(url) {
+  return (
+    (url.href.split('#')[0] === GUIDE && (await caches.match(GUIDE, ANY))) ||
+    (await caches.match(PAGE, ANY))
+  );
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   // Asked for fresh (the game checking for a new version): straight to the network, not kept.
@@ -73,7 +81,10 @@ self.addEventListener('fetch', (e) => {
     // in the browser's own cache for a few minutes after a deploy would load the old game again.
     e.respondWith(
       fetch(revalidating(req))
-        .then((res) => {
+        .then(async (res) => {
+          // The host in trouble, or the game gone from it for a moment: the kept game, not the host's error page.
+          const ours = url.pathname === new URL(PAGE).pathname || url.href.split('#')[0] === GUIDE;
+          if (res.status >= 500 || (ours && res.status >= 400)) return (await kept(url)) || res;
           if (res.ok && url.pathname === new URL(PAGE).pathname) {
             const copy = res.clone();
             e.waitUntil(
@@ -94,12 +105,7 @@ self.addEventListener('fetch', (e) => {
           return res;
         })
         // No signal: the guide from what was kept, and anything else the game.
-        .catch(
-          async () =>
-            (url.href.split('#')[0] === GUIDE && (await caches.match(GUIDE, ANY))) ||
-            (await caches.match(PAGE, ANY)) ||
-            Response.error(),
-        ),
+        .catch(async () => (await kept(url)) || Response.error()),
     );
     return;
   }
