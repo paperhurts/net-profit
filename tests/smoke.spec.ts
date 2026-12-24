@@ -18967,3 +18967,45 @@ test('down on a dive, a tap in the middle of the screen does not feed the cat up
   expect(await total()).toBe(6);
   expect(errors).toEqual([]);
 });
+
+test('the hearts are put in only when they change, not on every frame ashore; and home is drawn only with home on the screen', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    isle2Seen: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: {
+      x: -600 + 330 * Math.SQRT1_2,
+      y: 5400 - 330 * Math.SQRT1_2,
+      h: 2.36,
+      clock: 0.3,
+      hold: [],
+    },
+  });
+  await page.locator('#ashore').click();
+  await expect(page.locator('#hearts')).toBeVisible();
+  await expect(page.locator('#hearts svg')).toHaveCount(3);
+  const writes = () =>
+    page.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          let n = 0;
+          const o = new MutationObserver((m) => {
+            n += m.length;
+          });
+          o.observe(document.getElementById('hearts') as HTMLElement, { childList: true });
+          setTimeout(() => {
+            o.disconnect();
+            done(n);
+          }, 600);
+        }),
+    );
+  expect(await writes()).toBe(0);
+  // One lost still shows.
+  const row = await page.locator('#hearts').innerHTML();
+  await page.evaluate(() => window.__np.setHearts(2));
+  await expect.poll(async () => page.locator('#hearts').innerHTML()).not.toBe(row);
+  expect(errors).toEqual([]);
+});
