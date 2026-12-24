@@ -5159,10 +5159,11 @@ function climbAction(){
   if (skullFloor(floor) === SKULL_FLOORS.length - 1){ const st = stairs(floor); return floorClear(floor) && Math.hypot(walker.x - st.x, walker.y - st.y) < STEP + 6 ? 'skrill' : null; }
   if (tower && floor < tower.roof && floorClear(floor)){ const st = stairs(floor); if (Math.hypot(walker.x - st.x, walker.y - st.y) < STEP + 6) return 'stairs'; }
   return null; }
-function hudHearts(){ const el = $('hearts'), show = walker.state === 'ashore' && (tower === BARGE || tarAshore || walker.dock === ISLE2_DOCK || walker.dock === ISLE3_DOCK || walker.dock === ISLE7_DOCK || walker.dock === ISLE8_DOCK || walker.dock === ISLE10_DOCK || walker.dock === ISLE11_DOCK || walker.dock === ISLE12_DOCK || walker.dock === TOMB_DOCK || (walker.dock === ISLE6_DOCK && reaperEgg < 1) || walker.dock.tar || walker.dock.isle || warlock.shown || cat.shown || bonesPal.shown || naga.shown || necroPal.shown || baby.shown || !!ctf) || hearts < maxHearts(); el.hidden = !show;
+function hudHearts(){ const el = $('hearts'), show = walker.state === 'ashore' && (tower === BARGE || tarAshore || walker.dock === ISLE2_DOCK || walker.dock === ISLE3_DOCK || walker.dock === ISLE7_DOCK || walker.dock === ISLE8_DOCK || walker.dock === ISLE10_DOCK || walker.dock === ISLE11_DOCK || walker.dock === ISLE12_DOCK || walker.dock === TOMB_DOCK || (walker.dock === ISLE6_DOCK && reaperEgg < 1) || walker.dock.tar || walker.dock.isle || warlock.shown || cat.shown || bonesPal.shown || naga.shown || necroPal.shown || baby.shown || !!ctf) || hearts < maxHearts(); if (el.hidden !== !show) el.hidden = !show;
+  // Put in only where they have changed: built again every frame ashore, they cost a slow phone a third of its time.
   // A tank's fourteen do not fit on a phone: in a battle, past nine, a bar.
-  if (show && ctf && maxHearts() > 9){ const k = Math.round(100*hearts/maxHearts()); el.innerHTML = HEART_SVG + `<span class="hbar"><i style="width:${k}%;background:${k <= 34 ? '#E4572E' : '#5BBF6A'}"></i></span><span>${fmtHearts(hearts)}</span>`; }
-  else if (show) el.innerHTML = Array.from({length: maxHearts()}, (_, i) => i + 1 <= hearts ? HEART_SVG : i < hearts ? HALF_HEART_SVG : HEART_SVG.replace('#E4572E', 'rgba(128,128,128,.35)')).join('')
+  if (show && ctf && maxHearts() > 9){ const k = Math.round(100*hearts/maxHearts()); sameHtml(el).html = HEART_SVG + `<span class="hbar"><i style="width:${k}%;background:${k <= 34 ? '#E4572E' : '#5BBF6A'}"></i></span><span>${fmtHearts(hearts)}</span>`; }
+  else if (show) sameHtml(el).html = Array.from({length: maxHearts()}, (_, i) => i + 1 <= hearts ? HEART_SVG : i < hearts ? HALF_HEART_SVG : HEART_SVG.replace('#E4572E', 'rgba(128,128,128,.35)')).join('')
     // The warlock's, in green, after a gap.
     + (warlock.shown ? '<i style="display:inline-block;width:8px"></i>' + Array.from({length: WARLOCK_HEARTS}, (_, i) => HEART_SVG.replace('#E4572E', i < warlock.hearts ? '#3FB37A' : 'rgba(128,128,128,.35)')).join('') : '')
     // The cat's heals left, as little pink crosses.
@@ -8415,24 +8416,27 @@ function drawChest(){ const {x, y} = CHEST; box(x-7, y-5, 14, 10, 0, 8, '#7A4E25
   if (monkeys.cleared){ ctx.fillStyle = '#5E3D1C'; ctx.beginPath(); ctx.moveTo(px(x-7,y-5),py(x-7,y-5,8)); ctx.lineTo(px(x+7,y-5),py(x+7,y-5,8)); ctx.lineTo(px(x+7,y-5),py(x+7,y-5,18)); ctx.lineTo(px(x-7,y-5),py(x-7,y-5,18)); ctx.closePath(); ctx.fill();
     ctx.fillStyle = C.coin; isoEllipse(x, y, 4, 9); ctx.fill(); }
   else box(x-7, y-5, 14, 10, 8, 11, '#7A4E25', '#9A6A36'); }
+/** How far round the middle of home, and of the beach across the bridge, anything of theirs reaches: the pier, the bridge, the palace's height. */
+const HOME_SEEN = 620;
 function drawWorldObjects(){
   const pierD = boat.x+boat.y + (boat.y < IY ? 1 : -1), dog = pets.dog;
-  const list = [
+  // Home's own things only with home on the screen, as every other island's are: they were drawn from the far seas too.
+  const list = !onScreen(IX, IY, HOME_SEEN*Z) ? [] : [
     {d: (IX+80)+(IY-70), f: () => { box(IX+20,IY-120,60,50,0,38,'#FFF1D6','#FFF1D6'); box(IX+14,IY-126,72,62,38,47,C.hull,shade(C.hull,1.12)); perched(IX+30,IY-72,47); drawTrophies(); }},
     {d: (IX+118)+(IY-30), f: () => drawPalm(IX+118,IY-30,10)},
     {d: (IX-150)+(IY-70), f: () => drawPalm(IX-150,IY-70,-8)},
     {d: (IX+50)+(IY+125), f: () => drawPalm(IX+50,IY+125,7)},
     {d: TX+TY+30, f: drawBigTree},
     {d: TWX+TWY+18, f: drawTower},
-    {d: boat.x+boat.y, f: () => {
+    {d: pierD, f: drawPier}
+  ];
+  list.push({d: boat.x+boat.y, f: () => {
       let tint = '#DCEBEE'; for (let i=SPECIES.length-1;i>0;i--) if (hold[i]){ tint = SPECIES[i].c; break; }
       const P = PAINTS[paint];
       drawShip(boat, {scale:bk(), tier:tier(), hull:P.hull, trim:P.trim, deck:C.deck, cabin:C.cabin, roof:P.roof, mast:C.wood, flag:P.flag, design:flag, shimmer:P.shimmer, charm:mer.charm,
-        heap: holdTotal/HOLD[lv.hold], heapTint: tint, harpoon: hasHarpoon() ? (T >= harpoonAt ? 2 : 1) : 0, passengers: charter ? charter.shirts : null}); }},
-    {d: pierD, f: drawPier},
-    {d: BEACH.x+BEACH.y, f: drawBeachThings}
-  ];
-  for (let i=0;i<BRIDGE_PARTS;i++) list.push({d: bridgePartDepth(i), f: () => drawBridgePart(i)});
+        heap: holdTotal/HOLD[lv.hold], heapTint: tint, harpoon: hasHarpoon() ? (T >= harpoonAt ? 2 : 1) : 0, passengers: charter ? charter.shirts : null}); }});
+  if (onScreen(BEACH.x, BEACH.y, HOME_SEEN*Z)){ list.push({d: BEACH.x+BEACH.y, f: drawBeachThings});
+    for (let i=0;i<BRIDGE_PARTS;i++) list.push({d: bridgePartDepth(i), f: () => drawBridgePart(i)}); }
   if (onScreen(ISLE2.x, ISLE2.y, (ISLE2.r+260)*Z)){
     list.push({d: POST.x1+POST.y1, f: drawPost}, {d: TOWER.x+TOWER.y, f: drawTower2});
     PALMS2.forEach((p, i) => list.push({d: p[0]+p[1], f: () => drawPalm(p[0], p[1], [8,-9,6,-7,10][i])}));
