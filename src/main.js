@@ -1349,7 +1349,9 @@ function startSlalom(key){ audio(); if (ski || droneFly || droneFish || ctf) ret
     else if (what === 'trick') sfx.spray();
     // Down with the trick done: the sim still holds which it was.
     else if (what === 'landed' && ski.trick){ sfx.rightAnswer(); skiPop(`${ski.trick === 'spin' ? 'Spin' : 'Flip'}! -${TRICK_BONUS}s`, '#9BE7A0'); }
-    else if (what === 'finish'){ skiEndT = 3.4; sfx.orderFilled(); } };
+    else if (what === 'finish'){ skiEndT = 3.4; sfx.orderFilled();
+      // Kept, and its lanterns paid, as the line is crossed; what to say of it waits for the walk down.
+      skiKept = {was: endless.slalom?.best[skiKey], before: endless}; coins += skiCoins; earned += skiCoins; endless = {...endless, slalom: skied(endless.slalom, skiKey, ski.time)}; hud(); save(); } };
   document.body.classList.add('droning'); $('skiTrick').hidden = false;
   skiTop = wayOutUp('Stop the run', 'ski'); placeTrick();
   skiTold = true; }
@@ -1380,12 +1382,13 @@ $('skiRuns').addEventListener('click', (e) => { const b = e.target.closest('[dat
 function pressTrick(){ audio(); if (!ski) return; const v = joy.on ? joystickVector(joy) : keyVector(keys); ski.press(v[0]); }
 $('skiTrick').addEventListener('pointerdown', (e) => { e.preventDefault(); pressTrick(); });
 // Down at the chairlift again: coins for the lanterns, and a finished run's time in the save.
-function endSlalom(quiet = false){ const s = ski; if (!s) return; ski = null;
+let skiKept = null;
+function endSlalom(quiet = false){ const s = ski, kept = skiKept; skiKept = null; if (!s) return; ski = null;
   document.body.classList.remove('droning'); $('skiTrick').hidden = true; $('skiTrick').classList.remove('bite'); climbShown = undefined; leaveShown = undefined;
   if (quiet) return;
-  const pay = skiCoins; coins += pay; earned += pay;
-  const done = s.state === 'done', was = endless.slalom?.best[skiKey], before = endless;
-  if (done) endless = {...endless, slalom: skied(endless.slalom, skiKey, s.time)};
+  const pay = skiCoins; if (!kept){ coins += pay; earned += pay; }
+  const done = s.state === 'done', was = kept ? kept.was : endless.slalom?.best[skiKey], before = kept ? kept.before : endless;
+  if (done && !kept) endless = {...endless, slalom: skied(endless.slalom, skiKey, s.time)};
   const dressed = wearWon(before);
   const best = done && (was === undefined || Math.round(s.time*10)/10 < was);
   // A medal better than this run has had, and the next run opened by skiing this one to the end the first time.
@@ -1401,9 +1404,11 @@ function wearWon(before){ const t = newRewards(before, endless).filter(r => r.ki
   if (t && titleRank(t) >= titleRank(charLook.title)) charLook = {...charLook, title: t};
   const won = newOutfits(before, endless); if (!won.length) return null; charLook = {...charLook, outfit: won[0]}; sfx.orderFilled(); return won[0]; }
 const outfitSay = (k) => `You've won ${OUTFIT_NAME[k]}, and you're wearing it now. Change it with Your character, in the shop.`;
+// A title won over a grander one is not put on: where to find it, then.
+const titleSay = (k) => charLook.title === k ? `It's under your name on Your character.` : 'You can wear it under your name on Your character.';
 // Any reward, as said when it is won: an outfit is put on; a flag and a paint wait in the shop.
 const rewardSay = (r) => r.kind === 'outfit' ? outfitSay(r.key) : r.kind === 'flag' ? `You've won ${rewardName(r)}: fly it from Your flag, in the shop.`
-  : r.kind === 'paint' ? `You've won ${rewardName(r)}: paint your boat with it in the shop.` : r.kind === 'title' ? `You're the ${TITLE_NAME[r.key]}! It's under your name on Your character.`
+  : r.kind === 'paint' ? `You've won ${rewardName(r)}: paint your boat with it in the shop.` : r.kind === 'title' ? `You're the ${TITLE_NAME[r.key]}! ${titleSay(r.key)}`
   : `${HALL_PIECES[r.key].name.replace(/^./, c => c.toUpperCase())} is yours, ${castleHQ ? 'in your trophy hall at Gigantis' : 'for your trophy hall, when you have one'}.`;
 // The Treehouse Climb (entities/treehouse.ts), part eight of the Endless Isle: in at the foot of the pirates' great tree,
 // and it turns side on, a stage a screen, the way Donkey Kong is. The figure waits at the foot meanwhile.
@@ -2994,7 +2999,7 @@ let hatchT = -1, babyTold = false, boatsShown = false, badgesShown = false;
 function eggT(){ return cine && cine.kind === 'egg' ? cine.t : null; }
 function calmSea(){ return !dangerNear() && !reaper.hunting && !serpent.hunting && !king.fighting && !hiredBoats.chasing && pirate.state !== 'chase'
   && cthulu.state !== 'awake' && gulper.state !== 'hunt' && deep.state !== 'rise' && deep.state !== 'fight' && deep.state !== 'drag'; }
-function updateEgg(dt){ if (reaperEgg !== 2 || cine || hatching){ hatchT = -1; return; }
+function updateEgg(dt){ if (reaperEgg !== 2 || cine || hatching || fight || merSong){ hatchT = -1; return; }
   if (!eggDue(reaperEgg, eggDay, day) || !started || walker.state !== 'aboard' || docked || shopOpen || mapOpen || diving || icing || swallowT > 0 || tankOpen || seaFight || !calmSea()){ hatchT = -1; return; }
   hatchT = Math.max(0, hatchT + dt);
   if (hatchT >= HATCH_WAIT){ hatchT = -1; startCine('egg'); } }
@@ -3182,7 +3187,7 @@ function ctfOver(winner){ const side = ctf.yours, me = ctf.you, result = winner 
   $('ctfP').textContent = Math.floor(ctf.score.pirate); $('ctfN').textContent = Math.floor(ctf.score.ninja);
   $('ctfSay').textContent = `${LEADER_NAME[side]}: ${LEADER_AFTER[side][result]}`;
   const b = endless.battles, st = me.stats;
-  $('ctfStats').innerHTML = [...(ctf.mode === 'forts' ? [['Bases you took', st.takes]] : [['Flags you scored', st.caps], ['Flags you carried', st.carries], ['Your flag sent home', st.returns]]), ['Foes you beat', st.beaten], ...(me.role === 'healer' ? [['Hearts you healed', st.healed]] : []), [`Battles won, as a ${ROLE_NAME[side][me.role]}`, `${b.won} of ${b.fought}`],
+  $('ctfStats').innerHTML = [...(ctf.mode === 'forts' ? [['Bases you took', st.takes]] : [['Flags you scored', st.caps], ['Flags you carried', st.carries], ['Your flag sent home', st.returns]]), ['Foes you beat', st.beaten], ...(me.role === 'healer' ? [['Hearts you healed', st.healed]] : []), ['Battles won, all told', `${b.won} of ${b.fought}`],
     [`Marks, as a ${ROLE_NAME[side][me.role]}`, now < 3 ? `${m} of ${BADGE_MARKS[now]} for Badge ${ROMAN[now + 1]}` : m < GOLD_MARKS ? `${m} of ${GOLD_MARKS} for the gold badge` : `${m}, a gold badge`]].map(([k, n]) => `<dt>${k}</dt><dd>${n}</dd>`).join('');
   $('ctfGot').textContent = `+${pay} coins`;
   $('ctfResults').hidden = false; $('ctfBadge').hidden = true;
@@ -3208,7 +3213,7 @@ function goldCeremony(side, role){ const t = `gold-${side}-${role}`;
   $('ctfBadgeSay').textContent = `${LEADER_NAME[side]}: ${LEADER_GOLD[side]}`;
   const sq = $('ctfBadgeSquawk'); sq.hidden = !(side === 'pirate' && jacks.shown);
   if (!sq.hidden){ const i = nextLine(squawk.line, Math.random()); jacksSay(i); sq.innerHTML = `<b>${MINION_NAME.pirate}:</b> ${squawkHtml(PARROT_LINES[i] ?? '')}`; }
-  $('ctfBadgeAb').innerHTML = `No new power: your badge is gold, and you're the <b>${TITLE_NAME[t]}</b>. It's under your name on Your character.`;
+  $('ctfBadgeAb').innerHTML = `No new power: your badge is gold, and you're the <b>${TITLE_NAME[t]}</b>. ${titleSay(t)}`;
   $('ctfResults').hidden = true; $('ctfBadge').hidden = false; sfx.orderFilled(); }
 // A line of his in words: each bleep a black bar, each swear a run of symbols.
 function squawkHtml(line){ return squawkParts(line).map(p => p.kind === 'text' ? p.text.replace(/[<&>]/g, '') : `<span class="${p.kind}">${p.text}</span>`).join(''); }
@@ -4253,7 +4258,7 @@ for (const ev of ['keydown', 'keyup']) $('petPad').addEventListener(ev, (e) => {
 const HATCH_CRACKS = [1, 1.8, 2.6], HATCH_POP = 3.4, HATCH_NAME = 4.4, HATCH_SKIP = 1.2;
 let hatching = null, petHatchT = 0;
 function nestSeat(){ const c = Math.cos(boat.h), s = Math.sin(boat.h), k = bk(); return {x: boat.x + c*5*k + s*7*k, y: boat.y + s*5*k - c*7*k, z: 9*k + 1}; }
-function petHatchCalm(){ return started && walker.state === 'aboard' && !cine && !hatching && !mapOpen && !diving && !icing && swallowT <= 0 && !tankOpen && !padOpen && !petBookOpen && !seaFight && calmSea(); }
+function petHatchCalm(){ return started && walker.state === 'aboard' && !cine && !hatching && !mapOpen && !diving && !icing && swallowT <= 0 && !tankOpen && !padOpen && !petBookOpen && !seaFight && !fight && !merSong && calmSea(); }
 function updatePetEggs(dt){ for (const [k, t] of yardLove){ if (t - dt <= 0) yardLove.delete(k); else yardLove.set(k, t - dt); }
   updatePetTraining(dt);
   if (hatching){ updateHatching(dt); return; }
@@ -7396,7 +7401,7 @@ function drawScan(){ if (!scanning) return;
   for (let i=0;i<3;i++){ const u = (T*1.4 + i/3) % 1; ctx.strokeStyle = `rgba(127,224,255,${(1 - u)*.85})`; ctx.lineWidth = 2*Z;
     ctx.beginPath(); ctx.ellipse(tx, ty, (8 + u*34)*Z, (4 + u*17)*Z, 0, 0, Math.PI*2); ctx.stroke(); }
   ctx.restore(); }
-window.addEventListener('keydown', e => { if (gc && !e.repeat && (e.key === 'e' || e.key === 'x')){ e.preventDefault(); pressGrab(); return; } if (e.key !== ' ') return; if (droneFish){ e.preventDefault(); pressDrone(); return; } if (ski){ e.preventDefault(); pressTrick(); return; } if (th || gc){ e.preventDefault(); pressJump(); return; } if (droneFly) return;
+window.addEventListener('keydown', e => { if (gc && !e.repeat && (e.key === 'e' || e.key === 'x')){ e.preventDefault(); pressGrab(); return; } if (e.key !== ' ') return; if (droneFish){ e.preventDefault(); pressDrone(); return; } if (ski){ e.preventDefault(); pressTrick(); return; } if (th || gc){ e.preventDefault(); if (!e.repeat) pressJump(); return; } if (droneFly) return;
   // Whatever the throw button does here: the dive's spear, the chemistry boat's harpoon, a class's own attack, the spear.
   if (diving || (tarSail && !tarAshore) || walker.state === 'ashore' || harpoonTarget()){ e.preventDefault(); throwNow(); } });
 // A button pressed with the mouse lets go of the keyboard, or the next Space, thrown at something, would press it again.
@@ -8457,7 +8462,7 @@ function drawWorldObjects(){
   if (petSave.house && !petFight && onScreen(PET_RING.x, PET_RING.y, 80*Z)) list.push({d: -Infinity, f: () => drawPetRing(drawView, PET_RING.x, PET_RING.y)});
   if (petFight){ const f = petFight, R = PET_RING, z = groundZ(R.x, R.y), rr = pfRigs;
     list.push({d: -Infinity, f: () => { drawPetRing(drawView, R.x, R.y); drawFightGround(drawView, f, R.x, R.y); }});
-    for (const [p, r] of [[f.you, rr.you], [f.foe, rr.foe]]) list.push({d: walkerDepth(R.x + p.x, R.y + p.y, build, pierD, null), f: () => drawFighter(drawView, r, p, R.x, R.y, z, T)}); }
+    for (const [p, r] of [[f.you, rr.you], [f.foe, rr.foe]]) list.push({d: walkerDepth(R.x + p.x, R.y + p.y, build, pierD, null), f: () => drawFighter(drawView, r, p, R.x, R.y, z, T, p === f.foe && f.foeState === 'nip' ? Math.min(1, f.foeT / f.trainer.nipWind) : 0)}); }
   for (const y of yardPets()) if (onScreen(y.x, y.y, 40*Z)) list.push({d: walkerDepth(y.x, y.y, build, pierD, null), f: () => drawWalking(drawView, doodleRig(y.art), y.x, y.y, groundZ(y.x, y.y), y.h, T*6 + y.i, y.walk, yardLove.get(y.key) ?? 0, PET_LOVE_T)});
   for (const b of BASES) if (onScreen(b.hut.x, b.hut.y, 120*Z)){ const built = bases[b.id] >= 1;
     if (b.shed) list.push({d: b.shed.x+b.shed.y+b.shed.half, f: () => drawBaseShed(drawView, b, bases[b.id] >= 2, PAINTS[paint].roof)});

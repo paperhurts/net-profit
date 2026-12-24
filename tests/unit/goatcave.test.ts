@@ -74,6 +74,31 @@ describe('the goat cave', () => {
     expect(c.bonk.t).toBeGreaterThan(0);
     expect(high).toBeGreaterThan(20);
   });
+  it('close up against the high ledge, a goat held overhead is still thrown, or set down', () => {
+    const { c, seen } = cave();
+    park(c, [0]);
+    const g = c.goats[0] as (typeof c.goats)[number];
+    g.x = c.x + 16;
+    g.y = c.y;
+    c.step(DT, 1);
+    c.grab();
+    c.step(DT, 0);
+    expect(c.held).toBe(g);
+    // Walk into the ledge's face till it stops the figure, then throw at it.
+    let was = -1;
+    for (let i = 0; i < 900 && Math.abs(c.x - was) > 1e-6; i++) {
+      was = c.x;
+      c.step(DT, 1);
+    }
+    expect(c.x).toBeGreaterThan(165);
+    c.grab();
+    c.step(DT, 1);
+    expect(seen).toContain('throw');
+    expect(c.held).toBeNull();
+    run(c, 1.5);
+    expect(g.y).toBeGreaterThan(-1);
+  });
+
   it("can't jump up onto the high ledge from the floor", () => {
     const { c } = cave();
     park(c, []);

@@ -127,6 +127,26 @@ const climber = (c: Climb): [number, number, boolean] => {
 };
 
 describe('the Treehouse Climb', () => {
+  it('hopping uphill along a plank always lands on it, whatever the frame it comes down on', () => {
+    // The feet come down at a different height above the plank for every length of frame.
+    for (let p = 0; p < S.planks.length; p++) {
+      const q = plank(p);
+      if (q.x1 - q.x0 < 150) continue;
+      const up = -downhill(q);
+      const fell: number[] = [];
+      for (let hz = 45; hz < 145; hz += 0.25) {
+        const c = quiet();
+        c.plank = p;
+        c.x = up > 0 ? q.x0 + 30 : q.x1 - 30;
+        c.y = plankY(q, c.x);
+        c.press();
+        for (let t = 0; t < 1.2; t += 1 / hz) c.step(1 / hz, up, 0);
+        if (c.plank !== p) fell.push(hz);
+      }
+      expect([p, fell]).toEqual([p, []]);
+    }
+  });
+
   it('lays the Barrel Planks out so a barrel zigzags down, and there is always a ladder on up', () => {
     const top = S.planks.length - 1;
     for (const L of S.ladders) {

@@ -9774,6 +9774,12 @@ test('the Ninja Slalom: the chairlift at the peak, how it goes, a lantern sliced
     s.x = 0;
   });
   await page.waitForFunction(() => window.__np.ski?.state === 'done', null, { timeout: 4000 });
+  // Kept as the line is crossed, not when the card goes: a phone put away over the card used to lose the run.
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}').endless?.slalom?.runs,
+    ),
+  ).toBe(1);
   await page.waitForFunction(() => !window.__np.ski, null, { timeout: 6000 });
   const after = await page.evaluate(() => ({
     coins: window.__np.coins,

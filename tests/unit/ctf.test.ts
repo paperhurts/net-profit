@@ -19,8 +19,8 @@ import {
   type Hold,
   inFort,
 } from '../../src/entities/ctf';
-import { onHalf, SIDES } from '../../src/world/endless';
-import { distOf, flowTo, walkable } from '../../src/world/endlessnav';
+import { onEndlessAt, onHalf, SIDES } from '../../src/world/endless';
+import { clearLine, distOf, flowTo, steer, walkable } from '../../src/world/endlessnav';
 
 /** Run a battle on until it is over, or for so long. */
 function run(g: Ctf, secs: number, dt = 0.1, you?: () => [number, number]): void {
@@ -806,4 +806,120 @@ describe('Hold the Forts', () => {
       expect(len / n).toBeLessThan(330);
     }
   }, 60000);
+});
+
+describe("the bots' way about", () => {
+  it('walks right up to a flag from anywhere near it, and never dances round it or marches at a gatepost', () => {
+    // From all round the fort, at a bot's pace, thinking as often as a bot does.
+    for (const side of SIDES) {
+      const [gu, gv] = flagHome(side);
+      const flow = flowTo(gu, gv);
+      for (let k = 0; k < 48; k++) {
+        const a = (k / 48) * Math.PI * 2;
+        const r = 20 + (k % 6) * 24;
+        let u = gu + Math.cos(a) * r;
+        let v = gv + Math.sin(a) * r;
+        if (!walkable(u, v) || !onEndlessAt(u, v)) continue;
+        let left = 10;
+        while (left > 0 && Math.hypot(u - gu, v - gv) > CTF.touch) {
+          const dir = steer(flow, u, v);
+          expect(dir).not.toBeNull();
+          for (let t = 0; t < 0.25; t += 0.05) {
+            const mu = (dir as [number, number])[0] * 85 * 0.05;
+            const mv = (dir as [number, number])[1] * 85 * 0.05;
+            if (walkable(u + mu, v + mv)) {
+              u += mu;
+              v += mv;
+            } else if (walkable(u + mu, v)) u += mu;
+            else if (walkable(u, v + mv)) v += mv;
+          }
+          left -= 0.25;
+        }
+        expect([side, k, left > 0]).toEqual([side, k, true]);
+      }
+    }
+  });
+
+  it('can get to someone out at the end of either pier', () => {
+    for (const side of SIDES) {
+      const flow = flowTo(...flagHome(side));
+      let out = 0;
+      const lost: number[][] = [];
+      for (let u = 690; u < 870; u += 10)
+        for (let v = -1050; v <= 1050; v += 10)
+          if (v > 0 === (side === 'pirate') && onEndlessAt(u, v) && walkable(u, v)) {
+            out++;
+            if (distOf(flow, u, v) === Infinity) lost.push([u, v]);
+          }
+      expect(out).toBeGreaterThan(20);
+      expect(lost).toEqual([]);
+    }
+  });
+
+  it('goes round what stands between it and a foe close by', () => {
+    // Two stood either side of the wreck on the sandbar, near enough to charge: they used to push at its hull for good.
+    const g = new Ctf('pirate', 5, 1.12, 'damage', 1, 'forts');
+    open(g);
+    const a = g.team('pirate').find((f) => f.bot && f.role === 'damage') as Fighter;
+    const b = g.team('ninja').find((f) => f.role === 'damage') as Fighter;
+    only(g, [a, b]);
+    a.job = b.job = 'mid';
+    // Close to its middle, so there is no slipping round an end of it: from every such pair, one of them is hit.
+    let pairs = 0;
+    const stood: number[][] = [];
+    for (let u = -20; u <= 20; u += 5)
+      for (const v of [-23, -26, -30])
+        for (const w of [23, 26, 30]) {
+          if (![v, w].every((q) => walkable(u, q) && onEndlessAt(u, q)) || clearLine(u, v, u, w))
+            continue;
+          pairs++;
+          a.u = b.u = u;
+          a.v = v;
+          b.v = w;
+          a.hp = b.hp = KITS.damage.hearts;
+          a.state = b.state = 'live';
+          a.target = b.target = null;
+          a.thinkT = b.thinkT = 0;
+          a.abCd = a.abCd.map(() => 99);
+          b.abCd = b.abCd.map(() => 99);
+          run(g, 6, 0.05);
+          if (a.hp + b.hp === 2 * KITS.damage.hearts) stood.push([u, v, w]);
+        }
+    expect(pairs).toBeGreaterThan(10);
+    expect(stood).toEqual([]);
+  });
+
+  it('leaps down only onto ground, never inside a tree or a wall', () => {
+    const g = new Ctf('pirate', 23, 1.12, 'damage', 2);
+    open(g);
+    const you = g.you as Fighter;
+    const a = g.team('ninja').find((f) => f.role === 'damage') as Fighter;
+    only(g, [you, a]);
+    let leaps = 0;
+    const bad: number[][] = [];
+    for (let u = -560; u <= 560; u += 28)
+      for (let v = -820; v <= 820; v += 28) {
+        if (!walkable(u, v) || !onEndlessAt(u, v)) continue;
+        for (const [du, dv] of [
+          [90, 0],
+          [-60, 70],
+        ] as const) {
+          if (!walkable(u + du, v + dv) || !onEndlessAt(u + du, v + dv)) continue;
+          you.state = a.state = 'live';
+          you.hp = KITS.damage.hearts;
+          a.hp = KITS.damage.hearts;
+          a.guardT = 0;
+          you.u = u + du;
+          you.v = v + dv;
+          a.u = u;
+          a.v = v;
+          you.abCd = you.abCd.map(() => 0);
+          if (g.ability(you, 1) !== 'leap') continue;
+          leaps++;
+          if (!onEndlessAt(you.u, you.v)) bad.push([u, v, du, dv]);
+        }
+      }
+    expect(leaps).toBeGreaterThan(400);
+    expect(bad).toEqual([]);
+  });
 });

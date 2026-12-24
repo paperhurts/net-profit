@@ -29,7 +29,16 @@ import {
   type Role,
   TEAM,
 } from '../data/battle';
-import { FORT, GRAVE, HOLDS13, onHalf, rival, SIDES, type Side } from '../world/endless';
+import {
+  FORT,
+  GRAVE,
+  HOLDS13,
+  onEndlessAt,
+  onHalf,
+  rival,
+  SIDES,
+  type Side,
+} from '../world/endless';
 import { clearLine, flowTo, steer, wading, walkable } from '../world/endlessnav';
 
 /** What a bot is out to do when nothing more pressing comes up. */
@@ -783,13 +792,16 @@ export class Ctf {
         const du = (to.u - f.u) / d;
         const dv = (to.v - f.v) / d;
         const step = BODY * 2;
-        if (walkable(to.u + du * step, to.v + dv * step)) {
-          f.u = to.u + du * step;
-          f.v = to.v + dv * step;
-        } else {
-          f.u = to.u - du * step;
-          f.v = to.v - dv * step;
-        }
+        // Then either side of it, then right on it, and failing them all where it was: ground to the inch, not only by the
+        // bots' own rough map of it, or you came down inside a tree and could not take a step.
+        const spots: [number, number][] = [
+          [to.u + du * step, to.v + dv * step],
+          [to.u - du * step, to.v - dv * step],
+          [to.u - dv * step, to.v + du * step],
+          [to.u + dv * step, to.v - du * step],
+          [to.u, to.v],
+        ];
+        [f.u, f.v] = spots.find(([u, v]) => walkable(u, v) && onEndlessAt(u, v)) ?? [fu, fv];
         f.face = Math.atan2(to.v - f.v, to.u - f.u);
         f.swingT = 0;
         f.target = to;
@@ -1176,7 +1188,8 @@ export class Ctf {
     } else if (thief && f.job === 'defend') {
       f.target = thief;
       aim = [thief.u, thief.v];
-      route = flagHome(thief.side);
+      // To where the thief is, not to where it ought to be going: one standing still somewhere else was never found.
+      route = [thief.u, thief.v];
     } else if (ours) {
       f.target = this.pickFoe(f, 150, ours.u, ours.v);
       aim = f.target ? [f.target.u, f.target.v] : [ours.u, ours.v];
@@ -1195,6 +1208,9 @@ export class Ctf {
     if (d < 1) f.dir = [0, 0];
     else if (d < 260 && clearLine(f.u, f.v, aim[0], aim[1]))
       f.dir = [(aim[0] - f.u) / d, (aim[1] - f.v) / d];
+    // Round what stands between, to the foe itself: straight at it, two of them pushed at the wreck from either side.
+    else if (f.target && !f.carrying && d < 260)
+      f.dir = steer(flowTo(f.target.u, f.target.v), f.u, f.v);
     else f.dir = steer(flowTo(route[0], route[1]), f.u, f.v);
     if (!f.target) {
       f.gu = aim[0];
@@ -1248,7 +1264,8 @@ export class Ctf {
         gu = t.u;
         gv = t.v;
         stopAt = f.kit.thrown ? f.kit.reach * 0.8 : f.kit.reach - 6;
-        if (d < 90 && d > 0) dir = [(t.u - f.u) / d, (t.v - f.v) / d];
+        if (d < 90 && d > 0 && clearLine(f.u, f.v, t.u, t.v))
+          dir = [(t.u - f.u) / d, (t.v - f.v) / d];
       }
     }
     const dist = Math.hypot(gu - f.u, gv - f.v);

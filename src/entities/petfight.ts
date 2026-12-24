@@ -200,7 +200,9 @@ export class PetFight {
       if (d <= ROAR_R) {
         f.daze = DAZE_T;
         // A dazed pet loses what it was winding up.
-        if (this.foeState === 'wind' || this.foeState === 'nip') this.foeOpen(DAZE_T);
+        // Or was in the middle of: a charge finished out of its daze, with no red shown.
+        if (this.foeState === 'wind' || this.foeState === 'nip' || this.foeState === 'charge')
+          this.foeOpen(DAZE_T);
       }
     } else {
       y.curl = CURL_T;
