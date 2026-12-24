@@ -107,6 +107,8 @@ body>*{zoom:var(--ts)}
 
 body.cine .hud,body.cine #order,body.cine #charter,body.cine #rchips,body.cine #toast{opacity:0;transition:opacity .4s}
 body.cine #mapBtn,body.cine #radioBtn{opacity:0;pointer-events:none;transition:opacity .4s}
+/* Faded out, they take no taps either: a tap to skip up in the corner landed on Start over, unseen. */
+body.cine .hud .pill,body.cine #order,body.cine #charter,body.cine #rchips,body.cine #rchips *{pointer-events:none}
 body.inside #order,body.inside #charter,body.inside #holdPill,body.inside #hull,body.inside #market,body.inside #wood,body.inside #junk{display:none}
 .hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;pointer-events:none;
   padding:calc(10px + var(--sat)) calc(12px + var(--sar)) 0 calc(12px + var(--sal))}
@@ -325,12 +327,12 @@ body.singing #radar,body.singing #merSing{display:none}
 #iglooBtn{position:fixed;left:50%;bottom:calc(162px + var(--sab));transform:translateX(-50%);z-index:3;font-size:15px;height:40px;padding:3px 16px 0;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #iglooBtn:active{transform:translate(-50%,2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #iceLeave{position:fixed;left:calc(14px + var(--sal));bottom:calc(30px + var(--sab));z-index:3;font-size:15px;height:40px;padding:3px 14px 0}
-body.droning #rchips,body.droning #holdPill,body.droning #keys,body.droning #order,body.droning #charter,body.droning #hull,body.droning #market,body.droning #wood,body.droning #junk,body.droning #tarBucket,body.droning #muffinBtn,body.droning .snack,body.droning #mapBtn,body.droning #climb,body.droning #aboard,body.droning #throw,body.droning #hearts,body.droning #boatsBtn,body.droning #bargeBtn,body.droning #diveBtn,body.droning #sprayBtn,body.droning #honeyBtn,body.droning #scanBtn,body.droning #rodcast,body.droning #cast,body.icing #order,body.icing #charter,body.icing #hull,body.icing #market,body.icing #wood,body.icing #junk,body.icing #tarBucket,body.icing #muffinBtn,body.icing .snack,body.icing #mapBtn,body.icing #seineBtn,body.icing #potBtn,body.icing #mend,body.icing #rodcast,body.icing #cast,body.icing #throw,body.icing #iglooBtn,body.icing #diveBtn{display:none}
+body.droning #rchips,body.droning #holdPill,body.droning #keys,body.droning #order,body.droning #charter,body.droning #hull,body.droning #market,body.droning #wood,body.droning #junk,body.droning #tarBucket,body.droning #muffinBtn,body.droning #rchips .snack,body.droning #mapBtn,body.droning #climb,body.droning #aboard,body.droning #throw,body.droning #hearts,body.droning #boatsBtn,body.droning #bargeBtn,body.droning #diveBtn,body.droning #sprayBtn,body.droning #honeyBtn,body.droning #scanBtn,body.droning #rodcast,body.droning #cast,body.icing #order,body.icing #charter,body.icing #hull,body.icing #market,body.icing #wood,body.icing #junk,body.icing #tarBucket,body.icing #muffinBtn,body.icing #rchips .snack,body.icing #bargeBtn,body.icing #portalBtn,body.icing #mapBtn,body.icing #seineBtn,body.icing #potBtn,body.icing #mend,body.icing #rodcast,body.icing #cast,body.icing #throw,body.icing #iglooBtn,body.icing #diveBtn{display:none}
 /* Alongside the ice floe with scuba gear: Ice fish, then Dive under the ice, then the igloo's button, one over the other. */
 body.floedive #diveBtn{bottom:calc(162px + var(--sab))}
 body.floedive #iglooBtn{bottom:calc(220px + var(--sab))}
 /* Diving, the sea's own buttons and bubbles stand down: the dive draws its own air and depth. The hold stays, for what is speared, and so does the throw button. */
-body.diving #aboard,body.diving #climb,body.diving #sprayBtn,body.diving #honeyBtn,body.diving #pondcast,body.diving #crowGo,body.diving #order,body.diving #charter,body.diving #hull,body.diving #market,body.diving #wood,body.diving #junk,body.diving #tarBucket,body.diving #muffinBtn,body.diving .snack,body.diving #mapBtn,body.diving #seineBtn,body.diving #potBtn,body.diving #mend,body.diving #rodcast,body.diving #cast,body.diving #iceBtn,body.diving #iglooBtn{display:none}
+body.diving #aboard,body.diving #climb,body.diving #sprayBtn,body.diving #honeyBtn,body.diving #pondcast,body.diving #crowGo,body.diving #order,body.diving #charter,body.diving #hull,body.diving #market,body.diving #wood,body.diving #junk,body.diving #tarBucket,body.diving #muffinBtn,body.diving #rchips .snack,body.diving #scanBtn,body.diving #bargeBtn,body.diving #portalBtn,body.diving #summonS,body.diving #summonV,body.diving #mapBtn,body.diving #seineBtn,body.diving #potBtn,body.diving #mend,body.diving #rodcast,body.diving #cast,body.diving #iceBtn,body.diving #iglooBtn{display:none}
 /* The way out of a tower, a barge, the tunnels or the tar: up top, under the coins, out of the way of the thumb that walks
    (the owner, 2026-10-23: at the bottom left it sat right where she steers). A long label wraps rather than reach the hearts. */
 #leave{position:fixed;left:calc(12px + var(--sal));top:calc(58px + var(--hud2) + var(--sat));z-index:3;font-size:14px;height:auto;min-height:38px;
@@ -401,6 +403,9 @@ body.cine #scanBtn,body.icing #scanBtn{display:none}
 #scope[hidden]{display:none}
 /* Out at the Battle Barge at sea the boat is off the sea map, and there is no fishing, diving or radio, only the fight. */
 body.seafight #mapBtn{visibility:hidden}
+/* And out on the tar, in the chemistry boat, the flagship's buttons stay behind with it; in the Battle Barge's ring the map too. */
+body.tarsail #radioBtn,body.tarsail #seineBtn,body.tarsail #potBtn,body.tarsail #diveBtn,body.tarsail #iceBtn,body.tarsail #iglooBtn,body.tarsail #mend,body.tarsail #portalBtn,body.tarsail #rodcast{display:none}
+body.tarring #mapBtn{visibility:hidden}
 body.seafight #radioBtn,body.seafight #seineBtn,body.seafight #potBtn,body.seafight #diveBtn,body.seafight #iceBtn,body.seafight #iglooBtn{display:none}
 body.scoping #leave,body.scoping #climb,body.scoping #mapBtn,body.scoping #throw,body.scoping #scanBtn,body.scoping #honeyBtn,body.scoping #sprayBtn,body.scoping #bargeBtn,body.scoping #toast,body.scoping .snack{visibility:hidden}
 #scope .scopeCard{position:absolute;left:calc(16px + var(--sal));right:calc(16px + var(--sar));bottom:calc(24px + var(--sab));
