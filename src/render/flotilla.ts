@@ -109,7 +109,9 @@ export function drawCraft(
       '#33454D',
       '#4D646D',
     );
-    seat(-2, 0, 9);
+    // Coming toward you the stern is the far end, and the fan behind its rider; going away it is in front.
+    const toward = Math.cos(c.h) + Math.sin(c.h) > 0;
+    if (!toward) seat(-2, 0, 9);
     // The fan: a ring standing across the stern, its blades a blur, faster under way.
     const centre = P(-12, 0, 15);
     const side = P(-12, 10, 15);
@@ -145,6 +147,7 @@ export function drawCraft(
     ctx.stroke();
     line(at(0), at(Math.PI), 'rgba(29,43,58,.5)', 0.8);
     line(at(Math.PI / 2), at(-Math.PI / 2), 'rgba(29,43,58,.5)', 0.8);
+    if (toward) seat(-2, 0, 9);
   } else if (kind === 'catamaran') {
     for (const s of [1, -1]) {
       hull(

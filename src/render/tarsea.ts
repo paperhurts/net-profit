@@ -125,8 +125,14 @@ export function tarJetty(v: DrawView): { d: number; f: () => void } {
   };
 }
 
-/** The chemistry boat's own things, on top of a hull drawn as the flagship's is: a flask and a puffing chimney. */
-export function drawChemTop(v: DrawView, b: { x: number; y: number; h: number }): void {
+/**
+ * The chemistry boat's own things, on top of a hull drawn as the flagship's is: a flask and a puffing chimney, each to
+ * be drawn among the ship's parts at its own depth, or they showed through the cabin.
+ */
+export function chemTop(
+  v: DrawView,
+  b: { x: number; y: number; h: number },
+): { d: number; f: () => void }[] {
   const { ctx, px, py, T, zoom: Z } = v;
   const c = Math.cos(b.h);
   const s = Math.sin(b.h);
@@ -137,35 +143,43 @@ export function drawChemTop(v: DrawView, b: { x: number; y: number; h: number })
   const bob = Math.sin(T * 2.1 + b.x * 0.01) * 1.3;
   // The flask, aft of the cabin: a round green bottle with a neck and a cork.
   const [fx, fy] = at(-16, 0);
-  const fsx = px(fx, fy);
-  const fsy = py(fx, fy, 12 + bob);
-  ctx.fillStyle = 'rgba(120,230,140,.85)';
-  ctx.beginPath();
-  ctx.arc(fsx, fsy - 5 * Z, 5.5 * Z, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(220,255,230,.7)';
-  ctx.fillRect(fsx - 1.6 * Z, fsy - 14 * Z, 3.2 * Z, 5 * Z);
-  ctx.fillStyle = '#8A5E36';
-  ctx.fillRect(fsx - 1.8 * Z, fsy - 16 * Z, 3.6 * Z, 2.4 * Z);
-  // The chimney at the stern, and its green bubbles drifting up and away.
   const [kx, ky] = at(-26, 0);
-  const ksx = px(kx, ky);
-  const ksy = py(kx, ky, 12 + bob);
-  ctx.fillStyle = '#5A6468';
-  ctx.fillRect(ksx - 2.4 * Z, ksy - 16 * Z, 4.8 * Z, 16 * Z);
-  for (let i = 0; i < 3; i++) {
-    const k = (T * 0.6 + i / 3) % 1;
-    ctx.fillStyle = `rgba(120,240,150,${0.7 * (1 - k)})`;
+  const flask = () => {
+    const fsx = px(fx, fy);
+    const fsy = py(fx, fy, 12 + bob);
+    ctx.fillStyle = 'rgba(120,230,140,.85)';
     ctx.beginPath();
-    ctx.arc(
-      ksx + Math.sin(k * 6 + i) * 3 * Z,
-      ksy - (18 + k * 22) * Z,
-      (1.6 + k * 2.4) * Z,
-      0,
-      Math.PI * 2,
-    );
+    ctx.arc(fsx, fsy - 5 * Z, 5.5 * Z, 0, Math.PI * 2);
     ctx.fill();
-  }
+    ctx.fillStyle = 'rgba(220,255,230,.7)';
+    ctx.fillRect(fsx - 1.6 * Z, fsy - 14 * Z, 3.2 * Z, 5 * Z);
+    ctx.fillStyle = '#8A5E36';
+    ctx.fillRect(fsx - 1.8 * Z, fsy - 16 * Z, 3.6 * Z, 2.4 * Z);
+  };
+  // The chimney at the stern, and its green bubbles drifting up and away.
+  const chimney = () => {
+    const ksx = px(kx, ky);
+    const ksy = py(kx, ky, 12 + bob);
+    ctx.fillStyle = '#5A6468';
+    ctx.fillRect(ksx - 2.4 * Z, ksy - 16 * Z, 4.8 * Z, 16 * Z);
+    for (let i = 0; i < 3; i++) {
+      const k = (T * 0.6 + i / 3) % 1;
+      ctx.fillStyle = `rgba(120,240,150,${0.7 * (1 - k)})`;
+      ctx.beginPath();
+      ctx.arc(
+        ksx + Math.sin(k * 6 + i) * 3 * Z,
+        ksy - (18 + k * 22) * Z,
+        (1.6 + k * 2.4) * Z,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  };
+  return [
+    { d: fx + fy, f: flask },
+    { d: kx + ky, f: chimney },
+  ];
 }
 
 /** The chemistry boat's hull and cabin, in the look the flagship's drawing takes: white with a green stripe. */

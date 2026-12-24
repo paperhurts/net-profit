@@ -409,11 +409,8 @@ export function drawCub(v: DrawView, c: Cub): void {
     ctx.strokeStyle = fur;
     ctx.lineWidth = 0.8 * Z;
     ctx.beginPath();
-    if (c.state === 'wave') {
-      const a = Math.sin(c.t * 9) * 0.5;
-      ctx.moveTo(0.9 * Z, -3 * Z);
-      ctx.lineTo((1.6 + a) * Z, -5 * Z);
-    } else {
+    // (A paw that waves is drawn after its head, which used to hide it.)
+    if (c.state !== 'wave') {
       ctx.moveTo(0.9 * Z, -3 * Z);
       ctx.lineTo(1.7 * Z, -1.8 * Z);
     }
@@ -460,6 +457,21 @@ export function drawCub(v: DrawView, c: Cub): void {
   ctx.fill();
   blob(ctx, hx + 0.35 * Z, hy - 0.4 * Z, 0.2 * Z, 0.22 * Z);
   ctx.fill();
+  if (c.state === 'wave') {
+    const a = Math.sin(c.t * 9) * 0.6;
+    for (const [w, col] of [
+      [1.4, INK],
+      [0.9, fur],
+    ] as const) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w * Z;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(1.2 * Z, -3 * Z);
+      ctx.lineTo((2.9 + a) * Z, -5.6 * Z);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 

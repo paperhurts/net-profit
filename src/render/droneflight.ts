@@ -84,8 +84,11 @@ function slab(
 
 /** The floor or the canopy between depths z0 and z1, at height y, across a width either side. */
 function band(v: View, y: number, z0: number, z1: number, half: number, fill: string): void {
-  const p = at(v, -half, y, z0);
-  const q = at(v, half, y, z0);
+  // Cut off where it goes under the camera, or a patch of sun right under the drone vanished whole.
+  const near = Math.max(z0, v.cz + 0.41);
+  if (z1 <= near) return;
+  const p = at(v, -half, y, near);
+  const q = at(v, half, y, near);
   const r = at(v, half, y, z1);
   const s = at(v, -half, y, z1);
   if (!p || !q || !r || !s) return;

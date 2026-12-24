@@ -1294,9 +1294,9 @@ function drawClimber(
   const { k } = f;
   const u = k;
   const pose = c.pose;
-  // In at the door, at the end: fading into it.
+  // In at the door, at the end: fading into it. (The Crow's Nest has none: there to see the chest land.)
   let alpha = 1;
-  if (c.phase === 'clear') alpha = clamp(1.6 - c.clearT, 0, 1);
+  if (c.phase === 'clear') alpha = c.stage.door === undefined ? 1 : clamp(1.6 - c.clearT, 0, 1);
   else if (c.safeT > 0 && c.stunT <= 0 && Math.floor(c.safeT * 10) % 2 === 0) alpha = 0.35;
   if (alpha <= 0) return;
   ctx.save();

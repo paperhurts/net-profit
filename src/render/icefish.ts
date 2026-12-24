@@ -110,7 +110,8 @@ export function drawIceScene(
   for (const f of run.pool) if (!f.caught && !f.on) drawIceFish(ctx, X(f.x), Y(f.y), s, f, T);
   // The line from the rod tip, down through the hole to the hook, and what hangs under it.
   const tipX = X(HOLE_X - 16);
-  const tipY = Y(-34);
+  // (The rod's end, which bends down as the line comes up loaded.)
+  const tipY = Y(-6) - (28 - rodBend(run, T)) * s;
   ctx.strokeStyle = 'rgba(255,255,255,.85)';
   ctx.lineWidth = 1.2 * s;
   ctx.beginPath();
@@ -200,25 +201,31 @@ export function drawIceScene(
   // Words to be read: they and their pill grow with the text size. Grown, they are two lines, the one under the
   // other, since one line would reach under the buttons at the bottom left.
   const K = textScale();
-  ctx.font = `bold ${Math.round(13 * Math.max(1, s * 0.9) * K)}px system-ui, sans-serif`;
+  // On a wide screen they are bigger, and their pill with them.
+  const Z = K * Math.max(1, Math.min(1.6, s * 0.9));
+  ctx.font = `bold ${Math.round(13 * Z)}px system-ui, sans-serif`;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   const parts = [`On the line ${run.line.length}/${LINE_MAX}`, `${left} left today`];
   const lines = K > 1 ? parts : [parts.join('  ·  ')];
   const tw = Math.max(...lines.map((l) => ctx.measureText?.(l).width ?? l.length * 7));
-  const row = 22 * K;
-  const deep = 28 * K + (lines.length - 1) * row;
+  const row = 22 * Z;
+  const deep = 28 * Z + (lines.length - 1) * row;
   ctx.fillStyle = 'rgba(10,30,44,.55)';
   ctx.beginPath();
   // Bottom right: Back to the boat has the bottom left.
   const lx = W - tw - 30;
-  ctx.roundRect?.(lx, H - 18 - deep, tw + 20, deep, 14 * K);
+  ctx.roundRect?.(lx, H - 18 - deep, tw + 20, deep, 14 * Z);
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
   lines.forEach((l, i) => {
-    ctx.fillText(l, lx + 10, H - 18 - deep + 14 * K + i * row);
+    ctx.fillText(l, lx + 10, H - 18 - deep + 14 * Z + i * row);
   });
 }
+
+/** How far the rod's end is pulled down. */
+const rodBend = (run: IceRun, T: number) =>
+  run.phase === 'reel' ? 4 + run.line.length * 2 + Math.sin(T * 8) : 2;
 
 /** The fisher on a stool by the hole, in a warm hat in the colour of their own, the rod out over the hole, bending as
  * something bites. */
@@ -256,7 +263,7 @@ function drawFisher(
   ctx.arc(x + 1 * s, y - 41 * s, 4.5 * s, Math.PI, 0);
   ctx.fill();
   // The rod, out over the hole; it bends while the line comes up loaded.
-  const bend = run.phase === 'reel' ? 4 + run.line.length * 2 + Math.sin(T * 8) : 2;
+  const bend = rodBend(run, T);
   ctx.strokeStyle = '#3B2A1E';
   ctx.lineWidth = 2 * s;
   ctx.beginPath();

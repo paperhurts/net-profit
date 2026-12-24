@@ -659,6 +659,16 @@ export class Pal implements Entity {
   drawBody(v: DrawView): void {
     if (this.state !== 'with') return;
     if (this.invuln > 0 && Math.floor(this.invuln * 12) % 2) return;
+    // Up on what it stands on: a pier, a bridge or a hill, where it was drawn down at the sea's height. (The parrot
+    // reckons its own.)
+    const up = this.kind === 'parrot' ? 0 : groundZ(this.x, this.y) * v.zoom;
+    v.ctx.save();
+    v.ctx.translate(0, -up);
+    this.drawStood(v);
+    v.ctx.restore();
+  }
+
+  private drawStood(v: DrawView): void {
     const sx = v.px(this.x, this.y);
     const sy = v.py(this.x, this.y, Math.abs(Math.sin(this.ph)) * 2 * this.gait);
     if (this.kind === 'necro')

@@ -57,7 +57,7 @@ import { drawArmourStand, drawWeaponRack } from './render/armoury';
 import { HEAP_R, HEAP_REACH, TREASURES, treasuresFound, treasureStory } from './data/treasury';
 import { drawTreasureHeap } from './render/treasury';
 import { atBerth, CHEM_SPEED, keepOnTar, onTar, TAR_BERTH } from './world/tarsea';
-import { CHEM_LOOK, drawBerth, drawChemTop, drawTarSea, tarEdgeBuoys, tarJetty } from './render/tarsea';
+import { CHEM_LOOK, chemTop, drawBerth, drawTarSea, tarEdgeBuoys, tarJetty } from './render/tarsea';
 import { fishAt as tarFishAt, leftIn, leftToday, nearestSchool, nearestTarFish, scientistBuys, take as tarTake, takenToday, TAR_FISH_PRICE, TAR_PER_DAY, tarSchools } from './world/tarfish';
 import { drawTarFishEyes, drawTarLine, tarFishSolids } from './render/tarfish';
 import { atIsleBerth, ISLE_BERTH, JETTY_END, keepOffIsle, onTarIsle, TAR_ISLE, TOWER_DOOR, tarIsleAction, tarIsleZ } from './world/tarisle';
@@ -2951,7 +2951,7 @@ function tapCat(){ if (walker.state === 'ashore' && Math.hypot(walker.x - cat.x,
   else { cat.pet(); sfx.yip(); if (walker.aboard && cat.heals >= 5 && holdTotal > 0) toast('The cat is full. Purr.', 1600);
     else if (walker.aboard && !holdTotal && !catFedTold){ catFedTold = true; toast('Purr. Catch a fish and tap the cat to feed it: one more heal.', 2800, 1); } } }
 let catFedTold = false;
-function catAt(){ if (cat.shown) return [px(cat.x, cat.y), py(cat.x, cat.y, 8)];
+function catAt(){ if (cat.shown) return [px(cat.x, cat.y), py(cat.x, cat.y, 8 + groundZ(cat.x, cat.y))];
   if (cat.free && walker.aboard){ const p = cat.seat(boat, bk()); return [px(p.x, p.y), py(p.x, p.y, p.z + 6)]; } return null; }
 // Dragged under: the boat is left tied up at island 6's pier, and the figure, in its helmet, is in the temple.
 function dragUnder(){ isle6Stage = Math.max(isle6Stage, 1); const b = berth6(bk()); boat.x = b.x; boat.y = b.y; boat.h = b.h; boat.v = 0;
@@ -3029,7 +3029,7 @@ function hatch(){ const p = eggSeat(); reaperEgg = 3; baby.hatchAt(p.x, p.y); sf
   addText(p.x, p.y, 30, 'Rawr!', '#BFE0FF', 18, 1.2);
   hud(); refreshShop(); save(); }
 // The baby Reaper, tapped: at sea he leaps for you; ashore, walk up to him and he gets a pat.
-function babyAt(){ if (baby.shown) return [px(baby.x, baby.y), py(baby.x, baby.y, 10)];
+function babyAt(){ if (baby.shown) return [px(baby.x, baby.y), py(baby.x, baby.y, 10 + groundZ(baby.x, baby.y))];
   if (walker.aboard && swims(baby)) return [px(baby.x, baby.y), py(baby.x, baby.y, baby.leapZ + 4)]; return null; }
 function tapBaby(){ audio(); if (baby.shown && Math.hypot(walker.x - baby.x, walker.y - baby.y) > PET_REACH){ toast('Walk up to the baby Reaper.', 1600); return; }
   baby.pet(); baby.leap(); sfx.babyRoar(); addText(baby.x, baby.y, 26, 'Rawr!', '#BFE0FF', 15, 1); }
@@ -3038,7 +3038,7 @@ baby.onSplash = (x, y) => { for (let k=0;k<6;k++) sparks.push({x, y, vx:(Math.ra
 // piers (world/endless.ts LEADER13). Talk to one and join his side, and his minion comes with you: Jacks Parrow on your
 // shoulder, or Bun-San at your heel. You can join both.
 // A companion drawn with any badges it wears; Jacks Parrow, on the figure's shoulder, over it.
-function drawPal(p){ p.drawBody(drawView); if (WEAR_TALL[p.kind]) drawWorn(drawView, p.x, p.y, WEAR_TALL[p.kind], p.worn); }
+function drawPal(p){ p.drawBody(drawView); if (WEAR_TALL[p.kind]) drawWorn(drawView, p.x, p.y, WEAR_TALL[p.kind], p.worn, groundZ(p.x, p.y)); }
 function perch(p){ return p === jacks && !jacks.flying ? 6 : 0; }
 // Jacks Parrow's say: a line at a time in a bubble over him, a bleep's tone for each rude word, and now and then a
 // line of his own, or when the figure is hurt, or tapped.
@@ -4672,12 +4672,12 @@ function updateTarSail(dt){ const b = tarSail; T += dt; updateClock(dt); world.T
   { const bb = !!tarRing && tarRing.won && !shopOpen; if (bb !== bargeShown){ bargeShown = bb; $('bargeBtn').hidden = !bb; } } }
 function drawTarSail(){ if (tarRing){ drawTarRing(); return; } const b = tarSail, sch = tarToday(), taken = tarTakenNow();
   drawTarSea(drawView, W, H, cam.x, cam.y); drawBerth(drawView); drawTarIsleGround(drawView);
-  const list = [...metalBridgeSolids(drawView), tarJetty(drawView), ...tarEdgeBuoys(drawView, cam.x, cam.y), ...tarFishSolids(drawView, sch, taken), ...tarIsleSolids(drawView), {d: b.x + b.y, f: () => { drawShip(b, CHEM_LOOK); drawChemTop(drawView, b); }}];
+  const list = [...metalBridgeSolids(drawView), tarJetty(drawView), ...tarEdgeBuoys(drawView, cam.x, cam.y), ...tarFishSolids(drawView, sch, taken), ...tarIsleSolids(drawView), {d: b.x + b.y, f: () => drawShip(b, {...CHEM_LOOK, extras: chemTop(drawView, b)})}];
   if (tarAshore){ list.push({d: walker.x + walker.y, f: () => walker.draw(drawView, 'solids')});
     // The tar creatures, the warnings on the ground under everything, and whoever came ashore with you.
     if (tarLeader.state !== 'gone'){ list.push({d: tarLeader.x + tarLeader.y, f: () => drawTarLeader(drawView, tarLeader)}); list.push({d: -1e9, f: () => drawLeaderMark(drawView, tarLeader)}); }
     for (const g of tarFolk.list) if (g.state !== 'gone' && onScreen(g.x, g.y, 80*Z)){ list.push({d: g.x + g.y, f: () => drawTarFolk(drawView, g)}); if (g.state === 'windup' || g.state === 'strike') list.push({d: -1e9, f: () => drawTarMark(drawView, g)}); }
-    if (warlock.shown) list.push({d: warlock.x + warlock.y, f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn); }});
+    if (warlock.shown) list.push({d: warlock.x + warlock.y, f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn, groundZ(warlock.x, warlock.y)); }});
     if (tarling.with) list.push({d: tarling.x + tarling.y, f: () => tarling.drawBody(drawView)});
     for (const p of PALS) if (p.shown) list.push({d: p.x + p.y + perch(p), f: () => drawPal(p)});
     pushTail(list);
@@ -4693,7 +4693,9 @@ function drawTarSail(){ if (tarRing){ drawTarRing(); return; } const b = tarSail
   // The tar kraken: its arms' warnings on the tar under everything, its arms and its eye among the rest.
   if (!tarAshore && kraken.state !== 'sleep' && kraken.state !== 'gone'){
     for (const a of kraken.arms) if (onScreen(a.x, a.y, 160*Z)){ list.push({d: -1e9, f: () => drawKrakenArmMark(drawView, a)}); list.push({d: a.x + a.y, f: () => drawKrakenArm(drawView, a)}); }
-    list.push({d: kraken.eye.x + kraken.eye.y, f: () => { drawKrakenEye(drawView, kraken, b); drawKrakenPrize(drawView, kraken); }}); }
+    list.push({d: kraken.eye.x + kraken.eye.y, f: () => drawKrakenEye(drawView, kraken, b)}); }
+  // Beaten, the arm it leaves floats on there.
+  if (!tarAshore && kraken.prize) list.push({d: kraken.prize.x + kraken.prize.y, f: () => drawKrakenPrize(drawView, kraken)});
   // Round two, ashore: its arms' warnings on the beach under everything, its arms and its eye off the shore.
   if (tarAshore && krakenAshore.state !== 'sleep' && krakenAshore.state !== 'gone'){
     for (const a of krakenAshore.arms) if (onScreen(a.x, a.y, 160*Z)){ list.push({d: -1e9, f: () => drawKrakenArmMark(drawView, a, ASHORE.slam)});
@@ -4788,11 +4790,12 @@ function fireRingHarpoon(){ const t = ringTarget(); if (!t) return; harpoonAt = 
     else if (t.tents.harpoon(t.tent, HARPOON_POWER)){ sfx.spearHit(); if (t.tent.state !== 'sink') addText(t.x, t.y, 70, 'Hit!', '#FFF3C4', 16, 1); } }, CHEM_BOW); }
 function drawTarRing(){ const b = tarSail, R = tarRing;
   drawTarSea(drawView, W, H, cam.x, cam.y); drawSeaRing(drawView, TAR_ARENA, R.r);
-  const list = [{d: b.x + b.y, f: () => { drawShip(b, CHEM_LOOK); drawChemTop(drawView, b); }}];
+  const list = [{d: b.x + b.y, f: () => drawShip(b, {...CHEM_LOOK, extras: chemTop(drawView, b)})}];
   for (const e of R.eels) if (e.state !== 'away' && e.state !== 'gone'){ list.push({d: -1e9, f: () => drawEelMark(drawView, e)}); for (const o of eelSolids(drawView, e)) list.push(o); }
   for (const k of R.krakens) if (k.state !== 'sleep' && k.state !== 'gone'){
     for (const a of k.arms) if (onScreen(a.x, a.y, 160*Z)){ list.push({d: -1e9, f: () => drawKrakenArmMark(drawView, a)}); list.push({d: a.x + a.y, f: () => drawKrakenArm(drawView, a)}); }
-    list.push({d: k.eye.x + k.eye.y, f: () => { drawKrakenEye(drawView, k, b); drawKrakenPrize(drawView, k); }}); }
+    list.push({d: k.eye.x + k.eye.y, f: () => drawKrakenEye(drawView, k, b)}); }
+  for (const k of R.krakens) if (k.prize) list.push({d: k.prize.x + k.prize.y, f: () => drawKrakenPrize(drawView, k)});
   if (R.tents) for (const t of R.tents.list) if (onScreen(t.x, t.y, 120*Z)){ list.push({d: -1e9, f: () => drawTentacleMark(drawView, t)}); list.push({d: t.x + t.y, f: () => drawTentacle(drawView, t)}); }
   list.sort((p, q) => p.d - q.d); for (const o of list) o.f();
   spears.draw(drawView, 'air');
@@ -6888,8 +6891,9 @@ function mapIsles(all = false){ const green = '#EED9A4', leaf = '#6FB35A', named
       return {x, y, r: 600, name: side === 'pirate' ? named(endless.seen, 'Endless Isle') : null, sand: side === 'pirate' ? '#EBD08C' : '#D9D3C4', top: side === 'pirate' ? '#3E8A45' : '#F6F9FC', outline: halfOutline(side, 64), pits: [{x: tx, y: ty, r: PEAK.r}]}; }),
     {x: ICE_FLOE.x, y: ICE_FLOE.y, r: ICE_FLOE.r, name: named(iceSeen, 'Ice floe'), sand: '#8FC3D6', top: '#EEF8FC'}]; }
 // The trench to dive, marked once it has been found, or once there is scuba gear to dive it with.
+// (The bridge before the abyss: with no free place its name goes over the bridge, and the bar was drawn through it.)
 function mapMarks(all = false){
-  return [...(tombIsle.seen || all ? [{x: FOG_GATE.x, y: FOG_GATE.y, name: 'Fog wall: Tomb Island'}] : []), ...(goatIsle.up && !goatIsle.seen ? [{x: GOAT_ISLE.x, y: GOAT_ISLE.y, name: 'Fog bank'}] : []), ...(trenchSeen || hasScuba() || all ? [{x: TRENCH.x, y: TRENCH.y, name: 'Trench: dive here'}] : []), ...(mer.seen ? [{x: MER_ROCKS.x, y: MER_ROCKS.y, name: 'Mermaid rocks'}] : []), ...(abyssSeen || all ? [{x: ABYSS.x, y: ABYSS.y, name: 'Abyss: 1,000 m down'}] : []), ...(castleHQ && hq.dock ? [{x: CASTLE_LANDING.x, y: CASTLE_LANDING.y, name: 'Your castle', castle: true}] : []), ...(bridgeSeen || all ? [{x: METAL_BRIDGE.x, y: METAL_BRIDGE.face - METAL_BRIDGE.depth / 2, name: 'The bridge', bridge: true}] : [])]; }
+  return [...(tombIsle.seen || all ? [{x: FOG_GATE.x, y: FOG_GATE.y, name: 'Fog wall: Tomb Island'}] : []), ...(goatIsle.up && !goatIsle.seen ? [{x: GOAT_ISLE.x, y: GOAT_ISLE.y, name: 'Fog bank'}] : []), ...(trenchSeen || hasScuba() || all ? [{x: TRENCH.x, y: TRENCH.y, name: 'Trench: dive here'}] : []), ...(mer.seen ? [{x: MER_ROCKS.x, y: MER_ROCKS.y, name: 'Mermaid rocks'}] : []), ...(bridgeSeen || all ? [{x: METAL_BRIDGE.x, y: METAL_BRIDGE.face - METAL_BRIDGE.depth / 2, name: 'The bridge', bridge: true}] : []), ...(abyssSeen || all ? [{x: ABYSS.x, y: ABYSS.y, name: 'Abyss: 1,000 m down'}] : []), ...(castleHQ && hq.dock ? [{x: CASTLE_LANDING.x, y: CASTLE_LANDING.y, name: 'Your castle', castle: true}] : [])]; }
 function drawMap(){ if (!mapOpen) return; const dpr = Math.min(2, window.devicePixelRatio || 1)*uiK();
   // A square as big as fits: the planks' width, and the screen's height less the title and the note.
   const side = Math.max(120, Math.floor(Math.min(mapCanvas.parentElement.clientWidth - 20, window.innerHeight/uiK() - 170)));
@@ -7448,7 +7452,7 @@ cv.addEventListener('pointerup', e => { const q = tapFrom; tapFrom = null; if (d
   { const c = catAt(); if (c && Math.hypot(e.clientX - c[0], e.clientY - c[1]) < 30){ tapCat(); return; } }
   { const b = babyAt(); if (b && Math.hypot(e.clientX - b[0], e.clientY - b[1]) < 30){ tapBaby(); return; } }
   if (jacks.shown){ const z = groundZ(jacks.x, jacks.y) + jacks.z; if (Math.hypot(e.clientX - px(jacks.x, jacks.y), e.clientY - py(jacks.x, jacks.y, z)) < 24){ audio(); jacksSay(); return; } }
-  if (bunSan.shown && bunSan.poofT < 0 && Math.hypot(e.clientX - px(bunSan.x, bunSan.y), e.clientY - py(bunSan.x, bunSan.y, 10)) < 24){ audio(); bunSan.swingT = 0; sfx.spearThrow(); return; }
+  if (bunSan.shown && bunSan.poofT < 0 && Math.hypot(e.clientX - px(bunSan.x, bunSan.y), e.clientY - py(bunSan.x, bunSan.y, 10 + groundZ(bunSan.x, bunSan.y))) < 24){ audio(); bunSan.swingT = 0; sfx.spearThrow(); return; }
   { const w = petWalkAt(); if (w && Math.hypot(e.clientX - w[0], e.clientY - w[1]) < 26){ tapWalkingPet(); return; } }
   if (walker.state === 'ashore' && walker.dock === HOME_DOCK) for (const y of yardPets()){ if (Math.hypot(e.clientX - px(y.x, y.y), e.clientY - py(y.x, y.y, groundZ(y.x, y.y) + 10)) < 24){ audio(); yardLove.set(y.key, PET_LOVE_T); sfx.squeak(); return; } }
   // A tap right on a leggy muffin pokes it, even one trotting past the baker's counter.
@@ -8140,6 +8144,7 @@ function drawShip(s,o){
   if (tr >= 4){ const a = Lp(-20,0), b = Lp(-31,0);
     ctx.strokeStyle = o.mast; ctx.lineWidth = 2*Z;
     ctx.beginPath(); ctx.moveTo(px(a[0],a[1]),py(a[0],a[1],z1)); ctx.lineTo(px(a[0],a[1]),py(a[0],a[1],z1+24*k)); ctx.lineTo(px(b[0],b[1]),py(b[0],b[1],z1+15*k)); ctx.stroke(); }
+  if (o.extras) parts.push(...o.extras);
   parts.sort((a,b) => a.d-b.d); for (const p of parts) p.f();
   const mx = px(cp[0],cp[1]), myB = py(cp[0],cp[1],z1+14*k), myT = py(cp[0],cp[1],z1+((o.sail?46:36)+(tr>=2?9:0))*k);
   if (o.sail){ const a = Lp(5,-15), b = Lp(5,15);
@@ -8407,7 +8412,7 @@ function drawWorldObjects(){
     for (const m of monkeys.list) if (m.state !== 'gone') list.push({d: walkerDepth(m.x, m.y, build, pierD, null), f: () => monkeys.drawMonkey(drawView, m, 0)}); }
   if (onScreen(MER_ROCKS.x, MER_ROCKS.y, (MER_ROCKS.r+80)*Z)){ ROCKS.forEach((r, i) => list.push({d: r.x+r.y, f: () => drawMerRock(drawView, r, i, mermaids.on(r), sirens.on(r))}));
     for (const m of mermaids.list){ const w = merInWater(m); if (w) list.push({d: w.x+w.y, f: () => drawMerInWater(drawView, m)}); } }
-  if (warlock.shown && floor < 0) list.push({d: walkerDepth(warlock.x, warlock.y, build, pierD, null), f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn); }});
+  if (warlock.shown && floor < 0) list.push({d: walkerDepth(warlock.x, warlock.y, build, pierD, null), f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn, groundZ(warlock.x, warlock.y)); }});
   if (tarling.with && floor < 0) list.push({d: walkerDepth(tarling.x, tarling.y, build, pierD, null), f: () => tarling.drawBody(drawView)});
   if (tarling.free && !tarling.with && !onCraft('tarling')) list.push({d: boat.x+boat.y+.5, f: () => tarling.drawAboard(drawView, boat, bk())});
   for (const p of PALS){ if (p.shown && floor < 0) list.push({d: walkerDepth(p.x, p.y, build, pierD, null) + perch(p), f: () => drawPal(p)});
@@ -8448,7 +8453,7 @@ function drawWorldObjects(){
   list.push(...isle8Solids(drawView, isle8Look()));
   if (cine && cine.kind === 'heron') list.push(...escapeSolids(drawView, escapeAt(cine.t)));
   list.push(...isle11Solids(drawView, !catermanFree, isle7Stage >= 4));
-  list.push(...isle12Solids(drawView));
+  list.push(...isle12Solids(drawView, skrillBeaten ? (x, y) => drawFlagAt(x, y, 22*Z, 15*Z, flag || START_FLAG, Math.sin(T*5)*3*Z, 1) : null));
   list.push(...gardenSolids(drawView));
   list.push(...tombSolids(drawView, coffinsBurst, tombDoorOpen(), !!tombIsle.boss));
   if (floor < 0 && onScreen(TOMB_ISLE.x, TOMB_ISLE.y, (TOMB_ISLE.r + 200)*Z)) for (const h of TOMB_HORDES) for (const u of h.list) if (u.state !== 'gone' && onScreen(u.x, u.y, 60*Z)) list.push({d: walkerDepth(u.x, u.y, build, pierD, null), f: () => h.drawUnit(drawView, u)}); { const l = leverSolid(drawView, leverK); if (l) list.push(l); } list.push(...merchantSolids16(drawView, merchantTalk));
@@ -8915,7 +8920,7 @@ function drawRoom(){
     for (const d of demons) if (d.state !== 'gone') actors.push({d: d.x + d.y, f: () => d.drawBody(drawView)});
     for (const m of demonMonkeys.list) if (m.state !== 'gone') actors.push({d: m.x + m.y, f: () => demonMonkeys.drawMonkey(drawView, m, 0)});
     actors.push({d: CAGE.x + CAGE.y + CAGE.r, f: () => drawCage(drawView, cageOpen, !HAS_FRIEND.warlock())}); }
-  if (warlock.shown) actors.push({d: dAt(warlock.x, warlock.y), f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn); }});
+  if (warlock.shown) actors.push({d: dAt(warlock.x, warlock.y), f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn, groundZ(warlock.x, warlock.y)); }});
   if (tarling.with) actors.push({d: dAt(tarling.x, tarling.y), f: () => tarling.drawBody(drawView)});
   for (const p of PALS) if (p.shown) actors.push({d: dAt(p.x, p.y) + perch(p), f: () => drawPal(p)});
   pushTail(actors);
@@ -8924,7 +8929,7 @@ function drawRoom(){
   if (bargeCamps[floor]) for (const p of bargeBoss.pelican) drawSpatFish(drawView, p);
   if (R.kind === 'nest') drawNestFront(drawView, R);
   // The front rim, so the room reads as a room.
-  if (!roof && R.kind !== 'demon' && R.kind !== 'arena'){ isoEllipse(R.x, R.y, R.r+4); ctx.strokeStyle = R.kind === 'hall' ? '#24413F' : '#2A2E34'; ctx.lineWidth = 6*Z; ctx.stroke(); }
+  if (!roof && R.kind !== 'demon' && R.kind !== 'arena'){ ctx.beginPath(); ctx.ellipse(px(R.x,R.y), py(R.x,R.y), (R.r+4)*Z, (R.r+4)*Z*.5, 0, 0, Math.PI); ctx.strokeStyle = R.kind === 'hall' ? '#24413F' : '#2A2E34'; ctx.lineWidth = 6*Z; ctx.stroke(); }
   scene.draw(drawView, 'air'); if (floor === RUINS) oldOne.draw(drawView, 'air'); drawFgBits(); if (dim && tower === BARGE){ drawBolts(); drawZaps(); drawSheep(); drawClock(); drawHealerSky(); drawVines(); drawYouMarker(); } if (sprayFx && tower === BARGE) drawSprayPuff(drawView, sprayFx.x0, sprayFx.y0, sprayFx.x1, sprayFx.y1, sprayFx.t / .45); drawFlies();
   for (const q of sparks){ ctx.globalAlpha = 1 - q.age/q.life; ctx.fillStyle = q.c || (Math.random() < .5 ? '#FFFFFF' : '#E8D9FF'); star(px(q.x,q.y), py(q.x,q.y,q.z), 4*Z); } ctx.globalAlpha = 1;
   drawTexts();

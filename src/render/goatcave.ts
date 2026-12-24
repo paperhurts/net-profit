@@ -166,11 +166,6 @@ export function drawCave(
     ctx.moveTo(f.X(fd.x + 6), f.Y(fd.y + 16) - s);
     ctx.lineTo(f.X(fd.x + 6), f.Y(fd.y + 16) + s);
     ctx.stroke();
-  } else {
-    ctx.fillStyle = '#FFF2A8';
-    ctx.font = `800 ${7 * k * textScale()}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(KIND_NAMES[fd.kind], f.X(fd.x - 8), f.Y(fd.y + 22));
   }
   // The fainting goats (the one held over the figure's head after the figure, in front of it).
   for (const gt of c.goats) {
@@ -178,6 +173,15 @@ export function drawCave(
   }
   drawCaver(ctx, f, c, look, T);
   if (c.held) drawCaveGoat(ctx, f, c.held, T);
+  // Its name once found, over whoever found it and whole on the screen, the room ending just past it.
+  if (c.found) {
+    const name = KIND_NAMES[fd.kind];
+    ctx.fillStyle = '#FFF2A8';
+    ctx.font = `800 ${7 * k * textScale()}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
+    ctx.textAlign = 'center';
+    const half = ctx.measureText(name).width / 2 + 8;
+    ctx.fillText(name, Math.max(half, Math.min(W - half, f.X(fd.x - 8))), f.Y(fd.y + 28));
+  }
   drawBonk(ctx, c, f);
 }
 

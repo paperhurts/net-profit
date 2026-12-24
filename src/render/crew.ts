@@ -245,7 +245,8 @@ function weapon(
     ctx.strokeStyle = `rgba(255,255,255,${0.5 * swing})`;
     ctx.lineWidth = 3 * Z;
     ctx.beginPath();
-    ctx.arc(x, y, len, a - 0.9, a, false);
+    if (dir > 0) ctx.arc(x, y, len, a - 0.9, a, false);
+    else ctx.arc(x, y, len, Math.PI - a, Math.PI - a + 0.9, false);
     ctx.stroke();
   }
 }

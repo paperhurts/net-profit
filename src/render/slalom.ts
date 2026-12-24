@@ -81,8 +81,11 @@ function patch(
   x1: number,
   fill: string,
 ): void {
-  const p = at(v, x0, y, z0);
-  const q = at(v, x1, y, z0);
+  // Cut off where it goes under the camera: ice still being slid on used to vanish whole.
+  const near = Math.max(z0, v.cz + 0.41);
+  if (z1 <= near) return;
+  const p = at(v, x0, y, near);
+  const q = at(v, x1, y, near);
   const r = at(v, x1, y, z1);
   const s = at(v, x0, y, z1);
   if (!p || !q || !r || !s) return;
@@ -846,7 +849,7 @@ export function drawSlalom(
         ? cardTop(H * 0.3, top) + (OVER_DEEP + 22) * K
         : barsEnd(top) + 34;
   drawPops(ctx, W, popsY, pops);
-  if (sl.howTo) drawHowTo(ctx, W, H, top);
+  if (sl.howTo) drawHowTo(ctx, W, H, top, `The ${sl.run.name}`);
   else if (sl.state === 'ready' || (sl.state === 'ski' && sl.t < 0.7))
     drawCount(ctx, W, H, sl, top);
   if (sl.state === 'done') drawSkiOver(ctx, W, H, sl, best, top);
@@ -954,7 +957,13 @@ function drawSnowball(
 }
 
 /** How it goes, on a first run, before the countdown: three lines, and how to skip them. */
-function drawHowTo(ctx: CanvasRenderingContext2D, W: number, H: number, top: number): void {
+function drawHowTo(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  top: number,
+  title: string,
+): void {
   const K = textScale();
   const w = Math.min(320 * K, W - 32);
   const x = (W - w) / 2;
@@ -964,8 +973,8 @@ function drawHowTo(ctx: CanvasRenderingContext2D, W: number, H: number, top: num
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#FFE066';
-  readFont(ctx, 800, 20, FONT, 'The Bunny Slope', w - 24);
-  ctx.fillText('The Bunny Slope', W / 2, y + 26 * K);
+  readFont(ctx, 800, 20, FONT, title, w - 24);
+  ctx.fillText(title, W / 2, y + 26 * K);
   ctx.fillStyle = '#FFF7E6';
   const lines = [
     'Steer through the gates',

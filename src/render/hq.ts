@@ -554,9 +554,10 @@ export function drawRoster(v: DrawView, x: number, y: number, comes: readonly bo
   // A line for each friend, in two columns, and its mark.
   ctx.lineWidth = 1.1 * Z;
   ctx.lineCap = 'round';
+  const rows = Math.max(5, Math.ceil(comes.length / 2));
   comes.forEach((yes, i) => {
-    const u0 = i < 5 ? -0.64 : 0.06;
-    const z = 41.5 - (i % 5) * 4;
+    const u0 = i < rows ? -0.64 : 0.06;
+    const z = 41.5 - (i % rows) * (20 / rows);
     ctx.strokeStyle = '#6A4426';
     ctx.beginPath();
     ctx.moveTo(...at(u0 + 0.2, z));

@@ -17,7 +17,7 @@ import { inTar } from '../world/isle4';
 import type { DrawView, Entity, Layer, World } from './entity';
 import { STUCK_T } from './pals';
 import { pickUp } from './spread';
-import { walkable, walkStep } from './walker';
+import { groundZ, walkable, walkStep } from './walker';
 
 export const WARLOCK_HEARTS = 3;
 /** He keeps this far behind the figure, and walks up to this fast to stay there. */
@@ -287,7 +287,7 @@ export class Warlock implements Entity {
       v.ctx.lineWidth = 1.5 * v.zoom;
       v.ctx.stroke();
     }
-    drawWarlock(v, this.x, this.y, z, {
+    drawWarlock(v, this.x, this.y, z + groundZ(this.x, this.y), {
       h: this.h,
       ph: this.ph,
       gait: this.gait,
@@ -305,7 +305,8 @@ export class Warlock implements Entity {
       const k = b.t / b.dur;
       const x = b.x0 + (b.to.x - b.x0) * k;
       const y = b.y0 + (b.to.y - b.y0) * k;
-      const z = 30 + Math.sin(Math.PI * k) * 14 - k * 16;
+      const up = groundZ(b.x0, b.y0) * (1 - k) + groundZ(b.to.x, b.to.y) * k;
+      const z = up + 30 + Math.sin(Math.PI * k) * 14 - k * 16;
       ctx.fillStyle = 'rgba(120,255,150,.35)';
       ctx.beginPath();
       ctx.arc(px(x, y), py(x, y, z), 6 * Z, 0, Math.PI * 2);

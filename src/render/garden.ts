@@ -1299,7 +1299,8 @@ export function gardenPlantSolids(v: DrawView, g: Garden, now: number, timers: b
   });
   // The Moonkoi's mount on the gear shed's front wall, once one has been landed.
   if ((g.koi?.n ?? 0) > 0) {
-    const [mx, my] = fromGarden(GEAR_SHED.u + 14, GEAR_SHED.v + GEAR_SHED.hv + 1);
+    // Up over the door, clear of the keeper beside it, whose face it used to hang across.
+    const [mx, my] = fromGarden(GEAR_SHED.u, GEAR_SHED.v + GEAR_SHED.hv + 3);
     if (v.onScreen(mx, my, 60 * v.zoom))
       out.push({ d: mx + my + 2, f: () => drawKoiMount(v, mx, my, g.koi?.n ?? 0) });
   }
@@ -1474,7 +1475,7 @@ function drawKoiMount(v: DrawView, x: number, y: number, n: number): void {
   const { ctx } = v;
   const Z = v.zoom;
   const sx = v.px(x, y);
-  const sy = v.py(x, y, 15);
+  const sy = v.py(x, y, 36);
   ctx.fillStyle = '#5E3E26';
   ctx.beginPath();
   ctx.roundRect(sx - 14 * Z, sy - 6 * Z, 28 * Z, 12 * Z, 3 * Z);

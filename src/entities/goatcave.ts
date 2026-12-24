@@ -495,10 +495,28 @@ export class GoatCave {
         g.t -= dt;
         const gone = TIP_T + FAINT_T - g.t;
         g.k = Math.min(1, gone / TIP_T);
-        if (g.t <= 0) this.getUp(g);
+        if (g.t <= 0) {
+          this.getUp(g);
+          this.backOver(g);
+        }
         break;
       }
     }
+  }
+
+  /**
+   * Up again on the far side of the fondue, with too few left on the door's side (one to climb by, one to cross by) and
+   * the figure not over there with it, a goat finds its own way back to where it started. Thrown across, it used to stay
+   * there for good, and the room could not be finished.
+   */
+  private backOver(g: CaveGoat): void {
+    const p = this.room.pit;
+    if (!p || g.x < p.x1 || this.x > p.x0 || this.found) return;
+    if (this.goats.filter((o) => o.x < p.x1).length >= 2) return;
+    g.x = g.sx;
+    g.y = g.sy;
+    g.state = 'pause';
+    g.t = 1;
   }
 
   /** Over it goes, lying stiff the way it was going, and it startles a goat standing right where it falls. */

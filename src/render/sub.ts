@@ -88,7 +88,7 @@ export function drawSub(
   ctx.translate(sx, sy);
   ctx.scale(d.face, 1);
   // Nose down a little going down, up going up.
-  ctx.rotate(Math.max(-0.25, Math.min(0.25, d.vy / 400)) * d.face);
+  ctx.rotate(Math.max(-0.25, Math.min(0.25, d.vy / 400)));
   // The propeller at the back, spinning: its blades flick round.
   const spin = d.kick * 3;
   ctx.fillStyle = STEEL;

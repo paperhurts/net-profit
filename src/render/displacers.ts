@@ -131,7 +131,7 @@ function beast(ctx: CanvasRenderingContext2D, b: Displacer, T: number): void {
   ctx.globalAlpha = a0;
   if (b.state !== 'prowl') {
     ctx.fillStyle = '#F4F0E6';
-    for (const tx of [5.2, 7.2]) {
+    for (const tx of [hx + 3.6, hx + 5.6]) {
       ctx.beginPath();
       ctx.moveTo(tx, hy + 3);
       ctx.lineTo(tx + 0.7, hy + 5.4);
