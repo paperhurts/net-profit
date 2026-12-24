@@ -13,6 +13,7 @@
  * are: they already follow you.
  */
 
+import { own } from '../core/own';
 import { decode, encode, type Stroke } from './doodle';
 import { type Egg, type EggFrom, eggDue, HATCHLING_ART, HATCHLING_NAMES, parseEggs } from './eggs';
 import {
@@ -231,7 +232,7 @@ export function parsePets(v: unknown): PetSave {
       if (!o || typeof o !== 'object') continue;
       const r = o as Record<string, unknown>;
       // Its own names only: "constructor" is in every object, and a pet of that kind froze the game on every load.
-      const sp = typeof r.sp === 'string' && Object.hasOwn(HATCHLING_NAMES, r.sp) ? r.sp : '';
+      const sp = typeof r.sp === 'string' && own(HATCHLING_NAMES, r.sp) ? r.sp : '';
       const id = whole(r.id);
       if (!sp || p.hatched.some((q) => q.id === id)) continue;
       const h: HatchedPet = {

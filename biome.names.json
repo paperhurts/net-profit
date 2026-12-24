@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "root": true,
-  "files": { "includes": ["src/main.js"] },
+  "files": { "includes": ["src/main.js"], "maxSize": 8388608 },
   "formatter": { "enabled": false },
   "assist": { "enabled": false },
   "linter": {

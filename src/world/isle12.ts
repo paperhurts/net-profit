@@ -66,6 +66,9 @@ export function berth12(k: number): { x: number; y: number; h: number } {
 const [LX, LY] = fromSkull(0, PIER12.v1 - 62);
 /** Where the figure lands, near the pier's end. */
 export const LANDING12 = { x: LX, y: LY } as const;
+const [EX, EY] = fromSkull(0, PIER12.v1 - 12);
+/** The pier's end, by the bow: the way back aboard is there too, not only up where it landed. */
+export const BOARD12 = { x: EX, y: EY } as const;
 const [CX, CY] = fromSkull(-40, PIER12.v0 + 10);
 /** The crates the hold is sold into, by the pier's root. */
 export const CRATES12 = { x: CX, y: CY } as const;

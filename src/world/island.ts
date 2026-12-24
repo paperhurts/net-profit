@@ -92,6 +92,29 @@ export const BEACH = {
   y: IY + BV * (IR + BRIDGE_SPAN + 74),
   r: 86,
 } as const;
+/** How far out along the bridge's line its beach is. */
+const BEACH_OUT = IR + BRIDGE_SPAN + 74;
+/**
+ * The way to (tx, ty) for something kept this far (pad) off the Ten Cent Bridge and its beach: there, or, where the span
+ * is in between, out past the beach first. The corner between the two is a trap otherwise: a pirate on its way off sailed
+ * into it and stayed for good, and no pirate ever came again.
+ */
+export function roundBridge(x: number, y: number, tx: number, ty: number, pad: number): Point {
+  // Along the bridge's line from the island's middle, and off to its side.
+  const a = (x - IX) * BU + (y - IY) * BV;
+  const o = -(x - IX) * BV + (y - IY) * BU;
+  const ta = (tx - IX) * BU + (ty - IY) * BV;
+  const to = -(tx - IX) * BV + (ty - IY) * BU;
+  if (o * to >= 0) return [tx, ty];
+  const tip = BEACH_OUT + BEACH.r + pad;
+  const over = a + ((ta - a) * o) / (o - to);
+  if (over < 0 || over > tip) return [tx, ty];
+  const at = (u: number, v: number): Point => [IX + BU * u - BV * v, IY + BV * u + BU * v];
+  const side = o > 0 ? 1 : -1;
+  // Out alongside the beach on its own side, and then across beyond it.
+  return a < BEACH_OUT ? at(BEACH_OUT + 6, side * (BEACH.r + pad + 14)) : at(tip + 26, -side * 16);
+}
+
 /** Circles along the span that hulls are pushed off. */
 export const BRIDGE_BUMPS: readonly Point[] = Array.from({ length: 7 }, (_, i): Point => {
   const r = IR + 14 + i * 32;

@@ -4,6 +4,7 @@
  * gives nothing of the surprise away. The fainting goat is found the moment you meet the island's herds; the others in
  * the cave and about the island (data/goatcave.ts KIND_NAMES; the kinds found are kept in the save as goat.kinds).
  */
+import { own } from '../core/own';
 import { type GoatKind, KIND_NAMES } from '../data/goatcave';
 
 /** The kinds, in the Almanac's order: the commonest first, the G.O.A.T. last. */
@@ -79,7 +80,7 @@ export function kindsFound(seen: boolean, kinds: readonly string[] | undefined):
   const out = new Set<GoatKind>();
   if (!seen) return out;
   out.add('fainting');
-  for (const k of kinds ?? []) if (Object.hasOwn(KIND_NAMES, k)) out.add(k as GoatKind);
+  for (const k of kinds ?? []) if (own(KIND_NAMES, k)) out.add(k as GoatKind);
   return out;
 }
 

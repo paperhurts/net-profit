@@ -23,6 +23,7 @@ import {
   nearestEdgeExit,
   pastBuoys,
   pushOut,
+  roundBridge,
   WS,
 } from '../world/island';
 import type { Blipper, DrawView, Entity, Layer, World } from './entity';
@@ -195,8 +196,7 @@ export class Pirate implements Entity {
     }
     {
       const ar = around(p.x, p.y, tx, ty, IR + 90);
-      tx = ar[0];
-      ty = ar[1];
+      [tx, ty] = roundBridge(p.x, p.y, ar[0], ar[1], 56);
     }
     steerShip(p, tx, ty, speed, 1.7, dt);
     pushOut(p, IX, IY, IR + 60);
