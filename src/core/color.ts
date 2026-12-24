@@ -21,6 +21,9 @@ export function shade(hex: string, f: number): string {
   let r = channel(hex, 1);
   let g = channel(hex, 3);
   let b = channel(hex, 5);
+  // A colour that has been shaded already (a box's side, shaded again for each of its faces): it came out near black.
+  const was = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(hex);
+  if (was) [r, g, b] = [Number(was[1]), Number(was[2]), Number(was[3])];
   if (f <= 1) {
     r *= f;
     g *= f;

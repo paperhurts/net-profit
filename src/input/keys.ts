@@ -63,11 +63,18 @@ export type KeyTarget = {
 
 /**
  * Wire keydown and keyup on the window into the key set. onInput runs on every steering press. A key typed into a text
- * box steers nothing; a key let go anywhere is let go.
+ * box steers nothing, nor does one pressed while something else is up over the game (busy); a key let go anywhere is let go.
  */
-export function bindKeys(target: KeyTarget, keys: Keys, onInput: () => void): void {
+export function bindKeys(
+  target: KeyTarget,
+  keys: Keys,
+  onInput: () => void,
+  busy: () => boolean = () => false,
+): void {
   target.addEventListener('keydown', (e) => {
     if (typing(e.target)) return;
+    // With a card up over the game the arrows are the card's, to scroll it: they sailed the boat off behind it.
+    if (busy()) return;
     // Cmd+A and the like are the browser's: a Mac never says the A of one was let go, and the boat went round and round.
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();

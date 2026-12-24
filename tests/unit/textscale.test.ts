@@ -101,7 +101,7 @@ describe('the words drawn on a canvas, at the text size', () => {
     expect(px(normal.fonts.get('Bunny Slope'))).toBe(13);
     expect(px(normal.fonts.get('The Bunny Slope'))).toBe(20);
     expect(px(normal.fonts.get('Steer through the gates'))).toBe(15);
-    expect(skiDrop(780, 106)).toBe(0);
+    expect(skiDrop(780, 106, 390)).toBe(0);
     setTextScale(1.5);
     const bigger = fontCtx(390);
     drawSlalom(bigger.ctx, 390, 780, sl, look, 0, 225);
@@ -112,9 +112,9 @@ describe('the words drawn on a canvas, at the text size', () => {
     for (const [word, font] of bigger.fonts)
       expect(px(font), word).toBeGreaterThanOrEqual(px(normal.fonts.get(word)));
     // The bars end at 225 + 66 x 1.5: the horizon, at 27% of the screen at Normal, is just under them.
-    expect(780 * 0.27 + skiDrop(780, 225)).toBe(225 + 99 + 8);
+    expect(780 * 0.27 + skiDrop(780, 225, 390)).toBe(225 + 99 + 8);
     // A screen tall enough that the bars still end over the horizon moves nothing.
-    expect(skiDrop(2000, 225)).toBe(0);
+    expect(skiDrop(2000, 225, 390)).toBe(0);
   });
 
   it('grow on the Treehouse Climb: its clock, its stage and how it goes; the stage starts under the deeper bars, the pegs on a row of their own', () => {

@@ -14,6 +14,7 @@
  * half, and the surf came in: the mid wash that says water on any speaker.
  */
 import type { Phase } from '../world/daycycle';
+import { isAsleep } from './sfx';
 
 /* ---------- pure helpers ---------- */
 
@@ -616,6 +617,7 @@ export class Ambience {
 
   /** A songbird by the pond sings a phrase: clear sines sliding through its notes, each one shaped on its own. */
   songbird(kind: number, pan: number, vol: number): void {
+    if (isAsleep()) return;
     if (vol <= 0) return;
     const { g, p, t } = this.voice(pan);
     g.gain.value = 1;
@@ -646,6 +648,7 @@ export class Ambience {
    * into the whales' echo, so it carries over the water the way theirs does.
    */
   mermaidNote(note: number, seconds: number, pan: number, vol: number, siren = false): void {
+    if (isAsleep()) return;
     if (vol <= 0) return;
     const ctx = this.ctx;
     const t = ctx.currentTime;
@@ -687,6 +690,7 @@ export class Ambience {
 
   /** A shell sings back: a bell on one of their four notes, a sine and a soft octave ringing away. */
   shellNote(note: number, vol: number): void {
+    if (isAsleep()) return;
     if (vol <= 0) return;
     const f = MER_NOTES[note] ?? (MER_NOTES[0] as number);
     const { g, p, t } = this.voice(0);

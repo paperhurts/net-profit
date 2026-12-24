@@ -685,8 +685,12 @@ function barsEnd(top: number): number {
  * run, where the gates ahead are first seen: so the horizon, and the run with it, starts under the bars instead.
  * Nothing at Normal.
  */
-export function skiDrop(H: number, top: number): number {
-  return textScale() > 1 ? Math.max(0, barsEnd(top) + 8 - H * 0.27) : 0;
+export function skiDrop(H: number, top: number, W: number): number {
+  if (textScale() <= 1) return 0;
+  // Never so low that the skier's own feet (drawn 0.72 of the run's scale under the horizon) go off the bottom, as they
+  // did with the phone on its side.
+  const room = Math.max(0, H * 0.73 - 0.72 * Math.min(W, H) - 8);
+  return Math.min(room, Math.max(0, barsEnd(top) + 8 - H * 0.27));
 }
 /** A card's top: where it was, or with bigger words under the bars if they reach past that. */
 function cardTop(y: number, top: number): number {
@@ -711,7 +715,7 @@ export function drawSlalom(
     W,
     H,
     f: Math.min(W, H),
-    y0: H * 0.27 + skiDrop(H, top),
+    y0: H * 0.27 + skiDrop(H, top, W),
     cx: sl.x * 0.8,
     cy: CAM_UP + sl.y * 0.5,
     cz: sl.z - CAM_BACK,
@@ -1250,7 +1254,7 @@ function drawCount(
   ctx.font = `800 ${Math.round(size)}px ${FONT}`;
   ctx.lineWidth = 8;
   ctx.strokeStyle = 'rgba(20,40,70,.65)';
-  const y = H * 0.4 + skiDrop(H, top);
+  const y = H * 0.4 + skiDrop(H, top, W);
   ctx.strokeText(text, W / 2, y);
   ctx.fillStyle = n ? '#FFF7E6' : '#FFE066';
   ctx.fillText(text, W / 2, y);

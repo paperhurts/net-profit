@@ -18878,3 +18878,92 @@ test('text size: a message that comes as the shop slides up is on its boards, no
   expect((box?.y ?? 9999) + (box?.height ?? 0)).toBeLessThan(780);
   expect(errors).toEqual([]);
 });
+
+test('a click belongs to what was pressed: a tap that sends a message away presses nothing under it', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    trip: { x: 1500, y: 1500, h: 0.6, clock: 0.3, hold: [] },
+  });
+  const out = await page.evaluate(() => {
+    const hits: string[] = [];
+    const b = document.createElement('button');
+    b.innerHTML = '<i>Buy</i>';
+    document.body.append(b);
+    b.addEventListener('click', () => hits.push('bought'));
+    const at = { bubbles: true, clientX: 200, clientY: 300, pointerId: 1, isPrimary: true };
+    const click = { bubbles: true, cancelable: true, detail: 1 };
+    // Down on the message, which has gone by the time the finger lifts: the click lands on what was under it.
+    const toast = document.getElementById('toast') as HTMLElement;
+    toast.dispatchEvent(new PointerEvent('pointerdown', at));
+    toast.dispatchEvent(new PointerEvent('pointerup', at));
+    b.dispatchEvent(new MouseEvent('click', click));
+    // Down on the button's word and up on the button is a press of the button.
+    b.firstElementChild?.dispatchEvent(new PointerEvent('pointerdown', at));
+    b.dispatchEvent(new PointerEvent('pointerup', at));
+    b.dispatchEvent(new MouseEvent('click', click));
+    b.remove();
+    return hits;
+  });
+  expect(out).toEqual(['bought']);
+  expect(errors).toEqual([]);
+});
+
+test('with a card up over the game the arrows are the card’s, and the boat stays where it is', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    trip: { x: 1500, y: 1500, h: 0.6, clock: 0.3, hold: [] },
+  });
+  await page.evaluate(() => {
+    (document.getElementById('charCard') as HTMLElement).hidden = false;
+  });
+  const at = () => page.evaluate(() => [window.__np.boat.x, window.__np.boat.y]);
+  const from = await at();
+  await page.keyboard.down('w');
+  await page.waitForTimeout(500);
+  expect(await at()).toEqual(from);
+  await page.evaluate(() => {
+    (document.getElementById('charCard') as HTMLElement).hidden = true;
+  });
+  await page.keyboard.up('w');
+  await page.keyboard.down('w');
+  await expect.poll(async () => (await at())[0]).not.toBe(from[0]);
+  await page.keyboard.up('w');
+  expect(errors).toEqual([]);
+});
+
+test('down on a dive, a tap in the middle of the screen does not feed the cat up on the boat', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    isle3Stage: 4,
+    isle6Stage: 2,
+    trenchSeen: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    build: 3,
+    isle2Seen: true,
+    isle3Seen: true,
+    trip: { x: 1250 + 60, y: -620 + 40, h: 2.5, clock: 0.3, hold: [4, 0, 0, 0, 2] },
+  });
+  await page.locator('#diveBtn').click();
+  await page.waitForTimeout(400);
+  const total = () => page.evaluate(() => window.__np.hold);
+  expect(await total()).toBe(6);
+  for (const [x, y] of [
+    [195, 370],
+    [195, 385],
+    [200, 360],
+    [190, 395],
+  ] as const)
+    await page.mouse.click(x, y);
+  await page.waitForTimeout(200);
+  expect(await total()).toBe(6);
+  expect(errors).toEqual([]);
+});

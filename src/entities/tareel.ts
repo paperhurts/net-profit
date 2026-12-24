@@ -94,6 +94,8 @@ export class TarEel implements Entity {
   from: Pt = { x: 0, y: 0 };
   /** Where its head has been, newest first, for its back behind it. */
   readonly trail: Pt[] = [];
+  /** Where it may swim: puts a point back on the tar, off the rock and in from the edges. Anywhere, if it is not set. */
+  water: ((p: Pt) => void) | null = null;
   onRise: (() => void) | null = null;
   onAim: (() => void) | null = null;
   onBite: ((hit: boolean) => void) | null = null;
@@ -207,11 +209,15 @@ export class TarEel implements Entity {
         this.round = (boat.h ?? 0) + 0.9;
         this.x = boat.x + Math.cos(this.round) * EEL_RISE_OFF;
         this.y = boat.y + Math.sin(this.round) * EEL_RISE_OFF;
+        this.water?.(this);
         this.h = this.round + Math.PI / 2;
         // All its length lies out behind its head under the tar, so its back breaks the tar all along at once.
         this.trail.length = 0;
-        for (let s = 0; s <= EEL_LEN; s += 12)
-          this.trail.push({ x: this.x - Math.cos(this.h) * s, y: this.y - Math.sin(this.h) * s });
+        for (let s = 0; s <= EEL_LEN; s += 12) {
+          const p = { x: this.x - Math.cos(this.h) * s, y: this.y - Math.sin(this.h) * s };
+          this.water?.(p);
+          this.trail.push(p);
+        }
         this.set('rise');
         this.onRise?.();
       }
@@ -347,6 +353,7 @@ export class TarEel implements Entity {
 
   /** Where its head is, onto the trail its back follows, every so far; as long as it is, no more. */
   private note(): void {
+    this.water?.(this);
     const last = this.trail[0];
     if (last && Math.hypot(last.x - this.x, last.y - this.y) < 12) return;
     this.trail.unshift({ x: this.x, y: this.y });

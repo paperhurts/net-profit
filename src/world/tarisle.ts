@@ -8,6 +8,7 @@
  */
 
 import { METAL_BRIDGE, NORTH_EDGE } from './metalbridge';
+import { TAR_SEA } from './tarsea';
 
 /** The island: its middle and how far its shore runs out. */
 export const TAR_ISLE = { x: METAL_BRIDGE.x - 1500, y: NORTH_EDGE - 3800, r: 440 } as const;
@@ -77,6 +78,20 @@ export function atIsleBerth(b: { x: number; y: number; v: number }): boolean {
     Math.abs(b.v) < ISLE_BERTH_STOP &&
     Math.hypot(b.x - ISLE_BERTH.x, b.y - ISLE_BERTH.y) < ISLE_BERTH_REACH
   );
+}
+
+/** Something swimming in the tar kept in it: this far in from its edges and off the island's rock. */
+export const SWIM_OFF = 46;
+export function keepInTar(p: { x: number; y: number }): void {
+  p.x = Math.min(TAR_SEA.x1 - SWIM_OFF, Math.max(TAR_SEA.x0 + SWIM_OFF, p.x));
+  p.y = Math.min(TAR_SEA.y1 - SWIM_OFF, Math.max(TAR_SEA.y0 + SWIM_OFF, p.y));
+  const dx = p.x - TAR_ISLE.x;
+  const dy = p.y - TAR_ISLE.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const R = shoreR(Math.atan2(dy, dx)) + SWIM_OFF;
+  if (d >= R) return;
+  p.x = TAR_ISLE.x + (dx / d) * R;
+  p.y = TAR_ISLE.y + (dy / d) * R;
 }
 
 /** A hull kept off the island's rock and its jetty: pushed back out to its shore or its side, its speed taken off. */

@@ -209,9 +209,9 @@ export class Pal implements Entity {
   /** It was hurt; out says it is worn out. */
   onHurt: ((out: boolean) => void) | null = null;
   /** The cat gives the figure a heart back. */
-  onHeal: (() => void) | null = null;
+  onHeal: (() => unknown) | null = null;
   /** The cat, fed tuna, gives a companion back what it lost; the game says how. */
-  onHealPal: ((who: object) => void) | null = null;
+  onHealPal: ((who: object) => unknown) | null = null;
   /** The bones raise a ghost and a skeleton here, or the necromancer his hamster; the game calls them up. */
   onRaise: ((x: number, y: number) => void) | null = null;
   /** Whether they may raise now: the game says whether the last ones are gone. */
@@ -329,7 +329,9 @@ export class Pal implements Entity {
 
   /** The figure has lost a heart: the cat will give one back, if it has a heal and is with it. */
   noticeHurt(): void {
-    if (this.kind !== 'cat' || this.state !== 'with' || this.heals <= 0 || this.healT >= 0) return;
+    if (this.kind !== 'cat' || this.state !== 'with' || this.heals <= 0) return;
+    // You first: one it was about to give a companion waits.
+    if (this.healT >= 0 && !this.healWho) return;
     this.healT = HEAL_DELAY;
     this.healWho = null;
   }
@@ -410,15 +412,19 @@ export class Pal implements Entity {
     if (this.healT >= 0) {
       this.healT -= dt;
       if (this.healT < 0 && this.heals > 0 && this.state === 'with') {
-        this.heals--;
-        if (this.healWho) this.onHealPal?.(this.healWho);
-        else this.onHeal?.();
+        // Spent only if it healed somebody: the heart may be back already, or the companion gone to rest.
+        const did = this.healWho ? this.onHealPal?.(this.healWho) : this.onHeal?.();
+        if (did !== false) this.heals--;
         this.healWho = null;
         // The tuna is spent with the last of its heals.
         if (this.heals <= 0) this.tuna = false;
       }
     }
-    if (!this.free) return;
+    if (!this.free) {
+      // Not yours after all (the Forgotten One's bones, his room left before it was won): it does not stand there for good.
+      if (this.state === 'with') this.state = 'away';
+      return;
+    }
     if (this.kind === 'parrot') {
       this.parrot(dt, w);
       return;
