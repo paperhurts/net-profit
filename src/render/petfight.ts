@@ -9,12 +9,14 @@ import type { DrawView } from '../entities/entity';
 import {
   BITE_T,
   CHARGE_W,
+  CURL_T,
   type Fighter,
   laneLen,
   type PetFight,
   POUNCE_T,
   RING_R,
 } from '../entities/petfight';
+import { TIP_T } from '../entities/petwalk';
 import { drawStun } from './battlefx';
 import { drawWalking, PET_SIZE } from './petsys';
 
@@ -118,11 +120,14 @@ export function drawFighter(
   if (p.hurt > 0 && Math.floor(p.hurt * 16) % 2 === 0) return;
   // Leaping, it is in the air.
   const lift = p.pounce > 0 ? Math.sin((1 - p.pounce / POUNCE_T) * Math.PI) * 12 : 0;
-  drawWalking(v, r, wx, wy, z + lift, p.h, T * 7, p.walk, 0, 1);
+  // The pygmy goat's curl is a faint: over on its back, legs up, as it goes when it walks with you, and no shell.
+  const faints = r.painted === 'pygmygoat';
+  const faint = faints && p.curl > 0 ? Math.min(1, (CURL_T - p.curl) / TIP_T, p.curl / TIP_T) : 0;
+  drawWalking(v, r, wx, wy, z + lift, p.h, T * 7, p.walk, 0, 1, 1, faint);
   const sx = v.px(wx, wy);
   const sy = v.py(wx, wy, z);
   const Z = v.zoom;
-  if (p.curl > 0) {
+  if (p.curl > 0 && !faints) {
     ctx.save();
     ctx.globalAlpha = 0.85;
     ctx.fillStyle = 'rgba(122,86,52,.55)';

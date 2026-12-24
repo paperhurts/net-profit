@@ -240,7 +240,11 @@ export class Heron implements Entity {
       return;
     }
     this.stunT = Math.max(0, this.stunT - dt);
-    if (this.stunT > 0) return;
+    if (this.stunT > 0) {
+      // Held, his aim and his staff wait with him, and then go on.
+      if (this.state === 'aim' || this.state === 'cast') this.t -= dt;
+      return;
+    }
     this.h = Math.atan2(f.y - this.y, f.x - this.x);
     // Stalk: keep his distance, him and every copy, each from its own side.
     this.stalk(this, f, 0, dt);

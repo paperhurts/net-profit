@@ -103,6 +103,32 @@ export const ORB_TOUCH = onWall(BRIDGE_ROOF, Math.PI * 0.25, room(BRIDGE_ROOF).r
 /** Won in stealth mission 1, the chemistry boat, tied up in the tar off the dock's right-hand rail. */
 export const CHEM_BOAT = onWall(BRIDGE_TARDOCK, Math.PI * 1.42, -76);
 export const CHEM_BOAT_LOOK = onWall(BRIDGE_TARDOCK, Math.PI * 1.42, 22);
+/** The science room's two benches, against its back wall, and the way each one faces. */
+export const BENCHES = [1.12, 1.5].map((a) => ({ a, ...onWall(BRIDGE_SCIENCE, Math.PI * a, 26) }));
+
+/** A thing on the floor: its box, for the figure to go round, and the depth it is drawn at. */
+const thing = (p: Pt, hx: number, hy: number, back = 0, front = hy) => ({
+  x0: p.x - hx,
+  y0: p.y - hy,
+  x1: p.x + hx,
+  y1: p.y + front,
+  d: p.x + p.y + back,
+});
+/** What stands on the floor inside, too big to walk through (entities/walker.ts PROPS). */
+export const BRIDGE_BOXES = [
+  thing(SCOPE_IN, 13, 13),
+  thing(LADDER_UP, 8, 8),
+  thing(BED_IN, 24, 13, 12, 15),
+  thing(MIRROR_IN, 8, 4),
+  ...BENCHES.map((b) => thing(b, 16, 16, 10)),
+  thing(SCIENTIST, 6, 6),
+  thing(HOLO, 18, 18),
+  thing(TANK, 15, 15, 13),
+  thing(ORB_ROOF, 18, 18),
+];
+/** The monkey's cage, there only once the monkey is in it: its box, and how near its middle the figure may come. */
+export const CAGE_BOX = thing(MONKEY_CAGE, 18, 18, 14);
+export const CAGE_SOLID = 22;
 
 /** Things you can use inside the bridge, by the button's action. */
 export const BRIDGE_THINGS: readonly { room: number; at: Pt; act: string }[] = [

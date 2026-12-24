@@ -225,6 +225,8 @@ export class PetFight {
       for (const p of [this.you, this.foe]) {
         p.hurt = Math.max(0, p.hurt - dt);
         p.biteT = Math.max(0, p.biteT - dt);
+        // And a curl is over: a goat that had only half gone over hung there.
+        p.curl = Math.max(0, p.curl - dt);
       }
       return;
     }
@@ -289,7 +291,8 @@ export class PetFight {
     y.y += y.vy * dt;
     const sp = Math.hypot(y.vx, y.vy);
     y.walk = sp > 6 ? 1 : 0;
-    if (sp > 6 && y.biteT <= 0) y.h = Math.atan2(y.vy, y.vx);
+    // Curled up, or fainted, it does not turn about.
+    if (sp > 6 && y.biteT <= 0 && y.curl <= 0) y.h = Math.atan2(y.vy, y.vx);
   }
 
   private moveFoe(dt: number): void {

@@ -98,6 +98,8 @@ export type ClimbScreen = {
   best: number | undefined;
   cam: number;
   room: number;
+  /** How wide a card may be: on a phone on its side, what the arrows and the jump button leave between them. */
+  wide: number;
   /** The last line of the card at the top: on up to the next stage, or that it is still being built. */
   after: string;
 };
@@ -167,9 +169,10 @@ export function drawClimb(
   const card = c.phase === 'clear' && c.clearT > (s.nest ? NEST_CARD_T : 1.1);
   const K = textScale();
   const over = card && K > 1;
-  if (!over) drawBars(ctx, W, c, top);
+  const told = howToAt(H, top, o.room ?? PAD_ROOM, f);
+  if (!over && !(c.howTo && told.over)) drawBars(ctx, W, c, top);
   drawPops(ctx, W, over ? top + (CLEAR_DEEP + 22) * K : f.top + 30 * K, o.pops ?? []);
-  if (c.howTo) drawHowTo(ctx, W, H, c, f);
+  if (c.howTo) drawHowTo(ctx, W, c, told, o.wide);
   else if (c.phase === 'ready' || (c.phase === 'climb' && c.t < 0.8)) drawReady(ctx, W, f, c);
   if (card) drawClear(ctx, W, c, o.best, o.after ?? '', over ? top : H * 0.3);
 }
@@ -1638,19 +1641,35 @@ function drawPops(
   ctx.globalAlpha = 1;
 }
 
+/** How deep the card of how it goes is, at Normal. */
+const HOWTO_DEEP = 172;
+/** Where it sits, how far its lines are spread, and whether that is over the bars. */
+type HowToAt = { y: number; k: number; over: boolean };
+/**
+ * With bigger words on a short phone how it goes would reach down under the arrows and the jump button. It takes the
+ * bars' place there, as the card at the top of a stage does, and its lines close up as far as they must, no nearer than
+ * at Normal.
+ */
+function howToAt(H: number, top: number, room: number, f: ClimbFrame): HowToAt {
+  const K = textScale();
+  const y = cardTop(H * 0.3, f);
+  const foot = H - room - 4;
+  if (K <= 1 || y + HOWTO_DEEP * K <= foot) return { y, k: K, over: false };
+  return { y: top, k: clamp((foot - top) / HOWTO_DEEP, 1, K), over: true };
+}
+
 function drawHowTo(
   ctx: CanvasRenderingContext2D,
   W: number,
-  H: number,
   c: Climb,
-  f: ClimbFrame,
+  { y, k: K }: HowToAt,
+  wide = Infinity,
 ): void {
-  const K = textScale();
-  const w = Math.min(320 * K, W - 32);
+  // No narrower than at Normal, where it fits.
+  const w = Math.min(320 * textScale(), W - 32, Math.max(320, wide));
   const x = (W - w) / 2;
-  const y = cardTop(H * 0.3, f);
   ctx.fillStyle = 'rgba(42,30,18,.8)';
-  box(ctx, x, y, w, 172 * K);
+  box(ctx, x, y, w, HOWTO_DEEP * K);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#FFE066';

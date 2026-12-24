@@ -137,9 +137,9 @@ export const BABY_AHEAD = 30;
 export const LEAP_T = 0.8;
 export const LEAP_H = 18;
 export const LEAP_EVERY = 4.5;
-/** The bones raise their ghost and skeleton once a fight is on, and again this long after, if those are gone. */
+/** The bones raise their ghost and skeleton once a fight is on, and again this long after the last of them is beaten. */
 export const RAISE_EVERY = 12;
-/** The necromancer raises his hamster once a fight is on, and again this long after, if it has fallen. */
+/** The necromancer raises his hamster once a fight is on, and again this long after it is beaten. */
 export const HAMSTER_EVERY = 10;
 /** Blinking this long after a hit; worn out, resting this long. */
 export const PAL_INVULN = 1;
@@ -325,6 +325,11 @@ export class Pal implements Entity {
   /** A fight has begun: the cat has at least its two heals again. */
   newFight(): void {
     this.heals = Math.max(this.heals, HEALS);
+  }
+
+  /** The last of what it raised is beaten (the game says so): the next comes its while after that. */
+  raisedBeaten(): void {
+    this.raiseCd = this.kind === 'necro' ? HAMSTER_EVERY : RAISE_EVERY;
   }
 
   /** The figure has lost a heart: the cat will give one back, if it has a heal and is with it. */
