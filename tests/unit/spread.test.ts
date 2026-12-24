@@ -15,10 +15,10 @@ import {
   SPREAD_GAP,
   SPREAD_NEAR,
   SPREAD_SPEED,
+  settingOff,
   spreadOut,
 } from '../../src/entities/spread';
-import { walkable, walkStep } from '../../src/entities/walker';
-import { LANDING6 } from '../../src/world/isle6';
+import { DOCKS, type Dock, walkable, walkStep } from '../../src/entities/walker';
 
 const DT = 1 / 60;
 const move = (b: { x: number; y: number }, dx: number, dy: number) => {
@@ -26,33 +26,57 @@ const move = (b: { x: number; y: number }, dx: number, dy: number) => {
   b.y += dy;
 };
 
-describe('ten ashore at once on a narrow pier', () => {
-  /** Pairs standing on each other two seconds after they all step off where the boat ties up at island 6. */
-  const heaped = (all: boolean) => {
-    const at = { ...LANDING6 };
-    const list = Array.from({ length: 10 }, (_, i) => ({
+describe('all ashore at once', () => {
+  /** They step off with the figure at a dock and it stands there: how long they stand in each other in the first two
+   * seconds, and how many are still not in their places, or still moving, after eight. */
+  const ashore = (dock: Dock, n: number, part: boolean) => {
+    const at = dock.landing;
+    const list = Array.from({ length: n }, (_, i) => ({
       x: at.x + Math.cos(i * 2.4) * 5,
       y: at.y - 4 - Math.abs(Math.sin(i * 2.4)) * 5,
-    }));
-    const step = (b: { x: number; y: number }, dx: number, dy: number) => walkStep(b, dx, dy, 0);
-    const ok = (dx: number, dy: number) => walkable(at.x + dx, at.y + dy, 0);
-    let sum = 0;
-    for (let i = 0; i < 2 / DT; i++) {
+    })).filter((b) => walkable(b.x, b.y, 5));
+    const step = (b: { x: number; y: number }, dx: number, dy: number) => walkStep(b, dx, dy, 5);
+    const ok = (dx: number, dy: number) => walkable(at.x + dx, at.y + dy, 5);
+    const way = new Map();
+    let heaped = 0;
+    let away = 0;
+    let moved = 0;
+    for (let t = 0; t < 8; t += DT) {
+      const was = list.map((b) => ({ ...b }));
       const places = assignSlots(list, formation(list.length, ok), at);
       formUp(list, places, at, DT, step);
-      const rest = all ? list : list.filter((_, k) => !places[k]);
-      if (rest.length) spreadOut(rest, at, DT, step);
-      let n = 0;
-      list.forEach((a, k) => {
-        for (const b of list.slice(k + 1)) if (Math.hypot(a.x - b.x, a.y - b.y) < 13) n++;
-      });
-      sum += n * DT;
+      if (part) spreadOut(settingOff(list, places, at, DT, way), null, DT, step);
+      if (t < 2)
+        list.forEach((a, k) => {
+          for (const b of list.slice(k + 1))
+            if (Math.hypot(a.x - b.x, a.y - b.y) < 13) heaped += DT;
+        });
+      away = list.filter((b, i) => {
+        const s = places[i];
+        return s && Math.hypot(at.x + s.dx - b.x, at.y + s.dy - b.y) > 4;
+      }).length;
+      moved = list.filter(
+        (b, i) => Math.hypot(b.x - (was[i]?.x ?? 0), b.y - (was[i]?.y ?? 0)) > 0.05,
+      ).length;
     }
-    return sum / 2;
+    return { heaped, away, moved };
   };
 
-  it('keep off each other on the way to their places, not only those with no place', () => {
-    expect(heaped(true)).toBeLessThan(heaped(false) / 2);
+  it('stand in each other half as long as if they just walked off, and get to their places all the same', () => {
+    const sum = {
+      with: { heaped: 0, away: 0, moved: 0 },
+      without: { heaped: 0, away: 0, moved: 0 },
+    };
+    for (const dock of DOCKS)
+      for (const n of [1, 2, 5, 10])
+        for (const k of ['with', 'without'] as const) {
+          const r = ashore(dock, n, k === 'with');
+          for (const m of ['heaped', 'away', 'moved'] as const) sum[k][m] += r[m];
+        }
+    expect(sum.with.heaped).toBeLessThan(sum.without.heaped / 2);
+    // Kept apart for good, a few never got by the rest on a narrow pier, or round the figure, and shivered there.
+    expect(sum.with.away).toBeLessThanOrEqual(sum.without.away + 1);
+    expect(sum.with.moved).toBeLessThanOrEqual(sum.without.moved);
   });
 });
 

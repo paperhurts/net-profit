@@ -204,7 +204,7 @@ import { nearPetHouse, PET_HOUSE, PET_HOUSE_COST, PET_HOUSE_FROM, PET_HOUSE_MID,
 import { nextSpear, spearAt } from './data/spear';
 import { drivePrize, HARPOON_LEVEL, HARPOON_POWER, HARPOON_RANGE, HARPOON_RELOAD, noDriven, RESOLVE, TROPHY } from './data/harpoon';
 import { HP_MAX, HURT, hurt, mend, SPIT, SWALLOW } from './data/health';
-import { assignSlots, formation, formUp, spreadOut } from './entities/spread';
+import { assignSlots, formation, formUp, settingOff, spreadOut } from './entities/spread';
 import { setWalkLand, dockAt, HOME_DOCK, ISLE2_DOCK, ISLE3_DOCK, ISLE6_DOCK, ISLE7_DOCK, ISLE8_DOCK, ISLE10_DOCK, ISLE11_DOCK, ISLE12_DOCK, ENDLESS_P_DOCK, ENDLESS_N_DOCK, GARDEN_DOCK, GOAT_DOCK, TOMB_DOCK, tarDock, WALK_DROP, WALK_FULL, WALK_ZOOM, Walker, groundZ, onLand as landAt, walkable, walkerDepth, walkStep } from './entities/walker';
 import { CAMP, CHEST, DOCK2, FIRE, HUTS, ISLE2, NAGA_CAGE, PALMS2, POST, TOTEM, TOWER } from './world/isle2';
 import { DIVE3, DOCK3, DOOR3, ISLE3, MAT, onPlanks, pushOffTown, TRADER_MID } from './world/isle3';
@@ -2249,8 +2249,8 @@ function spreadPals(dt){ const step = (b, dx, dy) => walkStep(b, dx, dy, build),
   const list = walker.state === 'ashore' ? all.filter(b => b === tarling ? tarling.with : b.shown) : [];
   palsAshore = list.length;
   for (const b of all) if (!list.includes(b)){ b.heelAt = null; b.lead = null; }
-  if (!list.length) return;
-  if (inFight()){ for (const b of list){ b.heelAt = null; b.lead = null; } spreadOut(list, walker, dt, step); return; }
+  if (!list.length){ palsWay.clear(); return; }
+  if (inFight()){ palsWay.clear(); for (const b of list){ b.heelAt = null; b.lead = null; } spreadOut(list, walker, dt, step); return; }
   // In Tomb Island's maze the corridors are one wide: single file along the figure's trail, each further back, rather
   // than spreading round it, which only shoved them into the walls and onto each other.
   if (floor < 0 && walker.dock === TOMB_DOCK && inMaze16(walker.x, walker.y)){ list.sort((a, b) => size(a) - size(b));
@@ -2262,10 +2262,12 @@ function spreadPals(dt){ const step = (b, dx, dy) => walkStep(b, dx, dy, build),
   list.sort((a, b) => size(a) - size(b));
   const places = assignSlots(list, formation(list.length, (dx, dy) => walkable(at.x + dx, at.y + dy, build) && !(lawn && inPlot14(at.x + dx, at.y + dy))), at);
   list.forEach((b, i) => { const s = places[i]; b.heelAt = s ? s.r + 8 : null; });
-  // All of them keep off the figure and off each other on the way to their places: on a narrow pier they all go down the
-  // same planks to them, and there is not always a place for everyone.
-  if (lawn || Math.hypot(walker.vx, walker.vy) < 15){ formUp(list, places, at, dt, step); spreadOut(list, lawn ? null : walker, dt, step); }
-  else spreadOut(list, walker, dt, step); }
+  // On a narrow pier there is not a place for everyone: the rest still keep off the figure and off each other. And those
+  // just setting off for their places keep off each other a moment, since they all start from the same few steps.
+  if (lawn || Math.hypot(walker.vx, walker.vy) < 15){ formUp(list, places, at, dt, step); const rest = list.filter((b, i) => !places[i]); if (rest.length) spreadOut(rest, lawn ? null : walker, dt, step);
+    spreadOut(settingOff(list, places, at, dt, palsWay), null, dt, step); }
+  else { palsWay.clear(); spreadOut(list, walker, dt, step); } }
+const palsWay = new Map(); // how long each has been on its way to its place (settingOff)
 let palsAshore = 0;
 /** In Tomb Island's maze, how far behind the figure the first companion keeps, and how far each next one keeps behind it. */
 const MAZE_FILE = 26, MAZE_FILE_GAP = 20;
@@ -2620,11 +2622,12 @@ function lilyCatch(sp){ const at = lilyAt; lilyAt = null; if (!at) return; const
 // hook, and the Moonkoi rises, once a night, caught or lost. The snook's fight, played on foot: the cast button is held
 // to pull and let go when it shakes its head. Landed, it sells for 5,000 at the crates, goes up on the gear shed's wall
 // and drops a moonpetal vine's seed, which the stall never sells.
-let koiNow = null, koiPull = false, koiHeld = false, koiPullSmooth = 0, koiAsk = -9;
-function koiCanCast(){ return !!lilyNear() && koiTonight(gardenIsle, day, {phase}) && !!baitOf(gardenIsle, true); }
+let koiNow = null, koiPull = false, koiHeld = false, koiPullSmooth = 0, koiAsk = -9, koiNo = false;
+// (koiNo: asked, and not tapped again, with other bait to fish with: carp then, until the figure leaves the pond.)
+function koiCanCast(){ return !!lilyNear() && !(koiNo && baitOf(gardenIsle)) && koiTonight(gardenIsle, day, {phase}) && !!baitOf(gardenIsle, true); }
 function castForKoi(){
   // Two taps, as digging up a bed is: after dark the button turns to this by itself, under a thumb casting for carp.
-  if (T - koiAsk > 4){ koiAsk = T; sfx.click(); toasts.clear(); toast(`Cast your Moonlit ${CROPS[baitOf(gardenIsle, true).c].fruit} for the Moonkoi? Win or lose, the fruit is gone. Tap again to cast.`, 3200); return; }
+  if (T - koiAsk > 4){ koiAsk = T; sfx.click(); toasts.clear(); toast(`Cast your Moonlit ${CROPS[baitOf(gardenIsle, true).c].fruit} for the Moonkoi? Win or lose, the fruit is gone. Tap again to cast${baitOf(gardenIsle) ? ', or wait a moment to fish for carp' : ''}.`, 3400); return; }
   koiAsk = -9; const f = takeBait(gardenIsle, true); if (!f) return;
   koiRose(gardenIsle, day); koiNow = koiFight(Math.random); koiPull = false; koiPullSmooth = 0; sfx.cast(); save();
   toasts.clear(); toast(`A Moonlit ${CROPS[f.c].fruit} on the hook. Something huge and pale stirs under the lilies\u2026`, 3200, 1); }
@@ -2649,6 +2652,7 @@ function updateLily(dt){
   if (lilyLine.state !== 'idle' && !lilyNear()){ lilyLine.stop(); lilyAt = null; }
   const ev = lilyLine.update(dt, Math.random(), Math.random());
   if (ev === 'nibble') sfx.plip(); else if (ev === 'bite') sfx.strike(); else if (ev === 'away' && lilyAt) addText(lilyAt.x, lilyAt.y, 16, 'It swam off', '#FFF3C4', 14, 1.2);
+  if (!lilyNear()){ koiNo = false; koiAsk = -9; } else if (koiAsk > 0 && T - koiAsk > 4){ koiAsk = -9; koiNo = true; }
   const el = $('lilycast'), show = lilyLine.state !== 'idle' || !!koiNow || !!lilyNear();
   if (show !== lilyShown){ lilyShown = show; el.hidden = !show; }
   if (!show) return;
