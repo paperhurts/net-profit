@@ -15,6 +15,7 @@ import {
 import {
   BITE_REACH,
   CHARGE_W,
+  CURL_T,
   laneLen,
   PetFight,
   READY_T,
@@ -22,6 +23,8 @@ import {
   ROAR_R,
   SLAM_R,
 } from '../../src/entities/petfight';
+import { drawFighter } from '../../src/render/petfight';
+import { fakeView } from './helpers/view';
 
 const DT = 1 / 60;
 const first = TRAINERS[0] as Trainer;
@@ -338,6 +341,41 @@ describe('a pet battle', () => {
           if (play(start(b, s, champ, 1), seeded(seed * 31 + 7))) wins++;
         }
     expect(wins).toBeLessThan(n);
+  });
+
+  it("shows the pygmy goat's special as what it is, a faint: over on its back, with no shell", () => {
+    const f = start('tough', 'curl', first, 1);
+    const drawn = (painted: string, curl: number) => {
+      const { v, calls } = fakeView();
+      f.you.curl = curl;
+      const rig = { strokes: [], x0: 0, y0: 0, x1: 32, y1: 32, legs: new Map(), painted };
+      drawFighter(v, rig, f.you, 0, 0, 0, 0);
+      return calls;
+    };
+    expect(drawn('pygmygoat', 0).rotate ?? 0).toBe(0);
+    const fainted = drawn('pygmygoat', CURL_T / 2);
+    expect(fainted.rotate).toBe(1);
+    expect(fainted.globalAlpha).toBeUndefined();
+    // Any other pet that curls keeps its shell.
+    const cat = drawn('blackcat', 0);
+    const curled = drawn('blackcat', CURL_T / 2);
+    expect(curled.ellipse ?? 0).toBeGreaterThan(cat.ellipse ?? 0);
+  });
+
+  it('lets a curl run out once the fight is over, and never turns about curled up', () => {
+    const f = start('tough', 'curl', first, 1);
+    while (f.phase !== 'fight') f.step(DT, 0, 0);
+    for (let t = 0; t < 0.5; t += DT) f.step(DT, 1, 0);
+    f.special();
+    expect(f.you.curl).toBeGreaterThan(0);
+    const { h } = f.you;
+    for (let t = 0; t < 0.4; t += DT) f.step(DT, -1, 0);
+    expect(f.you.h).toBe(h);
+    f.foe.hp = 0;
+    f.step(DT, 0, 0);
+    expect(f.phase).toBe('over');
+    for (let t = 0; t < CURL_T; t += DT) f.step(DT, 0, 0);
+    expect(f.you.curl).toBe(0);
   });
 
   it('has a trainer with two big moves do them in turn', () => {

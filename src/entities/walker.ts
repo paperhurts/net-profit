@@ -39,6 +39,7 @@ import {
 import { drawDruidForm } from '../render/druidforms';
 import { AQUARIUM, AQUARIUM_FROM, AQUARIUM_MID } from '../world/aquarium';
 import { BASES, polePoint } from '../world/bases';
+import { BRIDGE_BOXES } from '../world/bridgein';
 import {
   berth13,
   DOCK13,
@@ -725,6 +726,8 @@ export const PROPS: readonly Prop[] = [
   ...COLUMNS.map((c) => post([c.x, c.y], c.r * 0.8, c.x + c.y)),
   // The throne, the great tomb and the braziers at the top of Tomb Island's castle.
   ...TOP_BOXES.map((b) => prop(b.x0, b.y0, b.x1, b.y1, b.d)),
+  // The furniture inside the metal bridge.
+  ...BRIDGE_BOXES.map((b) => prop(b.x0, b.y0, b.x1, b.y1, b.d)),
   // The demon dimension's cage.
   prop(
     CAGE.x - CAGE.r,

@@ -9,7 +9,7 @@
  * blow (3 at level 1 would make the Warrior pointless), with 5 at level 5 and 10 at 16 filled in round his 3 and 8;
  * his everyday blow is a mace up close, the Warrior's damage and 1 more against the dead; Holy Light every 8 s, its
  * blind 1.5 s (a boss on the Warrior's stun limit); Protection 2 more hearts for 10 s, every 25 s; Disagreements 1
- * more on each of his next 3 blows within 8 s, every 10 s. "Allies" are only him while the companions stay home.
+ * more on each of his next 3 blows within 8 s, every 10 s. "Allies" are only him: his healing is not for the companions.
  *
  * Here: the numbers, free of the game. His waits live in the Warrior's bag (warrior.ts Fury), so the pepper works.
  */

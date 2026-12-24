@@ -10,6 +10,7 @@ import type { DrawView } from '../entities/entity';
 import {
   BACK_A,
   BED_IN,
+  BENCHES,
   CHEM_BOAT,
   HATCH,
   HOLO,
@@ -19,7 +20,6 @@ import {
   MONKEY_CAGE,
   NEWS_SCREEN,
   ORB_ROOF,
-  onWall,
   type Pt,
   SCIENTIST,
   SCOPE_IN,
@@ -417,10 +417,7 @@ export function bridgeSolids(v: DrawView, i: number, anim: BridgeAnim): Solid[] 
     at(MIRROR_IN, () => drawMirror(v, MIRROR_IN));
   }
   if (i === BRIDGE_SCIENCE) {
-    for (const a of [1.12, 1.5]) {
-      const b = onWall(i, Math.PI * a, 26);
-      at(b, () => drawBench(v, b, a), 10);
-    }
+    for (const b of BENCHES) at(b, () => drawBench(v, b, b.a), 10);
     at(SCIENTIST, () => drawScientist(v, SCIENTIST, anim.talk));
     if (anim.caged) at(MONKEY_CAGE, () => drawMonkeyCage(v, MONKEY_CAGE, anim.rattle ?? 0), 14);
   }
