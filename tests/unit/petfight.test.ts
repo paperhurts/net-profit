@@ -362,6 +362,22 @@ describe('a pet battle', () => {
     expect(curled.ellipse ?? 0).toBeGreaterThan(cat.ellipse ?? 0);
   });
 
+  it('lets a curl run out once the fight is over, and never turns about curled up', () => {
+    const f = start('tough', 'curl', first, 1);
+    while (f.phase !== 'fight') f.step(DT, 0, 0);
+    for (let t = 0; t < 0.5; t += DT) f.step(DT, 1, 0);
+    f.special();
+    expect(f.you.curl).toBeGreaterThan(0);
+    const { h } = f.you;
+    for (let t = 0; t < 0.4; t += DT) f.step(DT, -1, 0);
+    expect(f.you.h).toBe(h);
+    f.foe.hp = 0;
+    f.step(DT, 0, 0);
+    expect(f.phase).toBe('over');
+    for (let t = 0; t < CURL_T; t += DT) f.step(DT, 0, 0);
+    expect(f.you.curl).toBe(0);
+  });
+
   it('has a trainer with two big moves do them in turn', () => {
     const f = start('strong', 'pounce', TRAINERS[2] as Trainer, 3);
     const moves: string[] = [];

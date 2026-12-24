@@ -1383,7 +1383,7 @@ function startSlalom(key){ audio(); if (ski || droneFly || droneFish || ctf) ret
 function placeTrick(){ const drop = skiDrop(H, skiTop, W); $('skiTrick').style.bottom = drop > 0 ? `calc(${Math.max(8, 228 - drop - 78*uiK())/uiK()}px + var(--sab))` : '';
   const r = $('skiTrick').getBoundingClientRect(); skiAt = {x: r.left, y: r.top}; }
 // The text size stepped in the middle of a run or a climb: the way out has moved, and what hangs under it.
-function retop(){ diveTop = hudEnd(); if (ski){ skiTop = wayOutUp('Stop the run', 'ski'); placeTrick(); } if (th){ thTop = wayOutUp('Climb down', 'treehouse'); thRoom = thPadRoom(); }
+function retop(){ diveTop = hudEnd(); if (ski){ skiTop = wayOutUp('Stop the run', 'ski'); placeTrick(); } if (th){ thTop = wayOutUp('Climb down', 'treehouse'); thRoom = thPadRoom(); thWide = thPadWide(); }
   if (droneFly || droneFish) droneTop = wayOutUp('Land the drone', 'drone'); if (gc){ gcTop = wayOutUp('Leave the cave', 'cave'); gcRoom = thPadRoom(); } }
 function updateSlalom(dt){ skiT += dt; const s = ski;
   for (const p of skiPops) p.t += dt;
@@ -1435,7 +1435,7 @@ const rewardSay = (r) => r.kind === 'outfit' ? outfitSay(r.key) : r.kind === 'fl
   : `${HALL_PIECES[r.key].name.replace(/^./, c => c.toUpperCase())} is yours, ${castleHQ ? 'in your trophy hall at Gigantis' : 'for your trophy hall, when you have one'}.`;
 // The Treehouse Climb (entities/treehouse.ts), part eight of the Endless Isle: in at the foot of the pirates' great tree,
 // and it turns side on, a stage a screen, the way Donkey Kong is. The figure waits at the foot meanwhile.
-let th = null, thT = 0, thEndT = 0, thTop = 64, thCam = 0, thRoom = PAD_ROOM, thBest, thStage = 1, thPaid = 0, thUp = [], thChest = 0;
+let th = null, thT = 0, thEndT = 0, thTop = 64, thCam = 0, thRoom = PAD_ROOM, thWide = Infinity, thBest, thStage = 1, thPaid = 0, thUp = [], thChest = 0;
 // The stages whose how it goes has been shown this session; and every stage up the tree, built or not, for the card.
 const thTold = new Set();
 const TH_NAMES = ['Barrel Planks', 'Rope Swings', 'Bucket Lifts', 'Crow\'s Nest'];
@@ -1454,6 +1454,8 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) elThPad.ad
 const thArrows = () => thStick.id !== null ? [thStick.x, thStick.y] : joy.on ? joystickVector(joy) : keyVector(keys);
 // The stage stops short of the arrows, however tall the phone's bottom edge is; on a wide screen they sit either side
 // of it instead.
+// On its side, the stage is between the arrows and the jump button: how wide that is, its middle on the screen's.
+const thPadWide = () => W > H*1.1 ? 2*Math.min(W/2 - elThPad.getBoundingClientRect().right, $('thJump').getBoundingClientRect().left - W/2) - 16 : W;
 const thPadRoom = () => W > H*1.1 ? 24 : Math.max(PAD_ROOM, H - elThPad.getBoundingClientRect().top + 8);
 // In at the foot of the tree: straight up the Barrel Planks the first time; after that, a card to start at any stage
 // you have reached.
@@ -1489,7 +1491,7 @@ function climbStage(n){ const first = !th;
       endless = {...endless, climbs: timed(endless.climbs, n, th.t)}; save(); } };
   if (!first) return;
   document.body.classList.add('droning'); elThPad.hidden = false; $('thJump').hidden = false;
-  thTop = wayOutUp('Climb down', 'treehouse'); thRoom = thPadRoom(); }
+  thTop = wayOutUp('Climb down', 'treehouse'); thRoom = thPadRoom(); thWide = thPadWide(); }
 // The card at the top of a stage: its last line, on up to the next, or, at the very top, the treasure.
 const thAfter = () => STAGES_UP[thStage] ? `On up to the ${STAGES_UP[thStage].name}!` : `The pirates' treasure is yours! +${thChest}`;
 // Which stage to start at: those got to, and the next one up; the ones above still to reach, or still being built.
@@ -8730,7 +8732,7 @@ function draw(){
   if (droneFish){ drawDroneLagoon(ctx, W, H, droneFish, droneColour(), droneT, droneTop); drawStick(); return; }
   if (ski){ drawSlalom(ctx, W, H, ski, skierLook(), skiT, skiTop, skiPops, skiBest, skiAt); drawStick(); return; }
   if (gc){ drawCave(ctx, W, H, gc, skierLook(), gcT, caveFrame(W, H, gcTop, gc.room, gcRoom, gcCam)); drawStick(); return; }
-  if (th){ drawClimb(ctx, W, H, th, skierLook(), thT, {top: thTop, pops: thPops, best: thBest, cam: thCam, room: thRoom, after: thAfter()}); drawStick(); return; }
+  if (th){ drawClimb(ctx, W, H, th, skierLook(), thT, {top: thTop, pops: thPops, best: thBest, cam: thCam, room: thRoom, wide: thWide, after: thAfter()}); drawStick(); return; }
   if (diving){ const P = PAINTS[paint]; drawDive(ctx, W, H, diveT, {diver, plants: trenchPl, shoals: trenchSh, hull: P.hull, trim: P.trim, bubbles: diveBubbles,
     here: (si, i) => fishHere(diveGone, si, i, diveT), spears: diveSpears, aim: diveAim, texts: diveTexts,
     ...(diveSite === 'wreck' ? {site: WRECK_SITE, plants: wreckPl, shoals: wreckSh, loot: [WRECK_CHEST], found: () => wreckChest, pearl: false,
@@ -8824,9 +8826,9 @@ function drawStick(){ if (!joy.on || !started) return;
 // A stone room lit by torches, or the roof under the sky: the floor, the back wall, the stairs once open,
 // then whoever is in it in depth order, the spears, coconuts and bolts, and the floating text.
 /** The leggy muffins and the pet you take along, in a room or on the tar island, where they came along too but were not drawn. */
-function pushTail(list){ if (!walker.shown) return;
-  leggy.list.forEach((m, i) => { if (onScreen(m.x, m.y, 40*Z)) list.push({d: m.x + m.y, f: () => drawLeggy(drawView, m, groundZ(m.x, m.y), i)}); });
-  const dp = petWalk.on && petWalk.ashore ? walkingDrawn() : null; if (dp && onScreen(petWalk.x, petWalk.y, 40*Z)){ const r = doodleRig(dp), w = petWalk; list.push({d: w.x + w.y, f: () => drawWalking(drawView, r, w.x, w.y, groundZ(w.x, w.y), w.h, w.ph, w.walk, w.love, PET_LOVE_T, 1, w.tipped())}); } }
+function pushTail(list, dAt = (x, y) => x + y){ if (!walker.shown) return;
+  leggy.list.forEach((m, i) => { if (onScreen(m.x, m.y, 40*Z)) list.push({d: dAt(m.x, m.y), f: () => drawLeggy(drawView, m, groundZ(m.x, m.y), i)}); });
+  const dp = petWalk.on && petWalk.ashore ? walkingDrawn() : null; if (dp && onScreen(petWalk.x, petWalk.y, 40*Z)){ const r = doodleRig(dp), w = petWalk; list.push({d: dAt(w.x, w.y), f: () => drawWalking(drawView, r, w.x, w.y, groundZ(w.x, w.y), w.h, w.ph, w.walk, w.love, PET_LOVE_T, 1, w.tipped())}); } }
 // The metal bridge's furniture, for whoever is among it to be sorted by.
 const BRIDGE_ROUND = [...BRIDGE_BOXES, CAGE_BOX];
 function drawRoom(){
@@ -8977,7 +8979,7 @@ function drawRoom(){
   if (warlock.shown) actors.push({d: dAt(warlock.x, warlock.y), f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn, groundZ(warlock.x, warlock.y)); }});
   if (tarling.with) actors.push({d: dAt(tarling.x, tarling.y), f: () => tarling.drawBody(drawView)});
   for (const p of PALS) if (p.shown) actors.push({d: dAt(p.x, p.y) + perch(p), f: () => drawPal(p)});
-  pushTail(actors);
+  pushTail(actors, dAt);
   actors.sort((a,b) => a.d-b.d); for (const o of actors) o.f();
   if (floor === ROOF10) drawSpatFish(drawView, pelican);
   if (bargeCamps[floor]) for (const p of bargeBoss.pelican) drawSpatFish(drawView, p);

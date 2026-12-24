@@ -196,6 +196,28 @@ describe('the words drawn on a canvas, at the text size', () => {
     }
   });
 
+  it('keep how a climb goes between the arrows and the jump button on a phone on its side', () => {
+    const look = { shirt: '#E4572E', hair: '#2B2A26', skin: '#E8B98F' };
+    const planks = STAGES_UP[0];
+    if (!planks) throw new Error('no first stage');
+    const c = new Climb(planks, 1);
+    c.showHowTo();
+    setTextScale(1.5);
+    const cards: number[][] = [];
+    const { ctx } = fontCtx(667);
+    const seen = new Proxy(ctx, {
+      get: (t, k: string) =>
+        k === 'roundRect' ? (...a: number[]) => cards.push(a) : Reflect.get(t, k),
+      set: (t, k, v) => Reflect.set(t, k, v),
+    });
+    // The arrows end at 168 and the jump button starts at 551: 2 x (333.5 - 168) - 16 between them, about the middle.
+    drawClimb(seen, 667, 375, c, look, 0, { top: 154, room: 24, wide: 315 });
+    const [x = 0, , w = 0] = cards.at(-1) ?? [];
+    expect(w).toBe(320);
+    expect(x).toBeGreaterThan(168);
+    expect(x + w).toBeLessThan(551);
+  });
+
   it("grow where a mini-game or a character says them: the drone's card and numbers, the dive's air, the ice hole's tally, the parrot's bubble, Bonk!", () => {
     const at = (draw: (ctx: CanvasRenderingContext2D) => void) => {
       const c = fontCtx(390);
