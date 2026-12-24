@@ -163,7 +163,7 @@ import { BADGE_KINDS, BADGES, noBadges, owned, pin, SHIELD_UP, wornBy } from './
 import { drawWorn } from './render/badges';
 import { Sunken } from './entities/sunken';
 import { isNewVersion } from './state/update';
-import { gameCode, gameLink, gameSummary, looksLikeSave, packGame, unpackGame } from './state/share';
+import { gameCode, gameLink, gameSummary, linkCopy, looksLikeSave, packGame, unpackGame } from './state/share';
 import { CLOUD_EVERY, getGame, makeCode, putGame, readCode } from './state/cloud';
 import { isScanKind, SCAN_EGGS, SCAN_HP, SCAN_REACH, SCAN_SEA, SCAN_SEA_FAR, SCAN_TIME, SCANNER_LEVELS, scannerLevel, SCANS } from './data/scans';
 import { owedScenes, skipTo, STEPS, stepsDone, TESTER_KEY, testerFromHash } from './ui/tester';
@@ -380,7 +380,7 @@ const SAVE_BOUNDS = {maxLevel: MAXLV, paints: PAINTS.length, stages: STAGES.leng
 let savedTrip = null, saveOff = false, updateReady = false; // saveOff: another game has been put in the save, and this one must not write over it as the page goes
 // The game as this tab last read or wrote it. Anything else in its place was put there by the game open in another tab,
 // played on there or loaded from a link: this one must not write its older game over it (the sweep, 2026-12-24).
-let kept = null, codeMade = false; // codeMade: a game from before save codes has just been given one
+let kept = null, codeMade = false; // codeMade: a game with no save code, from before them or out of a link, has just been given one
 // And of two windows both in sight, each saving as it goes, only the one last looked at writes: it puts its name down as it
 // is opened or come back to, and the other sees the name and stops.
 const TAB_KEY = 'netprofit.tab', TAB = Math.random().toString(36).slice(2);
@@ -395,7 +395,7 @@ if (inFront()) claimTab(); else if (tabFree()) claimTab();
 function movedOn(){ let at = null; try { at = localStorage.getItem(SAVE_KEY); } catch (e) {} return at !== null && at !== kept; }
 { let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {} kept = raw;
   const s = parseSave(raw, SAVE_BOUNDS);
-  petSave = s.pets; petAwayUps = trainPets(petSave, Date.now()); codeMade = !s.saveCode;
+  petSave = s.pets; petAwayUps = trainPets(petSave, Date.now()); codeMade = !!raw && !s.saveCode;
   coins = s.coins; earned = s.earned; muted = s.muted; lv.net = s.lv.net; lv.hold = s.lv.hold; lv.engine = s.lv.engine;
   paint = s.paint; levSeen = s.levSeen; whaleSeen = s.whaleSeen; mantaSeen = s.mantaSeen; cthuluSeen = s.cthuluSeen; anglerSeen = s.anglerSeen; petted = s.petted; isle2Seen = s.isle2Seen; isle3Seen = s.isle3Seen; isle3Stage = s.isle3Stage; isle4Stage = s.isle4Stage; isle5Seen = s.isle5Seen; isle5Stage = s.isle5Stage; isle6Seen = s.isle6Seen; chests6 = s.chests6; isle6Stage = s.isle6Stage; isle7Seen = s.isle7Seen; soulArmour = s.soulArmour; isle7Stage = s.isle7Stage; flag = s.flag; gulperSeen = s.gulperSeen; meteorSeen = s.meteorSeen; reaperSeen = s.reaperSeen; reaperLandSeen = s.reaperLandSeen; reaperRematch = s.reaperRematch; oldOwed = s.oldOwed; kingOwed = s.kingOwed; snacks = s.snacks; bugSpray = s.bugSpray; honey = s.honey; hiveDay = s.hiveDay; pelicanBeaten = s.pelicanBeaten; bread = s.bread; feederFull = s.feederFull; crowsOwned = s.crows; finder = s.finder; sunkenDay = s.sunkenDay; sunkenFound = s.sunkenFound; badges = s.badges; sub = s.sub; subFound = s.subFound; reaperEgg = s.reaperEgg; eggDay = s.eggDay; crew = s.crew; junk = s.junk; muffins = s.muffins; leggy.count = s.leggy; iceSeen = s.iceSeen; iceRuns = s.iceRuns; iceDay = s.iceDay; iceHad = s.iceTaken; lionSeen = s.lionSeen; lionCaught = s.lionCaught; aquarium = s.aquarium; bases = s.bases; pots = s.pots; trenchSeen = s.trenchSeen; abyssSeen = s.abyssSeen; bridgeSeen = s.bridgeSeen; bridgeIn = s.bridgeIn; stealth1 = s.stealth1; invis = s.invis; stay = new Set(s.stay); tarDay = s.tarDay; tarTaken = s.tarTaken; tarBucket = s.tarBucket; tarCaught = s.tarCaught; tarIsleSeen = s.tarIsleSeen; tarLeaderBeaten = s.tarLeaderBeaten; eelStage = s.eelStage; abyssDown = s.abyssDown; remoroDay = s.remoroDay; hunterDay = s.hunterDay; hq = s.hq; gardenDay = s.gardenDay; sharp = s.sharp; trenchDeep = s.trenchDeep; trenchLoot = s.trenchLoot; iceLoot = s.iceLoot; pearlDay = s.pearlDay; wreckChest = s.wreckChest; stormSeen = s.stormSeen; lurkerSeen = s.lurkerSeen; lurkerStung = s.lurkerStung; charter = s.charter; chartersRun = s.chartersRun; nagaFree = s.nagaFree; isle8Seen = s.isle8Seen; isle10Seen = s.isle10Seen; isle11Seen = s.isle11Seen; isle12Seen = s.isle12Seen; catermanFree = s.catermanFree; skullKey = s.skullKey; cryptWon = s.cryptWon; skrillBeaten = s.skrillBeaten; krakenBeaten = s.krakenBeaten; krakenFoot = s.krakenFoot; castleHQ = s.castleHQ; scanner = s.scanner ? Math.max(s.scanner, scannerLevel(s.scanned.length)) : 0; scanned = s.scanned; saveCode = s.saveCode || newCode(); codeTold = s.codeTold; barge = s.barge; bargeWins = s.bargeWins; heronStage = s.heronStage; heronFled = s.heronFled; charLook = s.look; otterFed0 = s.otterFed; neilFed0 = s.neilFed; radioDay = s.radioDay; nagaCage = nagaFree ? 1 : 0; spear = s.spear; armour = s.armour; masks = s.masks; towerTaken = s.towerTaken; turtleSeen = s.turtleSeen; turtleSwims = s.turtleSwims; drone = s.drone; mer = s.mer; endless = s.endless; gardenIsle = s.garden; goatIsle = s.goat; tombIsle = s.tomb;
 experimental = s.experimental; dims = s.dims; tombFogK = tombIsle.lever ? 0 : 1; leverK = tombIsle.lever ? 1 : 0; Object.assign(gear, s.gear); Object.assign(driven, s.driven); Object.assign(snook, s.snook); wood = s.wood; build = s.build; s.log.forEach((n,i) => { log[i] = n; }); order = s.order; market = s.market; day = s.day; s.first.forEach((n,i) => { first[i] = n; }); savedTrip = s.trip; keyMode = s.keys; sailed.set(decodeSailed(s.sailed)); }
@@ -423,6 +423,9 @@ async function cloudPut(going){ const c = cloudLast; if (!c || !saveCode || clou
 async function cloudOffer(){ cloudOffered = true; const got = await getGame(saveCode); if (!got || got === 'down') return;
   const un = await unpackGame(got.game); if (!('json' in un) || !looksLikeSave(un.json)) return;
   let d = null; try { d = parseSave(un.json, SAVE_BOUNDS); } catch (e) {} if (!d || d.earned <= earned) return;
+  // Not in place of a card already asking about another game, from a link: "Load it" there would load this one instead.
+  // Offered again the next time it is refused.
+  if (!$('carryAsk').hidden){ cloudOffered = false; return; }
   askLoad(un.json, 'Played on further on another device'); }
 // The Battle Barge at sea (below): where the boat came from, its ring's size, and whether the fight is won.
 let seaFight = null, seaWon = false, seaView = 0, revealT = 0, revealView = 0, revealAt = 'skull'; const seaCam = {x: 0, y: 0, k: SEA_ZOOM_MAX};
@@ -6790,7 +6793,8 @@ let carryJson = null;
 function here(){ return gameSummary({isle3Seen, isle3Stage, isle4Stage, isle5Seen, isle5Stage, isle6Seen, isle6Stage, isle7Seen, isle7Stage, soulArmour, isle8Seen, heronStage, day, coins}); }
 async function openCarry(){ audio(); sfx.click(); save(); elCarryIn.value = ''; elCarryLink.value = ''; elCarry.hidden = false;
   let json = null; try { json = localStorage.getItem(SAVE_KEY); } catch (e) {}
-  elCarryLink.value = json ? gameLink(location.href, await packGame(json)) : 'This browser is not keeping the game, so there is nothing to copy.';
+  const copy = json && linkCopy(json);
+  elCarryLink.value = copy ? gameLink(location.href, await packGame(copy)) : 'This browser is not keeping the game, so there is nothing to copy.';
   $('codeOut').value = saveCode; $('cloudSay').textContent = cloudSay(); carryNote(''); }
 // What came of a code or a link typed in, under the box: a toast would be behind the card.
 function carryNote(msg){ const el = $('carryNote'); el.textContent = msg; el.hidden = !msg; }
@@ -6821,24 +6825,27 @@ $('carrySend').addEventListener('click', () => { const t = elCarryLink.value; if
 // Pasted with more words after it ("Sent from my phone"), the link is the part before the first gap.
 async function carryAsk(code, first = null){ let got = await unpackGame(code);
   if (first && first !== code && (!('json' in got) || !looksLikeSave(got.json))) got = await unpackGame(first);
-  if (!('json' in got) || !looksLikeSave(got.json)){
+  const copy = 'json' in got && looksLikeSave(got.json) ? linkCopy(got.json) : null;
+  if (!copy){
     const m = got.fault === 'old' ? 'This browser is too old to open that game link. Try another browser.' : 'That link has no game in it. Copy it again, all of it.';
     if (elCarry.hidden) toast(m, 4200); else carryNote(m); return; }
-  askLoad(got.json, 'In the link'); }
-// A game from somewhere, asked about before it takes the place of this one.
-function askLoad(json, from){ let d = null; try { d = parseSave(json, SAVE_BOUNDS); } catch (e) {}
+  askLoad(copy, 'In the link', true); }
+// A game from somewhere, asked about before it takes the place of this one. (copy: out of a link, to save under a code of
+// its own; one from online goes on under the code it is there by.)
+function askLoad(json, from, copy = false){ let d = null; try { d = parseSave(json, SAVE_BOUNDS); } catch (e) {}
   if (!d){ const m = 'There is no game in that.'; if (elCarry.hidden) toast(m, 4200); else carryNote(m); return; }
   carryJson = json;
-  $('carryFrom').textContent = from; $('carryThere').textContent = gameSummary(d); $('carryHere').textContent = here();
+  $('carryFrom').textContent = from; $('carryThere').textContent = gameSummary(d); $('carryHere').textContent = here(); $('carryOwn').hidden = !copy;
   elCarry.hidden = true; elAsk.hidden = false; }
 // A game by its save code, fetched from online.
-// (Its own code is worth typing in when the game online has gone further on another device: the card says to.)
-async function loadByCode(c){ if (c === saveCode && cloudState !== 'behind'){ carryNote('That is this game\'s own code. Type it on the other device.'); return; }
-  const got = await getGame(c);
-  if (got === 'down'){ carryNote('The online saves cannot be reached just now. Try again in a bit, or use a link.'); return; }
-  if (!got){ carryNote('No game is saved under that code. Check the four words.'); return; }
+// (Its own code is worth typing in too, when another device has played the game on: the card says to.)
+async function loadByCode(c){ const own = c === saveCode, got = await getGame(c);
+  if (got === 'down'){ carryNote('The online saves cannot be reached just now. Try again in a bit.'); return; }
+  if (!got){ carryNote(own ? 'That is this game\'s own code, and it is not online yet. It goes there as you play.' : 'No game is saved under that code. Check the four words.'); return; }
   const un = await unpackGame(got.game);
   if (!('json' in un) || !looksLikeSave(un.json)){ carryNote(un.fault === 'old' ? 'This browser is too old to open that game. Try another browser.' : 'That game would not open.'); return; }
+  // Only one further on is worth bringing here: with no more earned, it may be this device's own copy of a minute ago.
+  if (own && got.earned <= earned){ carryNote('That is this game\'s own code, and the game saved online is no further on than this one. To carry on there, type it on your other device.'); return; }
   askLoad(un.json, 'Saved online under that code'); }
 $('carryNo').addEventListener('click', () => { sfx.click(); carryJson = null; elAsk.hidden = true; catchUp(); });
 $('carryYes').addEventListener('click', () => { if (!carryJson) return;
@@ -6860,6 +6867,9 @@ window.addEventListener('hashchange', onHash);
 // (Written here only with a code to keep: written anew each time it was opened, the pets' training moved on in it, and the
 // game being played in another tab took it for one played on further, and started again from the title card.)
 { let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  // A code never told yet, on the title card too: a game out of a link opens at the dock it was copied at, and the message
+  // after Cast off is under the shop there.
+  if (raw && !codeTold && (codeMade || earned > 0)){ $('codeIntroIs').textContent = saveCode; $('codeIntro').hidden = false; }
   if (raw && codeMade) save(); else if (raw && tabMine()) cloudSoon(raw); }
 // Installed as an app, it plays with no signal: the service worker keeps the page and its scripts (public/sw.js).
 // Not in dev, where it would hold on to old code between edits.
