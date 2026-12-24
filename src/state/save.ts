@@ -5,6 +5,7 @@
  * holds one. A versioned format with migration is Phase 2.
  */
 
+import { own } from '../core/own';
 import { ARMOUR_MAX } from '../data/armour';
 import { type Badges, noBadges, parseBadges } from '../data/badges';
 import { type BargeSetup, defaultBarge, parseBarge } from '../data/barge';
@@ -977,9 +978,7 @@ export function parseSave(raw: string | null, b: Bounds): SaveData {
     if (jokes > 0 && jokes <= 999) d.goat.jokes = jokes;
     if (Array.isArray(g.kinds)) {
       const kinds = [
-        ...new Set(
-          g.kinds.filter((k): k is string => typeof k === 'string' && Object.hasOwn(KIND_NAMES, k)),
-        ),
+        ...new Set(g.kinds.filter((k): k is string => typeof k === 'string' && own(KIND_NAMES, k))),
       ];
       if (kinds.length) d.goat.kinds = kinds;
     }

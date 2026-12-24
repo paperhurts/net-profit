@@ -7675,6 +7675,64 @@ test('the game open in two tabs: the one left behind never writes its older game
   expect(errors).toEqual([]);
 });
 
+test('a second window that is only in sight does not take the save from the one being played, and a press in a window says it is', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    coins: 100,
+    earned: 100,
+    pets: {
+      house: true,
+      tr: 1000,
+      hatched: [{ id: 1, sp: 'bunny', nm: 'Hop', got: 1, from: 'gift' }],
+    },
+    trip: { x: 1500, y: 1500, h: 0.6, clock: 0.3, hold: [] },
+  });
+  const coinsKept = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}').coins);
+  const leave = (p: typeof page, coins: number) =>
+    p.evaluate((n) => {
+      window.__np.coins = n;
+      window.dispatchEvent(new Event('pagehide'));
+    }, coins);
+  await leave(page, 200);
+  expect(await coinsKept()).toBe(200);
+  // Opened beside it, and left at its title card, not in front: as a window that starts itself again for a new version.
+  const other = await context.newPage();
+  await other.addInitScript(() => {
+    let front = false;
+    document.hasFocus = () => front;
+    (window as unknown as { front(): void }).front = () => {
+      front = true;
+    };
+  });
+  const before = await page.evaluate(() => localStorage.getItem('netprofit.v1'));
+  await other.goto('./');
+  await other.waitForTimeout(600);
+  // Opening it writes nothing new, and the window being played goes on saving.
+  expect(await page.evaluate(() => localStorage.getItem('netprofit.v1'))).toBe(before);
+  await leave(page, 300);
+  expect(await coinsKept()).toBe(300);
+  await expect(page.locator('#toast')).not.toContainText('another tab');
+  // A press in the other: it is the one being played now, and it has the game as it is.
+  await other.evaluate(() => {
+    (window as unknown as { front(): void }).front();
+    window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  });
+  await other.waitForFunction(() => window.__np?.coins === 300, null, { timeout: 8000 });
+  await other.close();
+  // And a press in the first has it back, no focus told of: clicked in front, a window is told of none.
+  await page.evaluate(() => {
+    localStorage.setItem('netprofit.tab', 'somebody else');
+    window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  });
+  await leave(page, 400);
+  expect(await coinsKept()).toBe(400);
+  expect(errors).toEqual([]);
+});
+
 test('the page runs no script but its own, whatever is put into it', async ({ context, page }) => {
   const errors = await boot(context, page, { muted: true });
   const ran = await page.evaluate(async () => {

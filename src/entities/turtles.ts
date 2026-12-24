@@ -9,7 +9,7 @@
  * one day lean on: a raft of turtles to carry you home.
  */
 import { angDiff, clamp } from '../core/math';
-import { BEACH, BRIDGE_BUMPS, IR, IX, IY, pushOut } from '../world/island';
+import { BEACH, BRIDGE_BUMPS, IR, IX, IY, pushOut, roundBridge } from '../world/island';
 import type { Blipper, DrawView, Entity, Layer, World } from './entity';
 
 export type TurtleState = 'cruise' | 'with' | 'dive';
@@ -70,6 +70,14 @@ export const SIGHT_RADIUS = 320;
 function inBand(a: number, k: number): [number, number] {
   const d = TURTLE_BAND[0] + (TURTLE_BAND[1] - TURTLE_BAND[0]) * k;
   return [IX + Math.cos(a) * d, IY + Math.sin(a) * d];
+}
+
+/** Somewhere a turtle can get to: not on the bridge's beach, nor up against its span. */
+function open(x: number, y: number): boolean {
+  return (
+    Math.hypot(x - BEACH.x, y - BEACH.y) > BEACH.r + 70 &&
+    BRIDGE_BUMPS.every((b) => Math.hypot(x - b[0], y - b[1]) > 70)
+  );
 }
 
 export class Turtles implements Entity {
@@ -145,11 +153,14 @@ export class Turtles implements Entity {
 
   private cruise(t: Turtle, dt: number, w: World, d: number): void {
     const b = w.boat;
-    if (Math.hypot(t.tx - t.x, t.ty - t.y) < 40) {
+    if (Math.hypot(t.tx - t.x, t.ty - t.y) < 40 || !open(t.tx, t.ty)) {
       const a = Math.atan2(t.y - IY, t.x - IX) + 0.3 + w.rng() * 0.9;
       [t.tx, t.ty] = inBand(a, w.rng());
+      // The far edge of where they swim is well past the beach.
+      if (!open(t.tx, t.ty)) [t.tx, t.ty] = inBand(a, 1);
     }
-    this.steer(t, t.tx, t.ty, PADDLE, TURN, dt);
+    const [gx, gy] = roundBridge(t.x, t.y, t.tx, t.ty, 32);
+    this.steer(t, gx, gy, PADDLE, TURN, dt);
     if (!w.started || w.docked) return;
     if (d < SPOOK_NEAR && b.v > SPOOK) {
       t.state = 'dive';

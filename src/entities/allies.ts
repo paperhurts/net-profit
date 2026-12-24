@@ -16,7 +16,7 @@ import { clamp } from '../core/math';
 import { ontoFloor } from '../world/tower';
 import type { DrawView, Entity, Layer, World } from './entity';
 import type { PalTarget } from './pals';
-import { walkStep } from './walker';
+import { walkable, walkStep } from './walker';
 
 /** How far one called up by the staff may be left behind before it is beside the figure again. */
 export const STAFF_FAR = 160;
@@ -104,6 +104,8 @@ export type Ally = {
   hitT: number;
   /** Seconds with nothing to fight. */
   idle: number;
+  /** Seconds it has been making no way to where it is going. */
+  stuck: number;
   /** Seconds with nothing to fight before it goes back down: ALLY_IDLE, or longer for one summoned with the staff. */
   idleMax: number;
   /** Gone after this long, whatever it is doing (a Mage's decoys); else Infinity. */
@@ -140,6 +142,7 @@ export class Allies implements Entity {
       ph: this.list.length * 1.7,
       hitT: 9,
       idle: 0,
+      stuck: 0,
       idleMax,
       life: Infinity,
       staff,
@@ -206,14 +209,21 @@ export class Allies implements Entity {
         a.t = 0;
         continue;
       }
-      // One the staff called up, left behind (a wall in the maze, a passage): beside the figure again.
-      if (f && a.staff && Math.hypot(f.x - a.x, f.y - a.y) > STAFF_FAR) {
-        a.x = f.x + Math.cos(i * 2.4) * 6;
-        a.y = f.y + Math.sin(i * 2.4) * 6;
-      }
       const s = ALLY[a.kind];
       a.cd -= dt;
-      const tg = this.findTarget?.(a.x, a.y, ALLY_SEEK) ?? null;
+      let tg = this.findTarget?.(a.x, a.y, ALLY_SEEK) ?? null;
+      // One the staff called up, left behind (a wall in the maze, a passage), and with nothing to fight or no way to it:
+      // beside the figure again, on ground it can stand on.
+      if (f && a.staff && Math.hypot(f.x - a.x, f.y - a.y) > STAFF_FAR && (!tg || a.stuck > 1)) {
+        const spot = [0, 1, 2, 3, 4, 5, 6, 7]
+          .map((k) => (i * 2.4 + (k * Math.PI) / 4) % (Math.PI * 2))
+          .map((h) => ({ x: f.x + Math.cos(h) * 6, y: f.y + Math.sin(h) * 6 }))
+          .find((p) => walkable(p.x, p.y, 99));
+        a.x = spot?.x ?? f.x;
+        a.y = spot?.y ?? f.y;
+        a.stuck = 0;
+        tg = this.findTarget?.(a.x, a.y, ALLY_SEEK) ?? null;
+      }
       if (tg) a.idle = 0;
       else {
         a.idle += dt;
@@ -233,8 +243,9 @@ export class Allies implements Entity {
       if (d > 0.5) a.h = Math.atan2(dy, dx);
       if (d > want) {
         const st = Math.min(d - want, s.speed * dt);
-        walkStep(a, (dx / d) * st, (dy / d) * st, 99);
-      }
+        const went = walkStep(a, (dx / d) * st, (dy / d) * st, 99);
+        a.stuck = went < st * 0.3 ? a.stuck + dt : 0;
+      } else a.stuck = 0;
       if (tg && d <= s.reach && a.cd <= 0) {
         a.cd = s.every;
         a.hitT = 0;

@@ -153,7 +153,15 @@ import {
   TREES11,
   WORKSHOP11,
 } from '../world/isle11';
-import { berth12, CRATES12, DOCK12, groundZ12, LANDING12, onIsle12 } from '../world/isle12';
+import {
+  BOARD12,
+  berth12,
+  CRATES12,
+  DOCK12,
+  groundZ12,
+  LANDING12,
+  onIsle12,
+} from '../world/isle12';
 import { PET_HOUSE, PET_HOUSE_FROM, PET_HOUSE_MID } from '../world/pethouse';
 import { inTunnelBounds, tunnelWalkable } from '../world/stealth';
 import { berth16, boxesNear16, DOCK16, groundZ16, LANDING16, onIsle16 } from '../world/tombisle';
@@ -221,6 +229,8 @@ export type Dock = {
   r: number;
   berth(k: number): { x: number; y: number; h: number };
   landing: { x: number; y: number };
+  /** Another place it can go back aboard from, where it lands further off. */
+  board?: { x: number; y: number };
   /** Off the bow into island 4's tar, in the chemistry suit, rather than onto planks or sand. */
   tar?: boolean;
 };
@@ -288,6 +298,7 @@ export const ISLE12_DOCK: Dock = {
   r: DOCK12.r,
   berth: berth12,
   landing: LANDING12,
+  board: BOARD12,
 };
 /** The Endless Isle's two docks, one past each half's pier: the pirates' and the ninjas'. */
 export const ENDLESS_P_DOCK: Dock = {
@@ -920,7 +931,9 @@ export class Walker implements Entity {
     return (
       this.state === 'ashore' &&
       this.wandered &&
-      Math.hypot(this.x - this.dock.landing.x, this.y - this.dock.landing.y) < BOARD_REACH
+      [this.dock.landing, this.dock.board].some(
+        (p) => p && Math.hypot(this.x - p.x, this.y - p.y) < BOARD_REACH,
+      )
     );
   }
 

@@ -372,18 +372,22 @@ const SAVE_BOUNDS = {maxLevel: MAXLV, paints: PAINTS.length, stages: STAGES.leng
 let savedTrip = null, saveOff = false, updateReady = false; // saveOff: another game has been put in the save, and this one must not write over it as the page goes
 // The game as this tab last read or wrote it. Anything else in its place was put there by the game open in another tab,
 // played on there or loaded from a link: this one must not write its older game over it (the sweep, 2026-12-24).
-let kept = null;
+let kept = null, codeMade = false; // codeMade: a game from before save codes has just been given one
 // And of two windows both in sight, each saving as it goes, only the one last looked at writes: it puts its name down as it
 // is opened or come back to, and the other sees the name and stops.
 const TAB_KEY = 'netprofit.tab', TAB = Math.random().toString(36).slice(2);
 let quietTold = false;
 function claimTab(){ quietTold = false; try { localStorage.setItem(TAB_KEY, TAB); } catch (e) {} }
 function tabMine(){ let t = null; try { t = localStorage.getItem(TAB_KEY); } catch (e) {} return t === null || t === TAB; }
-if (document.visibilityState !== 'hidden') claimTab();
+function tabFree(){ try { return localStorage.getItem(TAB_KEY) === null; } catch (e) { return true; } }
+/** Whether this window is the one in front of the player. In sight is not enough: a second window beside the one being played
+ * took the save from it as it loaded, and nothing the player did in the first ever gave it back. */
+function inFront(){ return document.visibilityState !== 'hidden' && document.hasFocus(); }
+if (inFront()) claimTab(); else if (tabFree()) claimTab();
 function movedOn(){ let at = null; try { at = localStorage.getItem(SAVE_KEY); } catch (e) {} return at !== null && at !== kept; }
 { let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {} kept = raw;
   const s = parseSave(raw, SAVE_BOUNDS);
-  petSave = s.pets; petAwayUps = trainPets(petSave, Date.now());
+  petSave = s.pets; petAwayUps = trainPets(petSave, Date.now()); codeMade = !s.saveCode;
   coins = s.coins; earned = s.earned; muted = s.muted; lv.net = s.lv.net; lv.hold = s.lv.hold; lv.engine = s.lv.engine;
   paint = s.paint; levSeen = s.levSeen; whaleSeen = s.whaleSeen; mantaSeen = s.mantaSeen; cthuluSeen = s.cthuluSeen; anglerSeen = s.anglerSeen; petted = s.petted; isle2Seen = s.isle2Seen; isle3Seen = s.isle3Seen; isle3Stage = s.isle3Stage; isle4Stage = s.isle4Stage; isle5Seen = s.isle5Seen; isle5Stage = s.isle5Stage; isle6Seen = s.isle6Seen; chests6 = s.chests6; isle6Stage = s.isle6Stage; isle7Seen = s.isle7Seen; soulArmour = s.soulArmour; isle7Stage = s.isle7Stage; flag = s.flag; gulperSeen = s.gulperSeen; meteorSeen = s.meteorSeen; reaperSeen = s.reaperSeen; reaperLandSeen = s.reaperLandSeen; reaperRematch = s.reaperRematch; oldOwed = s.oldOwed; kingOwed = s.kingOwed; snacks = s.snacks; bugSpray = s.bugSpray; honey = s.honey; hiveDay = s.hiveDay; pelicanBeaten = s.pelicanBeaten; bread = s.bread; feederFull = s.feederFull; crowsOwned = s.crows; finder = s.finder; sunkenDay = s.sunkenDay; sunkenFound = s.sunkenFound; badges = s.badges; sub = s.sub; subFound = s.subFound; reaperEgg = s.reaperEgg; eggDay = s.eggDay; crew = s.crew; junk = s.junk; muffins = s.muffins; leggy.count = s.leggy; iceSeen = s.iceSeen; iceRuns = s.iceRuns; iceDay = s.iceDay; iceHad = s.iceTaken; lionSeen = s.lionSeen; lionCaught = s.lionCaught; aquarium = s.aquarium; bases = s.bases; pots = s.pots; trenchSeen = s.trenchSeen; abyssSeen = s.abyssSeen; bridgeSeen = s.bridgeSeen; bridgeIn = s.bridgeIn; stealth1 = s.stealth1; invis = s.invis; stay = new Set(s.stay); tarDay = s.tarDay; tarTaken = s.tarTaken; tarBucket = s.tarBucket; tarCaught = s.tarCaught; tarIsleSeen = s.tarIsleSeen; tarLeaderBeaten = s.tarLeaderBeaten; eelStage = s.eelStage; abyssDown = s.abyssDown; remoroDay = s.remoroDay; hunterDay = s.hunterDay; hq = s.hq; gardenDay = s.gardenDay; sharp = s.sharp; trenchDeep = s.trenchDeep; trenchLoot = s.trenchLoot; iceLoot = s.iceLoot; pearlDay = s.pearlDay; wreckChest = s.wreckChest; stormSeen = s.stormSeen; lurkerSeen = s.lurkerSeen; lurkerStung = s.lurkerStung; charter = s.charter; chartersRun = s.chartersRun; nagaFree = s.nagaFree; isle8Seen = s.isle8Seen; isle10Seen = s.isle10Seen; isle11Seen = s.isle11Seen; isle12Seen = s.isle12Seen; catermanFree = s.catermanFree; skullKey = s.skullKey; cryptWon = s.cryptWon; skrillBeaten = s.skrillBeaten; krakenBeaten = s.krakenBeaten; krakenFoot = s.krakenFoot; castleHQ = s.castleHQ; scanner = s.scanner ? Math.max(s.scanner, scannerLevel(s.scanned.length)) : 0; scanned = s.scanned; saveCode = s.saveCode || newCode(); codeTold = s.codeTold; barge = s.barge; bargeWins = s.bargeWins; heronStage = s.heronStage; heronFled = s.heronFled; charLook = s.look; otterFed0 = s.otterFed; neilFed0 = s.neilFed; radioDay = s.radioDay; nagaCage = nagaFree ? 1 : 0; spear = s.spear; armour = s.armour; masks = s.masks; towerTaken = s.towerTaken; turtleSeen = s.turtleSeen; turtleSwims = s.turtleSwims; drone = s.drone; mer = s.mer; endless = s.endless; gardenIsle = s.garden; goatIsle = s.goat; tombIsle = s.tomb;
 experimental = s.experimental; dims = s.dims; tombFogK = tombIsle.lever ? 0 : 1; leverK = tombIsle.lever ? 1 : 0; Object.assign(gear, s.gear); Object.assign(driven, s.driven); Object.assign(snook, s.snook); wood = s.wood; build = s.build; s.log.forEach((n,i) => { log[i] = n; }); order = s.order; market = s.market; day = s.day; s.first.forEach((n,i) => { first[i] = n; }); savedTrip = s.trip; keyMode = s.keys; sailed.set(decodeSailed(s.sailed)); }
@@ -395,15 +399,16 @@ function save(){ if (saveOff) return; if (!tabMine() || movedOn()){ if (started 
 // The game online too (state/cloud.ts), under its save code: put there at most once a minute while it is played, and as
 // the page goes. Refused, because the game there has earned more (played on further on another device), it offers that
 // one, once. The state is for the Play on another device card to tell.
-let cloudAt = -Infinity, cloudLast = null, cloudSent = '', cloudBusy = false, cloudState = 'none', cloudSavedAt = 0, cloudOffered = false;
+let cloudAt = -Infinity, cloudLast = null, cloudSent = '', cloudBusy = false, cloudState = 'none', cloudSavedAt = 0, cloudSavedCode = '', cloudOffered = false;
 function newCode(){ const b = new Uint8Array(4); try { crypto.getRandomValues(b); } catch (e) { for (let i=0;i<4;i++) b[i] = Math.random()*256; } return makeCode(b); }
 function cloudSoon(json){ cloudLast = {json, earned}; if (performance.now() - cloudAt >= CLOUD_EVERY) cloudPut(false); }
 async function cloudPut(going){ const c = cloudLast; if (!c || !saveCode || cloudBusy || saveOff || c.json === cloudSent) return;
   cloudBusy = true; cloudAt = performance.now();
-  try { const r = await putGame(saveCode, await packGame(c.json), c.earned, {keepalive: going});
+  const code = saveCode;
+  try { const r = await putGame(code, await packGame(c.json), c.earned, {keepalive: going});
     if (r === 'down'){ cloudState = 'down'; return; }
     cloudSent = c.json;
-    if (r.saved){ cloudState = 'saved'; cloudSavedAt = Date.now(); }
+    if (r.saved){ cloudState = 'saved'; cloudSavedAt = Date.now(); cloudSavedCode = code; }
     else { cloudState = 'behind'; if (!cloudOffered) cloudOffer(); }
   } catch (e) { cloudState = 'down'; } finally { cloudBusy = false; } }
 // Played on further on another device: that game, offered, to load here in place of this one.
@@ -5023,9 +5028,9 @@ function drawEggWords(){ const t = cine.t, p = eggSeat(), ex = px(p.x, p.y), ey 
   word('It\'s a baby Reaper!', W/2, H*.2 + Math.min(W/9, 46)*1.05, Math.min(W/13, 32)*pop(Math.max(0, u - .2)), '#BFE0FF', .03, u < .2 ? 0 : a); }
 /** Whether Tomb Island's undead out of doors are on the figure: woken, they stay up until the next landing, so only those near it
  * with no wall between count (a ghost comes through them), and for a few seconds after, so a corner turned is not a fight over. */
-const TOMB_FOE = 110, TOMB_FOE_T = 3; let tombFoeAt = -99;
+const TOMB_FOE = 110, TOMB_FOE_T = 3; let tombFoeAt = -99; // (one that shoots: as far as it shoots from)
 function tombFight(){ if (walker.state !== 'ashore' || walker.dock !== TOMB_DOCK || floor >= 0){ tombFoeAt = -99; return false; }
-  if (TOMB_HORDES.some(h => h.list.some(u => Horde.up(u) && Math.hypot(u.x - walker.x, u.y - walker.y) < TOMB_FOE && (u.kind === 'ghost' || !stoneBetween(u.x, u.y, walker.x, walker.y))))) tombFoeAt = T;
+  if (TOMB_HORDES.some(h => h.list.some(u => Horde.up(u) && Math.hypot(u.x - walker.x, u.y - walker.y) < (u.spec.shoot > 0 ? Math.max(TOMB_FOE, u.spec.keep*1.6) : TOMB_FOE) && (u.kind === 'ghost' || !stoneBetween(u.x, u.y, walker.x, walker.y))))) tombFoeAt = T;
   return T - tombFoeAt < TOMB_FOE_T; }
 function inFight(){ return !!ctf || [monkeys, monkeys7, hired8, hired9, ...camps, demonMonkeys, roofMonkeys].some(c => c.list.some(m => m.state === 'chase')) || HORDES.some(h => !TOMB_HORDES.includes(h) && h.list.some(u => Horde.up(u))) || tombFight() || forgotten.up || forgotten2.up || boss.up || boss3.up || boss7.up || heron.up || heron9.up || brother.up || nest.up || swordsman.up || demons.some(d => d.up) || anchorer.up || landReaper.awake || cth.up || lancers.roused || gators.roused || gorillas.roused || TARS.some(g => g.roused) || MEN.some(g => g.roused) || BEASTS.some(g => g.roused) || (tarAshore && krakenAshore.up) || tarLeader.up || tarDragon.up || skrill.up || bargeLancers.roused || bargeGators.roused || bargeGorillas.roused || bargeFighters.some(f => f.up) || bargeBosses().some(b => b.up) || bargeBoss.reaper.some(r => r.awake) || seaReapers.some(r => r.awake) || seaStars.some(m => m.hunting) || bargeBoss.spider.some(sd => sd.awake) || spider10.awake || pelican.up || oldOne.up || !!oldScene || pullT > 0; }
 warlock.fighting = inFight;
@@ -5197,7 +5202,11 @@ window.addEventListener('pageshow', () => { pageGone = false; earshot(); });
 if (onPhone){ window.addEventListener('blur', () => quietWhileUnfocused(true)); window.addEventListener('focus', () => quietWhileUnfocused(false)); }
 window.addEventListener('pagehide', () => { save(); cloudPut(true); });
 // Back at this tab with the game gone on in another: that game, from where it is now.
-function catchUp(){ if (document.visibilityState !== 'visible') return; claimTab(); if (movedOn()){ saveOff = true; location.reload(); } }
+function catchUp(){ if (!inFront()) return; claimTab();
+  // (Not from under a card that is asking whether to load another game: its answer first.)
+  if (movedOn() && $('carryAsk').hidden){ saveOff = true; location.reload(); } }
+// A press or a key in this window says it is the one being played, whatever the browser made of its coming to the front.
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { if (!tabMine()){ claimTab(); catchUp(); } }, true);
 document.addEventListener('visibilitychange', catchUp); window.addEventListener('pageshow', catchUp); window.addEventListener('focus', catchUp);
 
 /* ---------- HUD ---------- */
@@ -6799,7 +6808,7 @@ async function loadByCode(c){ if (c === saveCode && cloudState !== 'behind'){ ca
   const un = await unpackGame(got.game);
   if (!('json' in un) || !looksLikeSave(un.json)){ carryNote(un.fault === 'old' ? 'This browser is too old to open that game. Try another browser.' : 'That game would not open.'); return; }
   askLoad(un.json, 'Saved online under that code'); }
-$('carryNo').addEventListener('click', () => { sfx.click(); carryJson = null; elAsk.hidden = true; });
+$('carryNo').addEventListener('click', () => { sfx.click(); carryJson = null; elAsk.hidden = true; catchUp(); });
 $('carryYes').addEventListener('click', () => { if (!carryJson) return;
   try { localStorage.setItem(SAVE_KEY, carryJson); } catch (e) { toast('This browser will not keep a game, so it cannot load one.', 4200); return; }
   saveOff = true; location.reload(); });
@@ -6816,7 +6825,10 @@ function onHash(){ const said = testerFromHash(location.hash), code = said ? nul
 onHash();
 window.addEventListener('hashchange', onHash);
 // A game already here goes online at once, its code made if it is from before codes, and kept.
-{ let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {} if (raw) save(); }
+// (Written here only with a code to keep: written anew each time it was opened, the pets' training moved on in it, and the
+// game being played in another tab took it for one played on further, and started again from the title card.)
+{ let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (raw && codeMade) save(); else if (raw && tabMine()) cloudSoon(raw); }
 // Installed as an app, it plays with no signal: the service worker keeps the page and its scripts (public/sw.js).
 // Not in dev, where it would hold on to old code between edits.
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
@@ -6836,7 +6848,7 @@ async function checkForUpdate(force = false){ if (!import.meta.env.PROD || updat
   toast('A new version of the game is ready. Tie up at a dock to update.', 4200, 1); refreshShop(); return true; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
 setInterval(() => { if (document.visibilityState === 'visible') checkForUpdate(); }, 15 * 60 * 1000);
-$('updateBtn').addEventListener('click', () => { save(); location.reload(); });
+$('updateBtn').addEventListener('click', () => { if (!tabMine()) claimTab(); save(); location.reload(); });
 // The sea map, the kid's: the whole sea, fogged where the boat has not been. Open, the game waits.
 const elMap = $('seamap'), elMapBtn = $('mapBtn'), mapCanvas = $('mapCanvas'), seaMap = new SeaMap();
 let mapOpen = false;
@@ -6967,7 +6979,8 @@ elRst.addEventListener('click', () => {
   }
   clearTimeout(rstTimer); elRst.classList.remove('sure'); elRst.textContent = '↻'; endModes();
   // A game that was online stays there under its own code: said, so it can be had back.
-  const oldCode = cloudSavedAt ? saveCode : '';
+  // (Its last code that was really put there: started over twice in a minute, the second game never was.)
+  const oldCode = cloudSavedCode;
   coins = 0; earned = 0; lv.net = lv.hold = lv.engine = 0; hold.fill(0); holdTotal = 0; log.fill(0); paint = 0; net.torn = 0;
   order = {sp:0, n:8, have:0, pay:15}; drawOrder(); market = NO_PICK; refreshMarket(); day = 1; first.fill(0);
   sharksEntity.reset();
@@ -7713,7 +7726,7 @@ function update(dt){
     if (l !== leaveShown){ leaveShown = l; elLeave.hidden = !l; if (l) elLeave.textContent = l === 'jump' ? 'Back to the boat' : l === 'down' ? 'Down to the portal' : l === 'home' ? 'Back through the portal' : l === 'gate' ? 'Back to your boat' : l === 'barge' ? 'Leave the barge' : l === 'dim' ? 'Leave the dimension' : l === 'sea' ? 'Leave the Battle Barge' : l === 'swim' ? 'Swim up' : l === 'tunnels' ? 'Leave the tunnels' : l === 'tarboat' ? 'Back to the chemistry boat' : l === 'tarsea' ? 'Back to the bridge' : l === 'castle15' ? 'Leave the castle' : 'Leave the tower'; } }
   if (isle5Stage >= 1 && king.state !== 'dead' && king.state !== 'dying') king.dead();
   // His last words, owed to a game the tester skipped past him: he is up dying ahead of the boat as it nears his reef.
-  if (kingOwed && king.state === 'dead' && walker.aboard && !cine && !seaFight && Math.hypot(boat.x - ISLE5_REEF.x, boat.y - ISLE5_REEF.y) < ISLE5_REEF.notice){
+  if (started && kingOwed && king.state === 'dead' && walker.aboard && !cine && !seaFight && Math.hypot(boat.x - ISLE5_REEF.x, boat.y - ISLE5_REEF.y) < ISLE5_REEF.notice){
     const a = Math.atan2(ISLE5_REEF.y - boat.y, ISLE5_REEF.x - boat.x); king.dieAt(boat.x + Math.cos(a)*150, boat.y + Math.sin(a)*150); }
   if (isle6Stage >= 1 && deep.state !== 'down' && deep.state !== 'drag') deep.down();
   updatePortal7(dt); updateCastle(dt); updateRuins(dt); updateFgScene(dt); updateScan(dt);
