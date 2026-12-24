@@ -401,14 +401,24 @@ export class Horde implements Entity {
     return u.state !== 'wait' && u.state !== 'fall' && u.state !== 'gone' && u.state !== 'rise';
   }
 
-  /** The nearest one in the fight within reach of a point. */
+  /**
+   * Whether a spear from (x, y) is any good against one: always, in a room. Out of doors not from past where they follow,
+   * when they are only on their way home, nor through stone, but for a ghost, which floats and throws through it too.
+   */
+  private open(u: Undead, x: number, y: number): boolean {
+    if (!this.blocked) return true;
+    if (Math.hypot(x - this.room.x, y - this.room.y) >= this.room.r + 60) return false;
+    return u.kind === 'ghost' || !this.blocked(x, y, u.x, u.y);
+  }
+
+  /** The nearest one in the fight, within reach of a point, that a spear from there is good against. */
   nearest(x: number, y: number, reach: number): Undead | null {
     let best: Undead | null = null;
     let bd = reach;
     for (const u of this.list) {
       if (!Horde.up(u)) continue;
       const d = Math.hypot(u.x - x, u.y - y);
-      if (d <= bd) {
+      if (d <= bd && this.open(u, x, y)) {
         bd = d;
         best = u;
       }
@@ -430,7 +440,7 @@ export class Horde implements Entity {
       )
         continue;
       const d = Math.hypot(u.x - x, u.y - y);
-      if (d <= bd) {
+      if (d <= bd && this.open(u, x, y)) {
         bd = d;
         best = u;
       }
@@ -444,6 +454,17 @@ export class Horde implements Entity {
     this.list.push(u);
     this.cleared = false;
     return u;
+  }
+
+  /** It raises a skeleton out in front of it, toward (x, y): the next comes its while after this one is beaten. */
+  callUp(u: Undead, x: number, y: number): void {
+    u.cd = u.spec.summon;
+    const a = Math.atan2(y - u.y, x - u.x);
+    // Or as near to that as there is ground: one raised inside a wall could never leave it.
+    const k =
+      [30, 20, 10].find((r) => walkable(u.x + Math.cos(a) * r, u.y + Math.sin(a) * r, 99)) ?? 0;
+    u.raised = [this.raise(u.x + Math.cos(a) * k, u.y + Math.sin(a) * k, 'skeleton')];
+    for (const q of u.raised) this.onRaise?.(q);
   }
 
   /** Tar on its face: it stands there this many seconds, and a raised sword comes down unswung. */
@@ -564,13 +585,7 @@ export class Horde implements Entity {
     if (sp.summon > 0) {
       if (!Horde.standing(u)) {
         u.cd -= dt;
-        if (u.cd <= 0) {
-          u.cd = sp.summon;
-          // Out in front of it, or as near to that as there is ground: one raised inside a wall could never leave it.
-          const k = [30, 20, 10].find((r) => walkable(u.x + (dx / d) * r, u.y + (dy / d) * r, 99));
-          u.raised = [this.raise(u.x + (dx / d) * (k ?? 0), u.y + (dy / d) * (k ?? 0), 'skeleton')];
-          for (const q of u.raised) this.onRaise?.(q);
-        }
+        if (u.cd <= 0) this.callUp(u, f.x, f.y);
       }
     }
     if (sp.shoot > 0) {
@@ -645,8 +660,8 @@ export class Horde implements Entity {
   }
 
   /**
-   * Out of doors, led off as far as it will follow: back to where it stood, and whole again, as a gator or a gorilla is.
-   * Left standing at the end of its ground it was speared to nothing from just past it.
+   * Out of doors, led off as far as it will follow: back to where it stood, and whole again. Left
+   * standing at the end of its ground it was speared to nothing from just past it.
    */
   private goHome(u: Undead, dt: number): void {
     if (u.summoned) return;

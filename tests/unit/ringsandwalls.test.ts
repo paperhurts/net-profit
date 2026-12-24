@@ -65,6 +65,23 @@ describe("Tomb Island's walls", () => {
     expect([hits, swings]).toEqual([0, 0]);
   });
 
+  it('stop a spear too, but at a ghost, which floats through them; along a corridor one flies as ever', () => {
+    for (const [ax, ay, bx, by] of pairs.filter((_, i) => i % 40 === 0))
+      for (const kind of ['zombie', 'ghost'] as const) {
+        const h = new Horde({ x: ax, y: ay, r: 90 }, [{ kind, x: ax, y: ay }]);
+        const u = h.list[0] as Horde['list'][number];
+        u.state = 'walk';
+        h.blocked = stoneBetween;
+        const seen = kind === 'ghost' ? u : null;
+        expect([h.target(bx, by, 150), h.nearest(bx, by, 150)]).toEqual([seen, seen]);
+        // On the same side of it, a step off.
+        expect(h.target(ax + 1, ay, 150)).toBe(u);
+        // In a room, where nothing is asked of the walls.
+        h.blocked = null;
+        expect(h.target(bx, by, 150)).toBe(u);
+      }
+  });
+
   it('are never where a necromancer raises its skeleton', () => {
     const necro = ELITES16.find((h) => h.spawns.some((s) => s.kind === 'necroElite'));
     if (!necro) throw new Error('no big necromancer');

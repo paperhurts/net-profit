@@ -3,6 +3,7 @@ import { amongBoxes } from '../../src/core/depth';
 import { type SeaIsle, seaSpotsClear } from '../../src/data/barge';
 import { EMBLEMS, FLAG_COLORS, flagShapes, PATTERNS } from '../../src/data/flag';
 import { AWAY } from '../../src/data/harpoon';
+import { spearAt } from '../../src/data/spear';
 import { Anglerfish, JAWS_SEEN } from '../../src/entities/anglerfish';
 import { DeepOne } from '../../src/entities/deepone';
 import { Gulper, ZONE } from '../../src/entities/gulper';
@@ -13,6 +14,7 @@ import { stealthDepth } from '../../src/render/stealth';
 import { SOLIDS } from '../../src/world/stealth';
 import { HULL_OFF, ISLE_BERTH, JETTY, keepOffIsle } from '../../src/world/tarisle';
 import {
+  FAKE_AT,
   FAKE_RISE,
   NECROMANDA_AT,
   TOP_BOXES,
@@ -140,6 +142,19 @@ describe('undead led off as far as they follow', () => {
     expect([u.x, u.y]).toEqual([u.hx, u.hy]);
   });
 
+  it('are not speared from past there as they go: one step back in, and they are', () => {
+    const h = horde();
+    const u = h.list[0] as (typeof h.list)[number];
+    u.state = 'walk';
+    for (const find of [h.target, h.nearest]) {
+      expect(find.call(h, 161, 0, 400)).toBeNull();
+      expect(find.call(h, 150, 0, 400)).toBe(u);
+    }
+    // In a room there is no such edge.
+    h.blocked = null;
+    expect(h.target(161, 0, 400)).toBe(u);
+  });
+
   it('in a room indoors stay as they were hurt', () => {
     const h = horde();
     h.blocked = null;
@@ -149,6 +164,44 @@ describe('undead led off as far as they follow', () => {
     const hp = u.hp;
     for (let t = 0; t < 11; t += DT) h.update(DT, at(400));
     expect(u.hp).toBe(hp);
+  });
+});
+
+describe('Necromanda out of his fake tomb', () => {
+  /** Someone who stands still at the way in and throws the moment the spear is ready: the blows that reach them. */
+  const stood = (level: number, withSkeleton: boolean) => {
+    const R0 = ROOMS[TOMB_TOP] as (typeof ROOMS)[number];
+    const f = { ...entry(TOMB_TOP), vx: 0, vy: 0 };
+    const h = new Horde(R0, []);
+    const he = h.raise(FAKE_RISE.x, FAKE_RISE.y, 'necromanda');
+    he.hp = FAKE_AT;
+    if (withSkeleton) h.callUp(he, f.x, f.y);
+    let hits = 0;
+    h.onHit = () => hits++;
+    const sp = spearAt(level);
+    const w = baseWorld({ figure: f });
+    const flying: { u: (typeof h.list)[number]; t: number }[] = [];
+    let cd = 0;
+    for (let t = 0; t < 30 && he.state !== 'fall'; t += DT) {
+      h.update(DT, w);
+      cd -= DT;
+      const u = h.target(f.x, f.y, sp?.range ?? 0);
+      if (u && cd <= 0) {
+        cd = sp?.reload ?? 1;
+        flying.push({ u, t: 0.3 });
+      }
+      for (const s of flying) {
+        s.t -= DT;
+        if (s.t <= 0 && s.t > -DT && Horde.up(s.u)) h.hit(s.u, sp?.power ?? 1, f.x, f.y);
+      }
+    }
+    return hits;
+  };
+
+  it('has a skeleton with him, so nobody spears his last five hits away stood still at the door', () => {
+    expect(stood(3, true)).toBeGreaterThan(0);
+    // As it was: it could be done without a scratch.
+    expect(stood(3, false)).toBe(0);
   });
 });
 

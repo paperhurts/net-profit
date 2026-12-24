@@ -1990,11 +1990,12 @@ monkeys7.onClear = () => { coins += CAMP7_PRIZE; earned += CAMP7_PRIZE; sfx.orde
 const TOWER_PRIZE = 2000, TOWER_AGAIN = 500, TOWER3_PRIZE = 1000;
 let floor = -1, towerWon = false, tower = null;
 const floors = [];
-floors[0] = new Monkeys(ROOMS[0], 3, 0); floors[1] = new Monkeys(ROOMS[1], 4, 2);
-floors[3] = new Monkeys(ROOMS[3], 4, 1); floors[4] = new Monkeys(ROOMS[4], 5, 2); // island 3's, a little busier
-floors[9] = new Monkeys(ROOMS[9], 5, 1); floors[10] = new Monkeys(ROOMS[10], 6, 2); // and island 7's, busier still
-floors[17] = new Monkeys(ROOMS[17], 5, 2, true, 'hired', HIRED_MAN_HP); floors[18] = new Monkeys(ROOMS[18], 6, 2, true, 'hired', HIRED_MAN_HP); // island 8's: the Heron's hired men
-floors[20] = new Monkeys(ROOMS[20], 6, 2, true, 'hired', HIRED_MAN_HP); floors[21] = new Monkeys(ROOMS[21], 7, 3, true, 'hired', HIRED_MAN_HP); // and island 9's, more of them
+// A floor once beaten stays beaten till the tower is left: they are all back at the next climb (resetTowers).
+floors[0] = new Monkeys(ROOMS[0], 3, 0, false); floors[1] = new Monkeys(ROOMS[1], 4, 2, false);
+floors[3] = new Monkeys(ROOMS[3], 4, 1, false); floors[4] = new Monkeys(ROOMS[4], 5, 2, false); // island 3's, a little busier
+floors[9] = new Monkeys(ROOMS[9], 5, 1, false); floors[10] = new Monkeys(ROOMS[10], 6, 2, false); // and island 7's, busier still
+floors[17] = new Monkeys(ROOMS[17], 5, 2, false, 'hired', HIRED_MAN_HP); floors[18] = new Monkeys(ROOMS[18], 6, 2, false, 'hired', HIRED_MAN_HP); // island 8's: the Heron's hired men
+floors[20] = new Monkeys(ROOMS[20], 6, 2, false, 'hired', HIRED_MAN_HP); floors[21] = new Monkeys(ROOMS[21], 7, 3, false, 'hired', HIRED_MAN_HP); // and island 9's, more of them
 // Skrill's five monkeys, round him at the top of his tower: once beaten, gone.
 floors[SKRILL_TOP] = new Monkeys({x: ROOMS[SKRILL_TOP].x - 40, y: ROOMS[SKRILL_TOP].y - 40}, SKRILL_MONKEYS, SKRILL_THROWERS, false);
 // The Battle Barge's tower, the fight's own (below); and, off the boat onto the barge, a dock that is nowhere, so
@@ -3918,7 +3919,10 @@ let skullToldT = 0;
 const allies = new Allies();
 allies.findTarget = (x, y, r) => warlock.findTarget(x, y, r);
 allies.onHit = (a, t) => { sfx.spearHit(); if (dim && a.kind === 'frostspider' && t){ const s = t.boss ? bossStun(fury, SPIDER_SLOW) : SPIDER_SLOW; if (s > 0) t.stun(s); } if (dim && a.kind === 'golem' && t){ const s = t.boss ? bossStun(fury, GOLEM_DAZE) : GOLEM_DAZE; if (s > 0) t.stun(s); shake = Math.max(shake, .15); } if (dim && a.kind === 'gorebeast'){ goreHits++; if (goreHits % GORE_HEAL_EVERY === 0) heartsBack(1); } };
-allies.onHurt = (a, out) => addText(a.x, a.y, 30, out ? (a.kind === 'merlock' ? 'Splash!' : 'Crumble!') : a.kind === 'hamster' ? 'Squeak!' : a.kind === 'golem' ? 'Clonk!' : 'Ow!', '#B8F0E0', 16, 1.1);
+allies.onHurt = (a, out) => { addText(a.x, a.y, 30, out ? (a.kind === 'merlock' ? 'Splash!' : 'Crumble!') : a.kind === 'hamster' ? 'Squeak!' : a.kind === 'golem' ? 'Clonk!' : 'Ow!', '#B8F0E0', 16, 1.1);
+  // The wait for the next runs from when the last of them is beaten, not from when they came up.
+  if (out && a.kind === 'hamster') necroPal.raisedBeaten();
+  else if (out && !a.staff && (a.kind === 'ghost' || a.kind === 'skeleton') && bonesPal.canRaise()) bonesPal.raisedBeaten(); };
 let throneToldT = 0, merlockT = 0, merlocksTold = false;
 // Won once only: after it his throne room is empty.
 function castleWon(){ if (forgotten.state !== 'gone' || towerWon) return;
@@ -5077,7 +5081,7 @@ function updateNecromanda(dt){ if (floor !== TOMB_TOP || bossToday()) return;
   if (u){ laughT -= dt; if (laughT <= 0){ laughT = LAUGH_EVERY; addText(u.x, u.y, 70, 'Ha ha!', '#B8FFB0', 20, 1.6); }
     if (!fakeDone && u.hp <= FAKE_AT){ fakeDone = true; fakeT = FAKE_WAIT; u.state = 'fall'; u.t = 0; for (const q of u.raised) if (q.state !== 'gone'){ q.state = 'fall'; q.t = 0; }
       sfx.whump(); toasts.clear(); toast('Necromanda falls... is he beaten?', 2600, 1); } }
-  if (fakeT > 0){ fakeT -= dt; if (fakeT <= 0){ const r = topHorde.raise(FAKE_RISE.x, FAKE_RISE.y, 'necromanda'); r.hp = FAKE_AT; tombLidOff = true; shake = Math.max(shake, .6); sfx.clang(); sfx.whump(); toasts.clear();
+  if (fakeT > 0){ fakeT -= dt; if (fakeT <= 0){ const r = topHorde.raise(FAKE_RISE.x, FAKE_RISE.y, 'necromanda'); r.hp = FAKE_AT; topHorde.callUp(r, walker.x, walker.y); tombLidOff = true; shake = Math.max(shake, .6); sfx.clang(); sfx.whump(); toasts.clear();
     toast('CRASH! The lid of the great tomb bursts off, and out he climbs, laughing: “Ha ha! That tomb was a FAKE, made for myself! You thought you beat me? Ha ha ha!”', 6000, 2); } } }
 /** Up through Skrill's door onto the top of his tower: him and his monkeys, whole, waiting; or, once he is beaten, quiet. */
 function intoSkrill(){ sfx.portal(); skrill.beaten = skrillBeaten; skrill.reset(); prison.reset(); floors[SKRILL_TOP].reset();

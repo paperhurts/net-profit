@@ -172,6 +172,8 @@ export class Gorillas implements Entity {
     let bd = range;
     for (const g of this.list) {
       if (!(Gorillas.up(g) || (quiet && (g.state === 'sit' || g.state === 'back')))) continue;
+      // On its way home from someone past where it follows: left alone, as it leaves them alone.
+      if (g.state === 'back' && Math.hypot(x - g.home[0], y - g.home[1]) > this.leash) continue;
       const d = Math.hypot(g.x - x, g.y - y);
       if (d <= bd) {
         bd = d;
