@@ -7842,7 +7842,7 @@ async function device(browser: Browser, errors: string[], save: Record<string, u
       await p.waitForFunction((n) => window.__np.played > n + 200, from, { timeout: 5000 });
       await p.evaluate((c) => Object.assign(window.__np, c), change);
     },
-    /** Put away: it saves, and goes online, if it has nothing on the way there already. */
+    /** Put away: it saves, and goes online, whatever is on its way there already. */
     async leave() {
       await expect.poll(say).not.toBe('none');
       await p.evaluate(() => window.dispatchEvent(new Event('pagehide')));
@@ -7872,6 +7872,96 @@ async function onlineGame(p: Page, store: Map<string, { game: string }>) {
 }
 const FURTHER = 'Played on further on another device';
 const TOO = 'Played on another device too';
+
+test('online as the page goes: the last of the game is sent at once, though one is on its way already', async ({
+  browser,
+}) => {
+  const { store, puts, answer } = onlineSaves();
+  const errors: string[] = [];
+  const phone = await device(browser, errors);
+  await answer(phone.p);
+  // The first one is held up on its way: it has not been answered when the game is put away.
+  let letGo = () => {};
+  const held = new Promise<void>((done) => {
+    letGo = done;
+  });
+  let n = 0;
+  await phone.p.route(/rpc\/np_save_game/, async (route) => {
+    if (n++ === 0) await held;
+    await route.fallback();
+  });
+  await phone.p.goto('./');
+  await expect.poll(() => n).toBe(1);
+  await phone.p.click('#go');
+  await phone.play({ coins: 77 });
+  await phone.p.evaluate(() => {
+    window.dispatchEvent(new Event('pagehide'));
+    // Put away twice over, as a phone does: it goes once.
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  await expect.poll(() => puts.length).toBe(1);
+  expect((await onlineGame(phone.p, store)).coins).toBe(77);
+  // As it is, not squeezed: there may be no time.
+  expect(store.get(SHARED)?.game[0]).toBe('j');
+  await expect.poll(() => phone.p.evaluate(() => window.__np.cloudState)).toBe('saved');
+  // The older one gets there after all: it does not go over the newer, and nobody is asked about it.
+  letGo();
+  await expect.poll(() => puts.length).toBe(2);
+  await phone.p.waitForTimeout(500);
+  expect((await onlineGame(phone.p, store)).coins).toBe(77);
+  expect(await phone.p.evaluate(() => window.__np.cloudState)).toBe('saved');
+  await phone.quiet();
+  expect(errors).toEqual([]);
+});
+
+test('a browser that keeps no saves: nothing goes online, and the card gives no code and says why', async ({
+  context,
+  page,
+}) => {
+  const { puts, answer } = onlineSaves();
+  await context.addInitScript(cloudOff, false);
+  await context.addInitScript(() => {
+    const no = () => {
+      throw new Error('no storage');
+    };
+    Storage.prototype.getItem = no;
+    Storage.prototype.setItem = no;
+  });
+  await answer(page);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('./');
+  await page.click('#go');
+  await page.locator('#carryBtn').dispatchEvent('click');
+  await expect(page.locator('#carry')).toBeVisible();
+  await expect(page.locator('#carryLink')).toHaveValue(/not keeping the game/);
+  await expect(page.locator('#codeOut')).toHaveValue('');
+  await expect(page.locator('#codeCopy')).toBeDisabled();
+  await expect(page.locator('#cloudSay')).toContainText('not keeping the game');
+  expect(puts).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('a browser that a program is driving puts nothing online, unless a test turns it on', async ({
+  browser,
+}) => {
+  const { puts, loads, answer } = onlineSaves();
+  // (No service worker, whose requests the stand-in would not see.)
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  devices.push(context);
+  const p = await context.newPage();
+  await answer(p);
+  await p.goto('./');
+  expect(await p.evaluate(() => navigator.webdriver)).toBe(true);
+  await p.click('#go');
+  // Something to keep, and put away: it is saved here, and has been tried, and has gone nowhere.
+  await p.evaluate(() => {
+    window.__np.coins = 5;
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  await expect.poll(() => p.evaluate(() => window.__np.cloudState)).toBe('down');
+  expect([puts, loads]).toEqual([[], []]);
+});
 
 test('two devices on one code: the one played last is kept, though it sold nothing, and the other asks', async ({
   browser,

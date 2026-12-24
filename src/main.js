@@ -163,7 +163,7 @@ import { BADGE_KINDS, BADGES, noBadges, owned, pin, SHIELD_UP, wornBy } from './
 import { drawWorn } from './render/badges';
 import { Sunken } from './entities/sunken';
 import { isNewVersion } from './state/update';
-import { gameCode, gameLink, gameSummary, linkCopy, looksLikeSave, packGame, unpackGame } from './state/share';
+import { gameCode, gameLink, gameSummary, linkCopy, looksLikeSave, packGame, packPlain, unpackGame } from './state/share';
 import { aheadBy, CLOUD_EVERY, furtherOn, getGame, makeCode, makeDevice, NOT_SEEN, ONLINE_KEY, PLAYED_MAX, putGame, readCode, readOnline } from './state/cloud';
 import { isScanKind, SCAN_EGGS, SCAN_HP, SCAN_REACH, SCAN_SEA, SCAN_SEA_FAR, SCAN_TIME, SCANNER_LEVELS, scannerLevel, SCANS } from './data/scans';
 import { owedScenes, skipTo, STEPS, stepsDone, TESTER_KEY, testerFromHash } from './ui/tester';
@@ -413,7 +413,8 @@ function save(){ if (saveOff) return; if (!tabMine() || movedOn()){ if (started 
 // The game online too (state/cloud.ts), under its save code: put there at most once a minute while it is played, and as
 // the page goes. Refused, because another device has played the game since this one last knew of it, it asks which to
 // keep, however long this one has been played meanwhile. The state is for the Play on another device card to tell.
-let cloudAt = -Infinity, cloudLast = null, cloudSent = '', cloudBusy = false, cloudState = 'none', cloudSavedAt = 0, cloudSavedCode = '', cloudKept = false, cloudAgain = false;
+let cloudAt = -Infinity, cloudLast = null, cloudSent = '', cloudBusy = false, cloudState = 'none', cloudSavedAt = 0, cloudSavedCode = '', cloudKept = false, cloudAgain = false, cloudTurn = 0, cloudGoing = '';
+const CLOUD_PLAIN = 30000; // the longest code put online unsqueezed
 // What this device knows of the game online under a code, and what it has just learned: how far on that is.
 function cloudKnown(code){ let k = null; try { k = readOnline(localStorage.getItem(ONLINE_KEY), code); } catch (e) {}
   if (!k && cloudOnline && cloudOnline.code === code) k = cloudOnline;
@@ -427,17 +428,19 @@ function cloudSoon(json){ cloudLast = {json, earned, played: keptPlayed}; if (pe
 // (cloudAgain: come back to, so though it was sent before, to hear whether another device has played it since. cloudKept:
 // told, since it was last come back to, to keep this one.)
 // Not from a window left behind for another of this browser's, and not while a card asks about another game: its answer first.
+// As the page goes (going) it does not wait for one already on its way, which is older and may go with the page: it takes
+// over from it, and that one says no more. Nor does it wait to be squeezed, unless it is very big: there may be no time.
 async function cloudPut(going){ const c = cloudLast;
-  if (!c || !saveCode || cloudBusy || saveOff || (!cloudAgain && c.json === cloudSent) || !$('carryAsk').hidden || !tabMine() || movedOn()) return;
-  cloudBusy = true; cloudAt = performance.now(); cloudAgain = false;
-  const code = saveCode;
-  try { const z = await packGame(c.json);
+  if (!c || !saveCode || (going ? c.json === cloudGoing : cloudBusy) || saveOff || (!cloudAgain && c.json === cloudSent) || !$('carryAsk').hidden || !tabMine() || movedOn()) return;
+  cloudBusy = true; cloudAt = performance.now(); cloudAgain = false; cloudGoing = going ? c.json : '';
+  const code = saveCode, turn = ++cloudTurn, late = () => turn !== cloudTurn;
+  try { const plain = going ? packPlain(c.json) : '', z = plain && plain.length <= CLOUD_PLAIN ? plain : await packGame(c.json); if (late()) return;
     // Twice at the most: the second is over a game it has just looked at.
-    for (let n = 0; n < 2; n++){ const r = await putGame(code, z, c, cloudKnown(code), {keepalive: going});
+    for (let n = 0; n < 2; n++){ const r = await putGame(code, z, c, cloudKnown(code), {keepalive: going}); if (late()) return;
       if (r === 'down'){ cloudState = 'down'; return; }
       if (r.saved){ cloudSent = c.json; cloudState = 'saved'; cloudSavedAt = Date.now(); cloudSavedCode = code; cloudSee(code, c); return; }
       cloudState = 'behind';
-      const g = await cloudGame(code); if (g === 'down' || code !== saveCode) return;
+      const g = await cloudGame(code); if (late() || g === 'down' || code !== saveCode) return;
       const {seen} = cloudKnown(code);
       // One this browser is too old to open cannot be shown, so it is left as it is.
       if (g && !g.d){ cloudState = 'shut'; return; }
@@ -451,7 +454,7 @@ async function cloudPut(going){ const c = cloudLast;
       // once, not every minute. With another card in the way by now, it is asked the next time.
       if (!cloudKept && $('carryAsk').hidden) cloudAsk(code, g, c);
       return; }
-  } catch (e) { cloudState = 'down'; } finally { cloudBusy = false; if (cloudAgain) cloudPut(false); } }
+  } catch (e) { if (!late()) cloudState = 'down'; } finally { if (!late()){ cloudBusy = false; cloudGoing = ''; if (cloudAgain) cloudPut(false); } } }
 // The game online under a code, opened (json, and read, d), with how far on it is; null if there is none, or none that
 // opens; with no d if this browser is too old to open it.
 async function cloudGame(code){ const got = await getGame(code); if (!got || got === 'down') return got;
@@ -6838,7 +6841,9 @@ async function openCarry(){ audio(); sfx.click(); save(); elCarryIn.value = ''; 
   let json = null; try { json = localStorage.getItem(SAVE_KEY); } catch (e) {}
   const copy = json && linkCopy(json);
   elCarryLink.value = copy ? gameLink(location.href, await packGame(copy)) : 'This browser is not keeping the game, so there is nothing to copy.';
-  $('codeOut').value = saveCode; $('cloudSay').textContent = cloudSay(); carryNote(''); }
+  // With no game kept here none goes online either, so there is no code to give.
+  $('codeOut').value = json ? saveCode : ''; $('codeCopy').disabled = !json;
+  $('cloudSay').textContent = json ? cloudSay() : 'This browser is not keeping the game, so it is not online either, and has no save code.'; carryNote(''); }
 // What came of a code or a link typed in, under the box: a toast would be behind the card.
 function carryNote(msg){ const el = $('carryNote'); el.textContent = msg; el.hidden = !msg; }
 // How the copy online is doing, in a line.

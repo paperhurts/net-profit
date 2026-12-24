@@ -59,6 +59,7 @@ describe('the game online', () => {
     });
     const far = { earned: 1200.7, played: 3_600_000.4 };
     const r = await putGame('otter-maple-reef-cove', 'zGAME', far, here, { cloud: at, f });
+    expect(calls[0]?.init.keepalive).toBe(false);
     expect(r).toEqual({ saved: true, earned: 1200, played: 5 });
     const c = calls[0] as Call;
     expect(c.url).toBe('https://x.supabase.co/rest/v1/rpc/np_save_game');
@@ -81,6 +82,34 @@ describe('the game online', () => {
     });
     const lc = legacy.calls[0] as Call;
     expect((lc.init.headers as Record<string, string>).authorization).toBe('Bearer eyJabc');
+  });
+
+  it('outlives the page when it is asked to, as the page goes', async () => {
+    const { calls, f } = answer({ saved: true, earned: 0, played: 0 });
+    await putGame('otter-maple-reef-cove', 'jGAME', none, here, { cloud: at, f, keepalive: true });
+    expect(calls[0]?.init.keepalive).toBe(true);
+  });
+
+  it('goes nowhere from a browser a program is driving, unless a test says otherwise', async () => {
+    const g = globalThis as { __npCloudOff?: boolean };
+    const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const { calls, f } = answer({ saved: true, earned: 0, played: 0 });
+    const put = () => putGame('otter-maple-reef-cove', 'z', none, here, { cloud: at, f });
+    try {
+      Object.defineProperty(globalThis, 'navigator', {
+        value: { webdriver: true },
+        configurable: true,
+      });
+      expect(await put()).toBe('down');
+      expect(calls).toHaveLength(0);
+      g.__npCloudOff = false;
+      expect(await put()).toMatchObject({ saved: true });
+    } finally {
+      delete g.__npCloudOff;
+      if (was) Object.defineProperty(globalThis, 'navigator', was);
+      else delete (globalThis as { navigator?: unknown }).navigator;
+    }
+    expect(await put()).toMatchObject({ saved: true });
   });
 
   it('says when it was refused, because the game there has been played further', async () => {

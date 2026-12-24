@@ -96,6 +96,14 @@ export async function packGame(json: string): Promise<string> {
 }
 
 /**
+ * A save as the plain code, made at once: for the last one as the page goes, which has no time to wait while it is
+ * squeezed.
+ */
+export function packPlain(json: string): string {
+  return PLAIN + toB64url(new TextEncoder().encode(json));
+}
+
+/**
  * A game as a link carries it: a copy, without its save code or when that was last told. The code says whose copy
  * online it is, so with it a friend who opened a link played on under it, and saved over the game it came from. Loaded
  * with no code, the game makes one of its own and tells it. Taken out as a link is made, and again as one is opened,
