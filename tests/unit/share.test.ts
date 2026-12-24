@@ -8,6 +8,7 @@ import {
   linkCopy,
   looksLikeSave,
   packGame,
+  packPlain,
   unpackGame,
 } from '../../src/state/share';
 
@@ -57,6 +58,13 @@ describe('your game, on another device', () => {
     vi.stubGlobal('CompressionStream', undefined);
     const code = await packGame(json);
     expect(code[0]).toBe('j');
+    expect(await unpackGame(code)).toEqual({ json });
+  });
+
+  it('makes the plain code at once, for a page that is closing, and it opens like any other', async () => {
+    const json = JSON.stringify({ coins: 12, pets: { drawn: [{ nm: 'Zoë 🐟' }] } });
+    const code = packPlain(json);
+    expect(code).toMatch(/^j[A-Za-z0-9_-]+$/);
     expect(await unpackGame(code)).toEqual({ json });
   });
 

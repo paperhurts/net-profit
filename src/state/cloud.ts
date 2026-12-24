@@ -135,8 +135,11 @@ async function call(
   f: Fetch,
   keepalive: boolean,
 ): Promise<unknown> {
-  // The smoke tests' switch, set before the page loads: no test reaches the real project.
-  if (!cloud.url || (globalThis as { __npCloudOff?: boolean }).__npCloudOff) return 'down';
+  // Not from a browser a program is driving, which is no player: a test, or a page checked by a script. The smoke tests
+  // about this answer for the project themselves, and turn it on with a switch set before the page loads.
+  const off =
+    (globalThis as { __npCloudOff?: boolean }).__npCloudOff ?? globalThis.navigator?.webdriver;
+  if (!cloud.url || off) return 'down';
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const t = ctl ? setTimeout(() => ctl.abort(), CLOUD_WAIT) : null;
   try {
