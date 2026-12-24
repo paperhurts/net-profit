@@ -167,7 +167,11 @@ export class Pelican implements Entity {
       if (this.t >= WAKE_T) this.set('waddle');
       return;
     }
-    if (!f) return;
+    // Nobody on its roof any more: back to its nest, whole, as the other bosses go back.
+    if (!f || Math.hypot(f.x - this.room.x, f.y - this.room.y) > this.room.r + 40) {
+      this.reset();
+      return;
+    }
     if (this.stunT > 0) {
       this.stunT -= dt;
       return;
@@ -238,9 +242,10 @@ export class Pelican implements Entity {
         if (k >= 1) {
           this.z = 0;
           const caught = this.catches(f.x, f.y);
+          // Stuck first: a scoop that takes the last heart sends it back to its nest from inside the hit.
+          this.set('stuck');
           this.onDive?.(caught);
           if (caught) this.onHit?.(SCOOP_HIT, 'scoop');
-          this.set('stuck');
         }
         return;
       }

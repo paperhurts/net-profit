@@ -193,6 +193,15 @@ export function onFloor(x: number, y: number): boolean {
   return ROOMS.some((r) => Math.hypot(x - r.x, y - r.y) <= r.r - 12);
 }
 
+/** A spot inside a room brought onto its floor, this far in from the wall; anywhere else, the spot as it is. */
+export function ontoFloor(x: number, y: number, off = 22): { x: number; y: number } {
+  const r = ROOMS[roomAt(x, y)];
+  const d = r ? Math.hypot(x - r.x, y - r.y) : 0;
+  if (!r || d <= r.r - off) return { x, y };
+  const k = (r.r - off) / d;
+  return { x: r.x + (x - r.x) * k, y: r.y + (y - r.y) * k };
+}
+
 /** The demon dimension's cage, at the back of it, where the warlock is kept: its middle and half its width. */
 export const CAGE = {
   x: (ROOMS[DEMON] as Room).x - 70,

@@ -854,7 +854,14 @@ type Np = {
   };
   charOpen: boolean;
   heron9: { up: boolean; hp: number; shielded: boolean; hit(power: number): void };
-  nest: { up: boolean; state: string; hit(power: number): void };
+  nest: {
+    up: boolean;
+    state: string;
+    hp: number;
+    x: number;
+    y: number;
+    hit(power: number): void;
+  };
   nestHorde: { list: { state: string }[] };
   necroPal: { shown: boolean; free: boolean };
   otter: { state: string; fed: number; free: boolean; reason: string | null };
@@ -4932,6 +4939,52 @@ test('island 3 tower: up the sunken tower, beat the sorcerer again, and find the
   expect(errors).toEqual([]);
 });
 
+test('a boss beaten and still falling when you leave is beaten all the same', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    towerTaken: true,
+    isle2Seen: true,
+    isle3Seen: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: -600 + 322, y: -600 + 154, h: Math.PI, clock: 0.3, hold: [] },
+  });
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  await page.evaluate(() => {
+    window.__np.walker.x = -600 + 52 * Math.SQRT1_2;
+    window.__np.walker.y = -600 + 52 * Math.SQRT1_2;
+  });
+  await expect(page.locator('#climb')).toHaveText('Climb the tower');
+  await page.click('#climb');
+  for (const f of [3, 4]) {
+    await page.waitForFunction((n) => window.__np.floor === n, f);
+    await page.evaluate((i) => {
+      const fl = window.__np.floors[i];
+      if (!fl) return;
+      for (const m of fl.list) fl.hit(m, 9, m.x + 50, m.y);
+      window.__np.walker.x = -7500 - 130 * 0.6 * Math.SQRT1_2;
+      window.__np.walker.y = (i === 4 ? -6900 : -6000) - 130 * 0.6 * Math.SQRT1_2;
+    }, f);
+    await expect(page.locator('#climb')).toBeVisible();
+    await page.click('#climb');
+  }
+  await page.waitForFunction(() => window.__np.boss3.up, null, { timeout: 3000 });
+  // The last blow and out at once, in one step: he takes a second and a half to fall.
+  const at = await page.evaluate(() => {
+    window.__np.boss3.hit(99);
+    document.getElementById('leave')?.click();
+    return [window.__np.floor, window.__np.isle3Stage];
+  });
+  expect(at).toEqual([-1, 1]);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}'));
+  expect(saved.isle3Stage).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test('the dive: down to the swordsman, into the demon dimension, and the warlock freed', async ({
   context,
   page,
@@ -6383,6 +6436,19 @@ test("the Heron's nest: up island 9's tower, the orb shields him until the necro
   expect(await page.evaluate(() => window.__np.heron9.hp)).toBe(hp);
   // He raises a skeleton out of the sticks.
   await page.waitForFunction(() => window.__np.nestHorde.list.length >= 1, null, { timeout: 6000 });
+  // The figure's own spear reaches him, with nobody raised standing by (it could not: only a raised skeleton was ever
+  // aimed at, and with no companions along the shield never came down; the sweep, 2026-12-24).
+  const chained = await page.evaluate(() => window.__np.nest.hp);
+  await page.evaluate(() => {
+    const n = window.__np;
+    for (const u of n.nestHorde.list) u.state = 'gone';
+    n.setHearts(3);
+    n.walker.x = n.nest.x + 36;
+    n.walker.y = n.nest.y + 36;
+  });
+  await expect(page.locator('#throw')).toBeVisible();
+  await page.keyboard.press(' ');
+  await page.waitForFunction((hp0) => window.__np.nest.hp < hp0, chained, { timeout: 3000 });
   // Beaten, his chain snaps: the shield is down and what he raised falls.
   await page.evaluate(() => window.__np.nest.hit(99));
   await page.waitForFunction(() => !window.__np.heron9.shielded, null, { timeout: 2000 });

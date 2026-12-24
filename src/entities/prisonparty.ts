@@ -29,6 +29,8 @@ export const OPEN_T = 1.2;
 /** From this near a man grabs Skrill, down on his floor, and holds him this long, stunned, before being thrown off. */
 export const GRAB_R = 22;
 export const GRAB_T = 0.8;
+/** And how long after one is thrown off before anyone gets hold of him again: held now and then, never for good. */
+export const GRAB_REST = 4.5;
 /** Knocked flat by one of his blows, or thrown off, this long. */
 export const KNOCK_T = 1.4;
 /** Up on his wings, they wait this far from under him. */
@@ -54,6 +56,7 @@ export class PrisonParty implements Entity {
   hauling = false;
   private every = 0;
   private outs = 0;
+  private rest = 0;
   onOpen: (() => void) | null = null;
   onOut: ((m: HeronMan, first: boolean) => void) | null = null;
   onGrab: ((m: HeronMan) => void) | null = null;
@@ -85,6 +88,7 @@ export class PrisonParty implements Entity {
     this.hauling = false;
     this.every = 0;
     this.outs = 0;
+    this.rest = 0;
   }
 
   update(dt: number, _w: World): void {
@@ -116,6 +120,7 @@ export class PrisonParty implements Entity {
       this.haul(dt);
       return;
     }
+    this.rest = Math.max(0, this.rest - dt);
     for (const m of this.men) {
       m.jt += dt;
       m.flash = Math.max(0, m.flash - dt);
@@ -129,13 +134,22 @@ export class PrisonParty implements Entity {
         continue;
       }
       if (m.job === 'grab') {
-        if (m.jt >= GRAB_T || !s.low) this.knock(m, s.x, s.y);
+        if (m.jt >= GRAB_T || !s.low) {
+          this.rest = GRAB_REST;
+          this.knock(m, s.x, s.y);
+        }
         continue;
       }
       if (!s.up) continue;
       const high = s.z > LOW_Z;
       const d = Math.hypot(s.x - m.x, s.y - m.y);
-      if (!high && s.low && d < GRAB_R && !this.men.some((o) => o.job === 'grab')) {
+      if (
+        !high &&
+        s.low &&
+        d < GRAB_R &&
+        this.rest <= 0 &&
+        !this.men.some((o) => o.job === 'grab')
+      ) {
         this.job(m, 'grab');
         s.stun(GRAB_T);
         this.onGrab?.(m);
