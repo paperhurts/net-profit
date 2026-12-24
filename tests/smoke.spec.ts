@@ -8183,20 +8183,18 @@ test('installable: a manifest with its icons, a service worker, and with no sign
   expect(app.sizes).toEqual(expect.arrayContaining(['192x192', '512x512']));
   // The service worker takes over and keeps the page, its script and its font.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await page.waitForFunction(
-    async () => {
-      const keys = await (await caches.open('netprofit')).keys();
-      return (
-        keys.some((r) => r.url.includes('/assets/')) &&
-        keys.some((r) => r.url.endsWith('/')) &&
-        keys.some((r) => r.url.endsWith('/fonts/grandstander.css')) &&
-        keys.some((r) => r.url.endsWith('/fonts/grandstander-latin.woff2')) &&
-        keys.some((r) => r.url.endsWith('/guide.html'))
-      );
-    },
-    null,
-    { timeout: 5000, polling: 200 },
-  );
+  // (Asked with a poll: waitForFunction takes an async answer's promise for a yes, and waits for nothing.)
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const kept = (await (await caches.open('netprofit')).keys()).map((r) => r.url);
+          const want = ['/', '.js', '/fonts/grandstander.css', '/grandstander-latin.woff2'];
+          return [...want, '/guide.html'].filter((end) => !kept.some((url) => url.endsWith(end)));
+        }),
+      { message: 'not kept', timeout: 5000 },
+    )
+    .toEqual([]);
   // No signal: the game opens from what was kept, the save with it.
   await context.setOffline(true);
   // The game's own check for a new version is not answered from what was kept: it goes to the network, and fails.
