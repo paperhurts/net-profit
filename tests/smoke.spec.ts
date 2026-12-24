@@ -18041,6 +18041,59 @@ test('New Dimensions: through the portal gun from the boat, round 1 beaten for 1
   expect(errors).toEqual([]);
 });
 
+test('New Dimensions: companions stay home while you are there, and are beside you again when you come back', async ({
+  context,
+  page,
+}) => {
+  // Fired ashore at home, with the whole army along.
+  const errors = await boot(context, page, {
+    muted: true,
+    spear: 3,
+    experimental: true,
+    dims: { gun: true },
+    isle3Stage: 4,
+    isle4Stage: 1,
+    isle6Stage: 2,
+    isle7Stage: 2,
+    heronStage: 2,
+    heronFled: true,
+    nagaFree: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 2745 + 30, y: 2400 + 40, h: 2.5, clock: 0.3, hold: [] },
+  });
+  const along = () =>
+    page.evaluate(() => {
+      const n = window.__np as unknown as {
+        PALS: { kind: string; shown: boolean }[];
+        warlock: { shown: boolean };
+        tarling: { with: boolean };
+      };
+      return [
+        ...n.PALS.filter((p) => p.shown).map((p) => p.kind),
+        ...(n.warlock.shown ? ['warlock'] : []),
+        ...(n.tarling.with ? ['tarling'] : []),
+      ].sort();
+    });
+  const army = ['bones', 'cat', 'naga', 'necro', 'tarling', 'warlock', 'warrior'];
+  await page.click('#ashore');
+  await page.waitForFunction(() => window.__np.walker.state === 'ashore', null, { timeout: 4000 });
+  await expect.poll(along).toEqual(army);
+  await expect(page.locator('#portalBtn')).toBeVisible({ timeout: 4000 });
+  await page.locator('#portalBtn').click();
+  await expect(page.locator('#dimLevel')).toContainText('Your companions stay home');
+  await page.locator('#dimGo').click();
+  await page.waitForFunction(() => window.__np.dim?.round === 1, null, { timeout: 3000 });
+  expect(await along()).toEqual([]);
+  // Nor a moment later, with a fight on, nor what they raise.
+  await page.waitForTimeout(1500);
+  expect(await along()).toEqual([]);
+  expect(await page.evaluate(() => window.__np.allies.list.length)).toBe(0);
+  await page.locator('#leave').click();
+  await page.waitForFunction(() => window.__np.floor === -1, null, { timeout: 4000 });
+  await expect.poll(along).toEqual(army);
+  expect(errors).toEqual([]);
+});
+
 test('New Dimensions: on Hard, a level-10 round, an elite in round 5 with his boss-and-elite hits, and level 2 from ten beaten', async ({
   context,
   page,
