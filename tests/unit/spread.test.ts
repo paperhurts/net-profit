@@ -17,12 +17,44 @@ import {
   SPREAD_SPEED,
   spreadOut,
 } from '../../src/entities/spread';
+import { walkable, walkStep } from '../../src/entities/walker';
+import { LANDING6 } from '../../src/world/isle6';
 
 const DT = 1 / 60;
 const move = (b: { x: number; y: number }, dx: number, dy: number) => {
   b.x += dx;
   b.y += dy;
 };
+
+describe('ten ashore at once on a narrow pier', () => {
+  /** Pairs standing on each other two seconds after they all step off where the boat ties up at island 6. */
+  const heaped = (all: boolean) => {
+    const at = { ...LANDING6 };
+    const list = Array.from({ length: 10 }, (_, i) => ({
+      x: at.x + Math.cos(i * 2.4) * 5,
+      y: at.y - 4 - Math.abs(Math.sin(i * 2.4)) * 5,
+    }));
+    const step = (b: { x: number; y: number }, dx: number, dy: number) => walkStep(b, dx, dy, 0);
+    const ok = (dx: number, dy: number) => walkable(at.x + dx, at.y + dy, 0);
+    let sum = 0;
+    for (let i = 0; i < 2 / DT; i++) {
+      const places = assignSlots(list, formation(list.length, ok), at);
+      formUp(list, places, at, DT, step);
+      const rest = all ? list : list.filter((_, k) => !places[k]);
+      if (rest.length) spreadOut(rest, at, DT, step);
+      let n = 0;
+      list.forEach((a, k) => {
+        for (const b of list.slice(k + 1)) if (Math.hypot(a.x - b.x, a.y - b.y) < 13) n++;
+      });
+      sum += n * DT;
+    }
+    return sum / 2;
+  };
+
+  it('keep off each other on the way to their places, not only those with no place', () => {
+    expect(heaped(true)).toBeLessThan(heaped(false) / 2);
+  });
+});
 
 describe('companions keep a little apart', () => {
   it('turns one stack behind the figure into a bunch round it, the figure never moving', () => {
