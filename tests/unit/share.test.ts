@@ -5,6 +5,7 @@ import {
   gameCode,
   gameLink,
   gameSummary,
+  linkCopy,
   looksLikeSave,
   packGame,
   unpackGame,
@@ -86,6 +87,51 @@ describe('your game, on another device', () => {
     expect(gameCode('https://net-profit.paperhurts.dev/#tester')).toBeNull();
     expect(gameCode('hello')).toBeNull();
     expect(gameCode('')).toBeNull();
+  });
+});
+
+describe('a link is a copy', () => {
+  const mine = JSON.stringify({
+    ...JSON.parse(lateSave()),
+    saveCode: 'otter-maple-reef-cove',
+    codeTold: 1760000000000,
+  });
+
+  it('carries the game without its save code, or when that was last told', async () => {
+    const copy = linkCopy(mine) as string;
+    expect(copy).not.toContain('otter-maple-reef-cove');
+    const o = JSON.parse(copy);
+    expect('saveCode' in o || 'codeTold' in o).toBe(false);
+    // Nothing else is touched, and the game reads the rest as it was.
+    const { saveCode: _c, codeTold: _t, ...rest } = JSON.parse(mine);
+    expect(o).toEqual(rest);
+    expect(parseSave(copy, bounds)).toEqual({
+      ...parseSave(mine, bounds),
+      saveCode: '',
+      codeTold: 0,
+    });
+    const back = await unpackGame(await packGame(copy));
+    expect(back).toEqual({ json: copy });
+  });
+
+  it('is the same made twice, and there is none of what is not a game', () => {
+    const copy = linkCopy(mine) as string;
+    expect(linkCopy(copy)).toBe(copy);
+    for (const x of ['', 'null', '[]', '42', 'not json']) expect(linkCopy(x)).toBeNull();
+  });
+
+  it('never comes back with the code in it, however a link is made by hand', () => {
+    // Nested far too deep to be written out again, though it can be read.
+    for (const n of [100, 5000, 100000]) {
+      const deep = `{"coins":5,"x":${'['.repeat(n)}${']'.repeat(n)},"saveCode":"seal-pine-moon-kite"}`;
+      expect(linkCopy(deep) ?? '').not.toContain('seal-pine');
+    }
+  });
+
+  it('takes the code out however it is written', () => {
+    const twice = '{"coins":5,"saveCode":"seal-pine-moon-kite","saveCode":"otter-maple-reef-cove"}';
+    expect(linkCopy(twice)).toBe('{"coins":5}');
+    expect(linkCopy('{"coins":5,"save\\u0043ode":"seal-pine-moon-kite"}')).toBe('{"coins":5}');
   });
 });
 

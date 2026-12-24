@@ -4,7 +4,9 @@
  * game itself travels: the save, squeezed small, in a link (…/#game=…). Opened,
  * the link asks before it replaces the game on that device. A phone's home-screen
  * app keeps a game of its own, apart from the browser's, and cannot be opened
- * from a link, so the game also takes the link pasted in.
+ * from a link, so the game also takes the link pasted in. What a link carries is a
+ * copy, with a save code of its own (linkCopy); the save code (state/cloud.ts) is
+ * what carries the same game on.
  */
 
 import { STEPS, type Story, stepsDone } from '../ui/tester';
@@ -85,6 +87,24 @@ export async function packGame(json: string): Promise<string> {
     }
   }
   return PLAIN + toB64url(bytes);
+}
+
+/**
+ * A game as a link carries it: a copy, without its save code or when that was last told. The code says whose copy
+ * online it is, so with it a friend who opened a link played on under it, and saved over the game it came from. Loaded
+ * with no code, the game makes one of its own and tells it. Taken out as a link is made, and again as one is opened,
+ * for the links sent before this (2026-12-24). Null if it is not a game, or will not be copied: never the game as it
+ * came, with the code still in it.
+ */
+export function linkCopy(json: string): string | null {
+  try {
+    const o: unknown = JSON.parse(json);
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    const { saveCode: _code, codeTold: _told, ...game } = o as Record<string, unknown>;
+    return JSON.stringify(game);
+  } catch {
+    return null;
+  }
 }
 
 /** Why a code would not open: not a game at all, or squeezed and this browser cannot unsqueeze it. */

@@ -793,6 +793,9 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 #charCard .swatch,#droneCard .swatch{width:34px;height:34px;border-radius:50%;border:3px solid rgba(0,0,0,.18);cursor:pointer;padding:0}
 #charCard .swatch.on,#droneCard .swatch.on{border-color:#3FB37A;box-shadow:0 0 0 2px #fff inset}
 #intro .who{margin-top:10px;background:transparent;border:2px solid currentColor;color:inherit;font:800 15px var(--font);border-radius:999px;padding:8px 16px;cursor:pointer}
+#intro .code{margin:12px 0 0;padding:8px 12px;border-radius:12px;background:var(--card);color:var(--card-fg);font-size:14px}
+#intro .code[hidden]{display:none}
+#intro .code b{display:block;font-weight:800;font-size:16px}
 #intro .keys{font-size:13px;opacity:.75;margin:10px 0 0}
 @media (hover:none){#intro .keys{display:none}}
 /* The pet book (data/petsys.ts, ui/petbook.ts): its own lines, so other cards' long selector lists are left alone. */
@@ -1012,7 +1015,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
     <button class="build" id="petsBtn"><span><b>Your pets</b><small>Everyone who is yours, their names, and pets you draw.</small></span><span class="buy">Open</span></button>
     <button class="build" id="badgesBtn" hidden><span><b>Badges</b><small>Who wears which badge.</small></span><span class="buy">Open</span></button>
     <button class="build" id="labBtn" aria-pressed="false"><span><b>Experimental</b><small id="labTxt"></small></span><span class="buy" id="labOn">Off</span></button>
-    <button class="build" id="carryBtn"><span><b>Play on another device</b><small>A link to this game, to open there.</small></span><span class="buy">Open</span></button>
+    <button class="build" id="carryBtn"><span><b>Play on another device</b><small>This game's save code, or a copy in a link.</small></span><span class="buy">Open</span></button>
     <button class="build" id="testerBtn" hidden><span><b>Tester</b><small>Skip ahead past a boss, or add coins.</small></span><span class="buy">Open</span></button>
   </div>
 </section>
@@ -1291,12 +1294,11 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
 <section id="carry" hidden aria-label="Play on another device">
   <div class="planks">
     <h2>Play on another device <button class="pill icon" id="carryClose" aria-label="Close">✕</button></h2>
-    <p class="tnote">This game's save code. Type it into the game on any other device to carry on there:</p>
+    <p class="tnote">This game's save code. Type it into the game on your other device to carry on there. Keep it to yourself: whoever has it can save over this game.</p>
     <div class="crow"><input id="codeOut" readonly aria-label="This game's save code"><button class="buy" id="codeCopy">Copy</button></div>
     <p class="tnote" id="cloudSay"></p>
-    <p class="tnote">Or copy a link and open it on the other device. It works without the internet's help, and asks there before it loads this game.</p>
+    <p class="tnote">Or send a link, to a friend too. It is a copy of this game as it is now, with a save code of its own, so nothing done there changes this one.</p>
     <div class="crow"><input id="carryLink" readonly aria-label="The link to this game"><button class="buy" id="carryCopy">Copy</button><button class="buy" id="carrySend" hidden>Send</button></div>
-    <p class="tnote">The link is this game as it is now. Play on, and copy a new one for next time.</p>
     <p class="tnote">Bringing a game here? Type its save code, or paste its link:</p>
     <div class="crow"><input id="carryIn" placeholder="Save code or game link" aria-label="A save code or a game link" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="buy" id="carryLoad">Load</button></div>
     <p class="tnote" id="carryNote" role="status" hidden></p>
@@ -1309,6 +1311,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
     <h2>Load this game?</h2>
     <p class="tnote"><span id="carryFrom">In the link</span>: <b id="carryThere"></b>.</p>
     <p class="tnote">It takes the place of the game on this device: <b id="carryHere"></b>.</p>
+    <p class="tnote" id="carryOwn" hidden>It is a copy: it will save under a new code of its own.</p>
     <div class="crow"><button class="pill" id="carryNo">Keep this one</button><button class="buy" id="carryYes">Load it</button></div>
   </div>
 </section>
@@ -1331,6 +1334,7 @@ body.goldBadge #ability,body.goldBadge #ability2,body.goldBadge #ability3{box-sh
     <p>Drag anywhere to steer.</p>
     <p>Tow your net through the fish.</p>
     <p>Sail back to the dock to sell and upgrade.</p>
+    <p class="code" id="codeIntro" hidden>This game's save code, to write down: <b id="codeIntroIs"></b> It brings the game back, here or on your other device.</p>
     <button class="go" id="go">Cast off</button>
     <button class="who" id="charIntro">Choose your character</button>
     <button class="who" id="helpIntro">Player's guide</button>

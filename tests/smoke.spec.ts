@@ -89,6 +89,7 @@ type Climb = {
   };
 };
 type Np = {
+  earned: number;
   experimental: boolean;
   dims: { gun: boolean; best: number; kills: number; diff: string; peppers: number; cls: string };
   dim: { round: number; size: number; nextT: number; elite: unknown } | null;
@@ -7555,6 +7556,210 @@ test('another device: the shop copies a link to the game, and opened elsewhere i
   expect(errors).toEqual([]);
 });
 
+/** A stand-in for the online saves (supabase/migrations), with their rule: a game that has earned less is refused. */
+function onlineSaves() {
+  const store = new Map<string, { game: string; earned: number }>();
+  const loads: string[] = [];
+  const answer = (p: Page) =>
+    p.route(/rpc\/np_(save|load)_game/, async (route) => {
+      const b = route.request().postDataJSON();
+      const had = store.get(b.p_code);
+      let out: unknown = had ? { game: had.game, earned: had.earned, at: '' } : null;
+      if (route.request().url().includes('np_save_game')) {
+        const saved = !had || had.earned <= b.p_earned;
+        if (saved) store.set(b.p_code, { game: b.p_game, earned: b.p_earned });
+        out = { saved, earned: saved ? b.p_earned : had?.earned };
+      } else loads.push(b.p_code);
+      await route.fulfill({ contentType: 'application/json', body: JSON.stringify(out) });
+    });
+  return { store, loads, answer };
+}
+/** A save as a code in a link made before links were copies: just as it is, its save code and all. */
+const oldLink = (o: Record<string, unknown>) =>
+  `#game=j${btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+const keptCode = (p: Page) =>
+  p.evaluate(() => JSON.parse(localStorage.getItem('netprofit.v1') ?? '{}').saveCode);
+
+test('a link is a copy: opened by a friend it saves under a code of its own, and never over the game it came from', async ({
+  browser,
+  context,
+  page,
+}) => {
+  const { store, answer } = onlineSaves();
+  const mine = 'otter-maple-reef-cove';
+  await context.addInitScript(cloudOff, false);
+  await answer(page);
+  // Tied up at the dock, as whoever copies a link is: its card is in the shop.
+  const errors = await boot(context, page, {
+    muted: true,
+    coins: 300,
+    earned: 1200,
+    day: 3,
+    saveCode: mine,
+    codeTold: Date.now(),
+    trip: { x: 2745, y: 2400, h: 0, clock: 0.3, hold: [] },
+  });
+  await expect.poll(() => store.get(mine)?.earned).toBe(1200);
+  await page.waitForSelector('#shop.open');
+  await page.locator('#carryBtn').click();
+  await expect(page.locator('#codeOut')).toHaveValue(mine);
+  await expect(page.locator('#carryLink')).toHaveValue(/#game=/);
+  const link = await page.locator('#carryLink').inputValue();
+  // The link has no code in it.
+  const inside = await page.evaluate(async (code) => {
+    const b = atob(code.slice(1).replace(/-/g, '+').replace(/_/g, '/'));
+    const bytes = Uint8Array.from(b, (c) => c.charCodeAt(0));
+    const out = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Response(out).text();
+  }, link.split('#game=')[1] as string);
+  expect(JSON.parse(inside).coins).toBe(300);
+  expect(inside).not.toContain('saveCode');
+  expect(inside).not.toContain(mine);
+  const kept = store.get(mine);
+
+  // A friend opens it; and another opens one sent before links were copies, the code still in it.
+  const codes: string[] = [];
+  for (const open of [
+    link,
+    link.replace(
+      /#game=.*/,
+      oldLink({ ...JSON.parse(inside), saveCode: mine, codeTold: Date.now() }),
+    ),
+  ]) {
+    const friend = await browser.newContext({ viewport: { width: 390, height: 780 } });
+    await friend.addInitScript(cloudOff, false);
+    const p2 = await friend.newPage();
+    p2.on('pageerror', (e) => errors.push(String(e)));
+    await answer(p2);
+    await p2.goto(open);
+    await expect(p2.locator('#carryAsk')).toBeVisible();
+    await expect(p2.locator('#carryOwn')).toBeVisible();
+    await Promise.all([p2.waitForEvent('load'), p2.locator('#carryYes').click()]);
+    // Its own code, kept from the start.
+    await expect.poll(() => keptCode(p2)).toMatch(/^[a-z]+(-[a-z]+){3}$/);
+    const code = await keptCode(p2);
+    expect(code).not.toBe(mine);
+    codes.push(code);
+    // Told on the title card: it opens at the dock, under the shop, where a message would not be seen.
+    await expect(p2.locator('#codeIntro')).toBeVisible();
+    await expect(p2.locator('#codeIntroIs')).toHaveText(code);
+    await p2.click('#go');
+    expect(await p2.evaluate(() => window.__np.saveCode)).toBe(code);
+    await p2.waitForSelector('#shop.open');
+    // Played on further than the game it came from, and put online: under its own code, and the same after a reload.
+    await p2.evaluate(() => {
+      window.__np.coins = 9999;
+      window.__np.earned = 50000;
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    await expect.poll(() => store.get(code)?.earned).toBe(50000);
+    await p2.reload();
+    expect(await p2.evaluate(() => [window.__np.saveCode, window.__np.coins])).toEqual([
+      code,
+      9999,
+    ]);
+    // Told, it is not on the card again.
+    await expect(p2.locator('#codeIntro')).toBeHidden();
+    await friend.close();
+  }
+  expect(new Set(codes).size).toBe(2);
+  // The game it came from: online just as it was, its code its own, and nothing offered in its place.
+  expect(store.get(mine)).toEqual(kept);
+  await page.locator('#carryClose').click();
+  await page.evaluate(() => {
+    window.__np.earned = 1300;
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  await expect.poll(() => store.get(mine)?.earned).toBe(1300);
+  await expect(page.locator('#carryAsk')).toBeHidden();
+  expect(await page.evaluate(() => window.__np.saveCode)).toBe(mine);
+  expect(errors).toEqual([]);
+});
+
+test('a link opened on a device already sharing a code: the game played on further elsewhere is not put in its place', async ({
+  context,
+  page,
+}) => {
+  const { store, loads, answer } = onlineSaves();
+  const shared = 'otter-maple-reef-cove';
+  const theirs = {
+    muted: true,
+    coins: 4321,
+    earned: 9000,
+    day: 7,
+    saveCode: shared,
+    codeTold: Date.now(),
+  };
+  store.set(shared, { game: oldLink(theirs).slice(6), earned: 9000 });
+  await context.addInitScript(cloudOff, false);
+  await answer(page);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await context.addInitScript(
+    (s: string) => {
+      if (!localStorage.getItem('netprofit.v1')) localStorage.setItem('netprofit.v1', s);
+    },
+    JSON.stringify({ ...theirs, coins: 50, earned: 100, day: 2 }),
+  );
+  await page.goto(`./${oldLink({ ...theirs, coins: 1234 })}`);
+  // This device is behind, and the one ahead is fetched to be offered, with the link's question already up.
+  await expect.poll(() => loads.length).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  await expect(page.locator('#carryFrom')).toHaveText('In the link');
+  await expect(page.locator('#carryThere')).toHaveText('day 7, 1,234 coins');
+  await expect(page.locator('#carryOwn')).toBeVisible();
+  await Promise.all([page.waitForEvent('load'), page.locator('#carryYes').click()]);
+  await expect.poll(() => keptCode(page)).toMatch(/^[a-z]+(-[a-z]+){3}$/);
+  expect(await keptCode(page)).not.toBe(shared);
+  expect(await page.evaluate(() => window.__np.coins)).toBe(1234);
+  expect(errors).toEqual([]);
+});
+
+test("a game's own code typed in brings back what another device played on to, and says so when there is nothing to bring", async ({
+  context,
+  page,
+}) => {
+  const { store, answer } = onlineSaves();
+  const mine = 'otter-maple-reef-cove';
+  const save = {
+    muted: true,
+    coins: 300,
+    earned: 1200,
+    day: 3,
+    saveCode: mine,
+    codeTold: Date.now(),
+  };
+  await context.addInitScript(cloudOff, false);
+  await answer(page);
+  const errors = await boot(context, page, save);
+  await expect.poll(() => store.get(mine)?.earned).toBe(1200);
+  await page.locator('#carryBtn').dispatchEvent('click');
+  const type = async () => {
+    await page.locator('#carryIn').fill(mine);
+    await page.locator('#carryLoad').click();
+  };
+  await type();
+  await expect(page.locator('#carryNote')).toContainText('no further on than this one');
+  await expect(page.locator('#carryAsk')).toBeHidden();
+  // Another device plays on with it, since this one last looked.
+  store.set(mine, {
+    game: oldLink({ ...save, coins: 20, earned: 1500, day: 4 }).slice(6),
+    earned: 1500,
+  });
+  await type();
+  await expect(page.locator('#carryAsk')).toBeVisible();
+  await expect(page.locator('#carryThere')).toHaveText('day 4, 20 coins');
+  await expect(page.locator('#carryOwn')).toBeHidden();
+  await page.locator('#carryNo').click();
+  // Out of reach, it says that.
+  await page.unroute(/rpc\/np_(save|load)_game/);
+  await page.route(/rpc\/np_(save|load)_game/, (r) => r.abort());
+  await page.locator('#carryBtn').dispatchEvent('click');
+  await type();
+  await expect(page.locator('#carryNote')).toContainText('cannot be reached');
+  expect(errors).toEqual([]);
+});
+
 test('online: the game keeps itself under a save code, the code brings it to another device, and a newer one is offered', async ({
   context,
   page,
@@ -7603,6 +7808,8 @@ test('online: the game keeps itself under a save code, the code brings it to ano
   await expect(page.locator('#carryAsk')).toBeVisible();
   await expect(page.locator('#carryFrom')).toHaveText('Saved online under that code');
   await expect(page.locator('#carryThere')).toHaveText('day 7, 4,321 coins');
+  // The same game carried on, not a copy.
+  await expect(page.locator('#carryOwn')).toBeHidden();
   await Promise.all([page.waitForEvent('load'), page.locator('#carryYes').click()]);
   await page.waitForTimeout(400);
   await page.click('#go');
