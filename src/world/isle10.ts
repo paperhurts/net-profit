@@ -247,7 +247,7 @@ export function onIsle10(x: number, y: number): boolean {
 
 /** The height of what is underfoot on island 10: the pier's planks, or the ground. */
 export function groundZ10(x: number, y: number): number {
-  return onPier10(x, y) && !onIsle10Ground(x, y) ? PIER10_Z : 0;
+  return onPier10(x, y) ? PIER10_Z * Math.min(1, Math.max(0, (y - PIER10.y0) / 6)) : 0;
 }
 
 /** Within this of its shore a boat sees it: a sighting. */
@@ -268,8 +268,11 @@ export function pushOffIsle10(s: { x: number; y: number; v: number }, pad: numbe
     s.v *= 0.6;
   }
   const half = 10 + pad * 0.6;
-  if (s.y > PIER10.y0 && s.y < PIER10.y1 + pad * 0.4 && Math.abs(s.x - ISLE10.x) < half) {
-    s.x = ISLE10.x + (s.x >= ISLE10.x ? half : -half);
+  const end = PIER10.y1 + pad * 0.4;
+  if (s.y > PIER10.y0 && s.y < end && Math.abs(s.x - ISLE10.x) < half) {
+    // Just over its end, back off the end: it used to be thrown out sideways.
+    if (end - s.y < half - Math.abs(s.x - ISLE10.x)) s.y = end;
+    else s.x = ISLE10.x + (s.x >= ISLE10.x ? half : -half);
     s.v *= 0.6;
   }
 }

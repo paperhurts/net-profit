@@ -210,7 +210,9 @@ export function onIsle12(x: number, y: number): boolean {
 
 /** The height of what is underfoot: the pier's planks, or the rock. */
 export function groundZ12(x: number, y: number): number {
-  return onPier12(x, y) && !onIsle12Ground(x, y) ? PIER12_Z : 0;
+  return onPier12(x, y)
+    ? PIER12_Z * Math.min(1, Math.max(0, (toSkull(x, y)[1] - PIER12.v0) / 6))
+    : 0;
 }
 
 /** Sighted from this far off its shore. */
@@ -233,8 +235,12 @@ export function pushOffIsle12(s: { x: number; y: number; v: number }, pad: numbe
     s.v *= 0.6;
   }
   const [u, v] = toSkull(s.x, s.y);
-  if (v > PIER12.v0 && v < PIER12.v1 + pad * 0.3 && Math.abs(u) < PIER12.half + pad) {
-    const [x, y] = fromSkull(Math.sign(u || 1) * (PIER12.half + pad), v);
+  const half = PIER12.half + pad;
+  const end = PIER12.v1 + pad * 0.3;
+  if (v > PIER12.v0 && v < end && Math.abs(u) < half) {
+    // Just over its end, back off the end: it used to be thrown out sideways.
+    const [x, y] =
+      end - v < half - Math.abs(u) ? fromSkull(u, end) : fromSkull(Math.sign(u || 1) * half, v);
     s.x = x;
     s.y = y;
     s.v *= 0.6;

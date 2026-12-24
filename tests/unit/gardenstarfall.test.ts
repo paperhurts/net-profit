@@ -63,10 +63,10 @@ describe('the starfall melon: the top crop, over a legendary fish', () => {
     const b0 = BEDS[0] as { u: number; v: number };
     const [x, y] = fromGarden(b0.u, b0.v);
     const none: Garden = { seen: true, seeds: { starfall: 1 } };
-    expect(gardenAction(none, x, y, 'starfall', T0)).toBe('g-nolegend');
+    expect(gardenAction(none, x, y, 'starfall')).toBe('g-nolegend');
     expect(gardenLabel(none, 'g-nolegend', 'starfall', T0)).toBe('It needs a legendary fish');
     const g: Garden = { seen: true, seeds: { starfall: 1 }, bin: { legend: 1 } };
-    expect(gardenAction(g, x, y, 'starfall', T0)).toBe('g-plant-0');
+    expect(gardenAction(g, x, y, 'starfall')).toBe('g-plant-0');
     expect(gardenLabel(g, 'g-plant-0', 'starfall', T0)).toBe(
       'Plant a starfall melon over a legendary fish',
     );

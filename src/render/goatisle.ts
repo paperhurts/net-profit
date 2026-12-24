@@ -21,6 +21,7 @@ import {
   type GoatHouse,
   GRAVES15,
   HOUSES15,
+  KID_GATE,
   KID_ZONE,
   LANDING15,
   SIGNS15,
@@ -523,7 +524,7 @@ function drawKidZone(v: DrawView): Solid[] {
     const bx = x + Math.cos(b) * r;
     const by = y + Math.sin(b) * r;
     // A gap in the fence toward the path, for a gate.
-    if (i === 3) continue;
+    if (i === KID_GATE.panel) continue;
     out.push({
       d: (ax + bx + ay + by) / 2,
       f: () => {

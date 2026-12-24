@@ -41,12 +41,17 @@ export const RIDGES: readonly Ridge[] = [
   { x: 600, half: 110, deep: 200 },
 ];
 
-/** A box of water cut into the ice: from x0 to x1 across, y0 to y1 down. */
-export type Cave = { x0: number; y0: number; x1: number; y1: number };
+/** A box of water cut into the ice: from x0 to x1 across, y0 to y1 down, and which of its ends are open water. */
+export type Cave = { x0: number; y0: number; x1: number; y1: number; left?: true; right?: true };
 /** The cave in the left ridge, open on its right; the tunnel through the right ridge, open at both ends. */
 export const CAVES: readonly Cave[] = [
-  { x0: 132, y0: 96, x1: 312, y1: 156 },
-  { x0: 505, y0: 92, x1: 695, y1: 136 },
+  { x0: 132, y0: 96, x1: 312, y1: 156, right: true },
+  { x0: 505, y0: 92, x1: 695, y1: 136, left: true, right: true },
+];
+/** How far across a body needing this much room can be in one: right up to an open end, and out of it. */
+const across = (c: Cave, pad: number): [number, number] => [
+  c.left ? c.x0 : c.x0 + pad,
+  c.right ? c.x1 : c.x1 - pad,
 ];
 
 /** How deep the ice's underside is at a place across: the ridges hang below the rest. */
@@ -70,7 +75,8 @@ export function underHole(x: number, pad = 0): boolean {
 }
 
 function inCave(c: Cave, x: number, y: number, pad: number): boolean {
-  return x >= c.x0 + pad && x <= c.x1 - pad && y >= c.y0 + pad && y <= c.y1 - pad;
+  const [a, b] = across(c, pad);
+  return x >= a && x <= b && y >= c.y0 + pad && y <= c.y1 - pad;
 }
 
 /** Whether a point is in the water under the ice, with this much room round it. */
@@ -88,11 +94,13 @@ export function keepUnderIce(p: { x: number; y: number }, pad: number): void {
   if (inIceWater(p.x, p.y, pad)) return;
   const tries: { x: number; y: number }[] = [{ x: p.x, y: iceUnder(p.x) + pad }];
   if (underHole(p.x, pad)) tries.push({ x: p.x, y: Math.max(p.y, pad * 0.5) });
-  for (const c of CAVES)
+  for (const c of CAVES) {
+    const [a, b] = across(c, pad);
     tries.push({
-      x: Math.max(c.x0 + pad, Math.min(c.x1 - pad, p.x)),
+      x: Math.max(a, Math.min(b, p.x)),
       y: Math.max(c.y0 + pad, Math.min(c.y1 - pad, p.y)),
     });
+  }
   let best: { x: number; y: number } | null = null;
   let bd = Number.POSITIVE_INFINITY;
   for (const t of tries) {

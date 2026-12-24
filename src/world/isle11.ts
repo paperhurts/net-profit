@@ -226,7 +226,7 @@ export function onIsle11(x: number, y: number): boolean {
 
 /** The height of what is underfoot on island 11: the pier's planks, or the ground. */
 export function groundZ11(x: number, y: number): number {
-  return onPier11(x, y) && !onIsle11Ground(x, y) ? PIER11_Z : 0;
+  return onPier11(x, y) ? PIER11_Z * Math.min(1, Math.max(0, (y - PIER11.y0) / 6)) : 0;
 }
 
 /** Near enough the lagoon's edge to look in, from its dry ground. */
@@ -252,8 +252,11 @@ export function pushOffIsle11(s: { x: number; y: number; v: number }, pad: numbe
     s.v *= 0.6;
   }
   const half = 10 + pad * 0.6;
-  if (s.y > PIER11.y0 && s.y < PIER11.y1 + pad * 0.4 && Math.abs(s.x - ISLE11.x) < half) {
-    s.x = ISLE11.x + (s.x >= ISLE11.x ? half : -half);
+  const end = PIER11.y1 + pad * 0.4;
+  if (s.y > PIER11.y0 && s.y < end && Math.abs(s.x - ISLE11.x) < half) {
+    // Just over its end, back off the end: it used to be thrown out sideways.
+    if (end - s.y < half - Math.abs(s.x - ISLE11.x)) s.y = end;
+    else s.x = ISLE11.x + (s.x >= ISLE11.x ? half : -half);
     s.v *= 0.6;
   }
 }

@@ -172,6 +172,14 @@ export function inHouse15(x: number, y: number, pad = 3): boolean {
   return HOUSES15.some((h) => x > h.x0 - pad && x < h.x1 + pad && y > h.y0 - pad && y < h.y1 + pad);
 }
 
+/** The Kid Zone's gate: the panel of its fence that is left out, toward the path (which of so many round). */
+export const KID_GATE = { panel: 3, of: 14 } as const;
+function inKidGate(x: number, y: number): boolean {
+  const a = Math.atan2(y - KID_ZONE.y, x - KID_ZONE.x) / (Math.PI * 2);
+  const t = (a - Math.floor(a)) * KID_GATE.of - KID_GATE.panel;
+  return t > 0.12 && t < 0.88;
+}
+
 /** Ground the figure can stand on: the island's sand and grass, round the houses and the Kid Zone's fence. */
 export function onIsle15(x: number, y: number): boolean {
   if (Math.hypot(x - GOAT_ISLE.x, y - GOAT_ISLE.y) > GOAT_ISLE.r - SHORE_IN15) return false;
@@ -179,8 +187,9 @@ export function onIsle15(x: number, y: number): boolean {
   if (inCastle15(x, y)) return false;
   if (Math.hypot(x - CAVE15.x, y - CAVE15.y) < CAVE15.r + 3) return false;
   if (GRAVES15.some((g) => Math.hypot(x - g.x, y - g.y) < GRAVE_R)) return false;
+  if (x > CRATES15.x - 9 && x < CRATES15.x + 19 && Math.abs(y - CRATES15.y) < 9) return false;
   const k = Math.hypot(x - KID_ZONE.x, y - KID_ZONE.y);
-  return k < KID_ZONE.r - 4 || k > KID_ZONE.r + 4;
+  return k < KID_ZONE.r - 4 || k > KID_ZONE.r + 4 || inKidGate(x, y);
 }
 
 /** Further out than this from its shore, nothing needs to know the island is there. */

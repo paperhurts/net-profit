@@ -4,6 +4,7 @@
  * down the black hall, the way up and out at the top; and the guards, skeleton troops and demons, each throwing its
  * light on the floor ahead of it, warm while it sees nothing and red when it sees you, with a "!" over its head.
  */
+import { amongBoxes, type DepthBox } from '../core/depth';
 import type { DrawView } from '../entities/entity';
 import { Sorcerer } from '../entities/sorcerer';
 import {
@@ -163,6 +164,7 @@ export function drawTunnelBack(v: DrawView, W: number, H: number, st: Stealth): 
   ctx.stroke();
   // The guards' light, cut short by walls and pillars.
   for (const gd of st.guards) {
+    if (gd.down) continue;
     const fan = lightFan(gd);
     const hot = gd.seen > 0;
     ctx.fillStyle = hot ? 'rgba(255,70,50,.32)' : 'rgba(255,214,120,.2)';
@@ -212,29 +214,56 @@ function drawWall(v: DrawView, e: Edge): void {
   ctx.stroke();
 }
 
-/** Everything standing in the tunnels, each to be sorted with the figure by its depth. */
-export function tunnelSolids(v: DrawView, st: Stealth): Solid[] {
-  const out: Solid[] = [];
+let pieces: { e: Edge; d: number }[] | null = null;
+/** The outer walls in short pieces, so each sorts where it stands. */
+function wallPieces(): { e: Edge; d: number }[] {
+  if (pieces) return pieces;
+  pieces = [];
   for (const e of edges()) {
-    // Long walls in short pieces, so each sorts where it stands.
     const len = Math.hypot(e.x1 - e.x0, e.y1 - e.y0);
     const n = Math.max(1, Math.ceil(len / 36));
     for (let k = 0; k < n; k++) {
       const a = k / n;
       const b = (k + 1) / n;
-      const piece: Edge = {
+      const p: Edge = {
         ...e,
         x0: e.x0 + (e.x1 - e.x0) * a,
         y0: e.y0 + (e.y1 - e.y0) * a,
         x1: e.x0 + (e.x1 - e.x0) * b,
         y1: e.y0 + (e.y1 - e.y0) * b,
       };
-      out.push({
-        d: (piece.x0 + piece.x1) / 2 + (piece.y0 + piece.y1) / 2,
-        f: () => drawWall(v, piece),
-      });
+      pieces.push({ e: p, d: (p.x0 + p.x1) / 2 + (p.y0 + p.y1) / 2 });
     }
   }
+  return pieces;
+}
+
+let stones: DepthBox[] | null = null;
+/** The depth to sort someone at in the tunnels, among their walls and pillars, or up on the roof among its crates. */
+export function stealthDepth(x: number, y: number, roof: boolean): number {
+  if (roof)
+    return amongBoxes(
+      x,
+      y,
+      COVER.map((c) => ({ ...c, d: c.x1 + c.y1 })),
+    );
+  stones ??= [
+    ...SOLIDS.map((s) => ({ x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, d: s.x1 + s.y1 })),
+    ...wallPieces().map(({ e, d }) => ({
+      x0: Math.min(e.x0, e.x1),
+      y0: Math.min(e.y0, e.y1),
+      x1: Math.max(e.x0, e.x1),
+      y1: Math.max(e.y0, e.y1),
+      d,
+    })),
+  ];
+  return amongBoxes(x, y, stones);
+}
+
+/** Everything standing in the tunnels, each to be sorted with the figure by its depth. */
+export function tunnelSolids(v: DrawView, st: Stealth): Solid[] {
+  const out: Solid[] = [];
+  for (const { e, d } of wallPieces()) out.push({ d, f: () => drawWall(v, e) });
   for (const s of SOLIDS) {
     const d = s.x1 + s.y1;
     if (s.kind === 'rubble') out.push({ d, f: () => drawRubble(v, s) });
@@ -257,7 +286,8 @@ export function tunnelSolids(v: DrawView, st: Stealth): Solid[] {
       });
   }
   out.push({ d: STEALTH_GOAL.x + STEALTH_GOAL.y - 10, f: () => drawWayOut(v) });
-  for (const g of st.guards) out.push({ d: g.x + g.y, f: () => drawGuard(v, g) });
+  for (const g of st.guards)
+    out.push({ d: stealthDepth(g.x, g.y, false), f: () => drawGuard(v, g) });
   return out;
 }
 

@@ -641,7 +641,11 @@ export function bridgeBerth(b: BridgeAt, k: number): { x: number; y: number; h: 
 /** Where the figure lands on the dock's planks, just in from its end. */
 export function bridgeLanding(b: BridgeAt): { x: number; y: number } {
   const e = bridgeDockEnd(b);
-  return { x: e.x - BRIDGE_N.x * 14, y: e.y - BRIDGE_N.y * 14 };
+  // And to one side, or the boat's cabin stands between the figure and the viewer.
+  return {
+    x: e.x - BRIDGE_N.x * 14 + BRIDGE_U.x * 17,
+    y: e.y - BRIDGE_N.y * 14 + BRIDGE_U.y * 17,
+  };
 }
 /** What the water is walled off by, as lengths of a given thickness: the deck end to end, and the dock out to near its end. */
 export type Capsule = { ax: number; ay: number; bx: number; by: number; r: number };
@@ -679,7 +683,7 @@ export function seaSpotsClear(
   isles: readonly (SeaIsle & { r?: number; x2?: number; y2?: number })[],
   r: number,
 ): { x: number; y: number }[] {
-  return spots.map((s) => {
+  const moved = spots.map((s) => {
     let p = { ...s };
     for (let pass = 0; pass < 2; pass++)
       for (const i of isles) {
@@ -701,6 +705,46 @@ export function seaSpotsClear(
       }
     return p;
   });
+  if (!isles.length) return moved;
+  // Two pushed the same way off one island ended up on one spot, and fought there as one: each keeps clear of those
+  // before it, going round the ring to the nearest water that is free of them and of everything on the map.
+  let near = 150;
+  spots.forEach((a, i) => {
+    for (const b of spots.slice(0, i)) near = Math.min(near, Math.hypot(a.x - b.x, a.y - b.y));
+  });
+  const water = (p: { x: number; y: number }) =>
+    Math.hypot(p.x, p.y) <= r * 0.85 + 1 &&
+    isles.every((i) => {
+      const n = capsuleNear(
+        { ax: i.x * r, ay: i.y * r, bx: (i.x2 ?? i.x) * r, by: (i.y2 ?? i.y) * r, r: 0 },
+        p.x,
+        p.y,
+      );
+      return Math.hypot(p.x - n.x, p.y - n.y) >= (i.r ?? SEA_ISLE_R) * r + SEA_SHORE - 1;
+    });
+  const out: { x: number; y: number }[] = [];
+  for (const p of moved) {
+    const free = (q: { x: number; y: number }) =>
+      out.every((o) => Math.hypot(o.x - q.x, o.y - q.y) >= near - 0.5);
+    let at = p;
+    if (!free(p) || !water(p)) {
+      let bd = Infinity;
+      for (const k of [0.85, 0.72, 0.6, 0.48, 0.36, 0.24])
+        for (let a = 0; a < 72; a++) {
+          const q = {
+            x: Math.cos((a / 72) * Math.PI * 2) * r * k,
+            y: Math.sin((a / 72) * Math.PI * 2) * r * k,
+          };
+          const d = Math.hypot(q.x - p.x, q.y - p.y);
+          if (d < bd && free(q) && water(q)) {
+            bd = d;
+            at = q;
+          }
+        }
+    }
+    out.push(at);
+  }
+  return out;
 }
 
 /**

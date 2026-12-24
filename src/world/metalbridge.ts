@@ -41,7 +41,9 @@ export function pushOffMetalBridge(s: { x: number; y: number; v: number }, pad: 
   const x1 = METAL_BRIDGE.x + METAL_BRIDGE.len / 2 + pad;
   const y1 = METAL_BRIDGE.face + pad;
   if (s.x < x0 || s.x > x1 || s.y > y1) return;
-  s.y = y1;
+  // Out by the nearest side: round an end of it, off that end, not thrown the depth of the building.
+  if (Math.min(s.x - x0, x1 - s.x) < y1 - s.y) s.x = s.x - x0 < x1 - s.x ? x0 : x1;
+  else s.y = y1;
   s.v *= 0.6;
 }
 

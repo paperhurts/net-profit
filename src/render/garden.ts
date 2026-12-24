@@ -10,7 +10,6 @@
 import {
   type CropId,
   type Garden,
-  growBed,
   grownOf,
   type Mutation,
   mutationsOn,
@@ -1264,7 +1263,6 @@ export function gardenPlantSolids(v: DrawView, g: Garden, now: number, timers: b
     if (!b || !at) return;
     const [x, y] = fromGarden(at.u, at.v);
     if (!v.onScreen(x, y, 60 * v.zoom)) return;
-    growBed(b, now);
     out.push({
       d: x + y + 1,
       f: () => {
@@ -1521,7 +1519,7 @@ export function drawGardenSplash(v: DrawView, i: number, t: number): void {
  * The garden's lights in the night mask: the open stalls, a small light on each ripe bed so a player can find what to
  * pick in the dark, and a wide warm one on each ripe lantern gourd, which glows like the lanternfish.
  */
-export function gardenLights(v: DrawView, g: Garden, now: number): void {
+export function gardenLights(v: DrawView, g: Garden): void {
   if (!near(v, 1000)) return;
   for (const s of [SEED_STALL, SELL_STAND]) {
     const [x, y] = fromGarden(s.u, s.v);
@@ -1530,7 +1528,6 @@ export function gardenLights(v: DrawView, g: Garden, now: number): void {
   g.beds?.forEach((b, i) => {
     const at = BEDS[i];
     if (!b || !at) return;
-    growBed(b, now);
     if (b.ripe <= 0) return;
     const [x, y] = fromGarden(at.u, at.v);
     v.light(x, y, 10, b.crop === 'lantern' ? 110 : 50, b.crop === 'lantern' ? 0.9 : 0.5);

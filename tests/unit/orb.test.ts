@@ -28,7 +28,7 @@ describe('the orb on the bridge', () => {
       tier: 0,
       warlock: false,
       crafts: [],
-      swan: false,
+      swan: null,
       chem: false,
       sub: false,
     });
@@ -38,7 +38,7 @@ describe('the orb on the bridge', () => {
       tier: 5,
       warlock: true,
       crafts: [{ name: 'the airboat', rider: 'the warrior' }],
-      swan: true,
+      swan: ['Caterman', 'the warrior'],
       chem: true,
       sub: true,
     });

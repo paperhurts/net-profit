@@ -208,9 +208,9 @@ export class MeteorSerpent implements Entity {
     return this.state === 'down' || (this.state === 'takeoff' && this.z < 50) ? this : null;
   }
 
-  /** A harpoon struck it. Returns whether that drove it off. */
-  harpoon(power: number): boolean {
-    if (!this.mark()) return false;
+  /** A harpoon struck it: one fired while it was down counts when it lands, even if it has just taken off. Returns whether that drove it off. */
+  harpoon(power: number, _at: { x: number; y: number } | null = null, fired = false): boolean {
+    if (!this.mark() && !(fired && this.hunting)) return false;
     this.resolve = Math.max(0, this.resolve - power);
     this.flash = 1;
     if (this.resolve > 0) return false;

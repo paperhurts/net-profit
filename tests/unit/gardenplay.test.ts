@@ -15,6 +15,7 @@ import {
   fruitValue,
   type Garden,
   GUARD,
+  growAll,
   growBed,
   grownOf,
   inStock,
@@ -330,27 +331,28 @@ describe('the garden: what the action button does', () => {
   const on = (i: number) => fromGarden((BEDS[i] as { u: number }).u, (BEDS[i] as { v: number }).v);
   it('plants on an empty bed with a seed chosen, picks a ripe one, says the time on a growing one', () => {
     const g = stocked();
-    expect(gardenAction(g, ...on(0), 'carrot', T0)).toBe('g-plant-0');
+    expect(gardenAction(g, ...on(0), 'carrot')).toBe('g-plant-0');
     expect(gardenLabel(g, 'g-plant-0', 'carrot', T0)).toBe('Plant a carrot');
     plant(g, 0, 'carrot', T0);
-    expect(gardenAction(g, ...on(0), 'carrot', sec(10))).toBe('g-wait-0');
+    expect(gardenAction(g, ...on(0), 'carrot')).toBe('g-wait-0');
     expect(gardenLabel(g, 'g-wait-0', 'carrot', sec(10))).toBe('Carrot: ripe in 50 s');
-    expect(gardenAction(g, ...on(0), 'carrot', sec(60))).toBe('g-pick-0');
+    growAll(g, sec(60));
+    expect(gardenAction(g, ...on(0), 'carrot')).toBe('g-pick-0');
     expect(gardenLabel(g, 'g-pick-0', 'carrot', sec(60))).toBe('Pick a carrot');
     expect(bedOf('g-pick-0')).toBe(0);
     expect(bedOf('g-seeds')).toBe(-1);
     // No seeds: it says where they are. A staked-out bed offers to dig more.
-    expect(gardenAction(noGarden(), ...on(1), null, T0)).toBe('g-noseed');
+    expect(gardenAction(noGarden(), ...on(1), null)).toBe('g-noseed');
     // A staked-out bed offers to dig the next six (part eleven).
-    expect(gardenAction(g, ...on(BEDS_START), 'carrot', T0)).toBe('g-dig-more');
+    expect(gardenAction(g, ...on(BEDS_START), 'carrot')).toBe('g-dig-more');
   });
 
   it('opens the seed stall at its front, and sells the basket at the stand', () => {
     const g = stocked();
-    expect(gardenAction(g, ...fromGarden(SEED_STALL.front.u, SEED_STALL.front.v), null, T0)).toBe(
+    expect(gardenAction(g, ...fromGarden(SEED_STALL.front.u, SEED_STALL.front.v), null)).toBe(
       'g-seeds',
     );
-    expect(gardenAction(g, ...fromGarden(SELL_STAND.front.u, SELL_STAND.front.v), null, T0)).toBe(
+    expect(gardenAction(g, ...fromGarden(SELL_STAND.front.u, SELL_STAND.front.v), null)).toBe(
       'g-sell',
     );
     expect(gardenLabel(g, 'g-sell', null, T0)).toBe('Your basket is empty');
@@ -406,6 +408,11 @@ describe('drawing what grows', () => {
     plant(g, 0, 'carrot', T0);
     plant(g, 1, 'strawberry', T0);
     plant(g, 2, 'blueberry', T0);
+    // Drawing it changes nothing: a bed ripened by being drawn missed the time of day and the sprinkler's spray.
+    const was = JSON.stringify(g);
+    gardenPlantSolids(fakeView().v, g, sec(130), true);
+    expect(JSON.stringify(g)).toBe(was);
+    growAll(g, sec(130));
     const f = fakeView();
     const solids = gardenPlantSolids(f.v, g, sec(130), true);
     expect(solids).toHaveLength(3);
@@ -430,7 +437,8 @@ describe('the garden at night', () => {
     f.v.light = (_x, _y, _z, r) => {
       lit.push(r);
     };
-    gardenLights(f.v, g, sec(CROPS.lantern.grow + 1));
+    growAll(g, sec(CROPS.lantern.grow + 1));
+    gardenLights(f.v, g);
     // Two stalls, then the ripe carrot, the lantern gourd and the strawberry.
     expect(lit).toEqual([120, 120, 50, 110, 50]);
   });

@@ -42,6 +42,8 @@ export const ISLE_BERTH_STOP = 25;
 
 /** How far round the shore the boat is kept off the rock. */
 export const SHORE_OFF = 34;
+/** And its middle off the jetty's planks. */
+export const HULL_OFF = 22;
 
 /** The shore's wobble round the island, so it is not a perfect circle. */
 export function shoreR(a: number): number {
@@ -77,8 +79,15 @@ export function atIsleBerth(b: { x: number; y: number; v: number }): boolean {
   );
 }
 
-/** A hull kept off the island's rock: pushed back out to its shore, its speed taken off. */
+/** A hull kept off the island's rock and its jetty: pushed back out to its shore or its side, its speed taken off. */
 export function keepOffIsle(b: { x: number; y: number; v: number }): void {
+  const side = JETTY.half + HULL_OFF;
+  const end = JETTY.y1 + HULL_OFF;
+  if (Math.abs(b.x - JETTY.x) < side && b.y > JETTY.y0 && b.y < end) {
+    if (end - b.y < side - Math.abs(b.x - JETTY.x)) b.y = end;
+    else b.x = JETTY.x + (b.x < JETTY.x ? -side : side);
+    b.v *= 0.5;
+  }
   const dx = b.x - TAR_ISLE.x;
   const dy = b.y - TAR_ISLE.y;
   const d = Math.hypot(dx, dy) || 1;

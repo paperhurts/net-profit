@@ -197,6 +197,8 @@ export class IceRun {
           off.on = false;
           off.vx = (off.x < this.x ? -1 : 1) * Math.abs(off.vx || 40);
           off.x += off.vx > 0 ? 30 : -30;
+          // Back down to where it lives: a crab walks the floor, not the middle of the water.
+          off.y = off.home;
           return 'sting';
         }
         continue;

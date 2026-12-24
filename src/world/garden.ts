@@ -185,7 +185,9 @@ export function onIsle14(x: number, y: number): boolean {
 
 /** The height of what is underfoot: the pier's planks, or the ground. */
 export function groundZ14(x: number, y: number): number {
-  return onPier14(x, y) && !onIsle14Ground(x, y) ? PIER14_Z : 0;
+  return onPier14(x, y)
+    ? PIER14_Z * Math.min(1, Math.max(0, (toGarden(x, y)[0] - PIER14.u0) / 6))
+    : 0;
 }
 
 /** Sighted from this far off its shore. */
@@ -213,8 +215,14 @@ export function pushOffIsle14(s: { x: number; y: number; v: number }, pad: numbe
     s.v *= 0.6;
   }
   const [u, v] = toGarden(s.x, s.y);
-  if (u > PIER14.u0 && u < PIER14.u1 + pad * 0.3 && Math.abs(v - PIER14.v) < PIER14.half + pad) {
-    const [x, y] = fromGarden(u, PIER14.v + Math.sign(v - PIER14.v || 1) * (PIER14.half + pad));
+  const half = PIER14.half + pad;
+  const end = PIER14.u1 + pad * 0.3;
+  if (u > PIER14.u0 && u < end && Math.abs(v - PIER14.v) < half) {
+    // Just over its end, back off the end: it used to be thrown out sideways.
+    const [x, y] =
+      end - u < half - Math.abs(v - PIER14.v)
+        ? fromGarden(end, v)
+        : fromGarden(u, PIER14.v + Math.sign(v - PIER14.v || 1) * half);
     s.x = x;
     s.y = y;
     s.v *= 0.6;

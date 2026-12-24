@@ -147,8 +147,9 @@ export class Gulper implements Entity {
   /** Back to its water and prowling, as when the game starts over or the boat is eaten. */
   reset(): void {
     if (this.state === 'away') return;
+    // Driven off for two minutes, it stays off, whatever else ate the boat meanwhile.
+    this.cool = this.state === 'rest' ? Math.max(this.cool, REST) : REST;
     this.state = 'rest';
-    this.cool = REST;
     this.t = 0;
     this.lunge = 0;
   }
@@ -202,7 +203,8 @@ export class Gulper implements Entity {
         this.steer(px, py, HUNT_SPEED * clamp(0.35 + 0.65 * Math.cos(off), 0.35, 1), TURN, dt);
       }
       this.up += (1 - this.up) * Math.min(1, dt * 2);
-      if (this.lunge <= 0 && d < JAW + 24 * w.hullScale) {
+      // Never as the hunt begins, still deep down: a second's warning, whoever it comes up under.
+      if (this.t > 1 && this.lunge <= 0 && d < JAW + 24 * w.hullScale) {
         this.lunge = LUNGE;
         this.onBite?.();
       }
