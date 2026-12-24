@@ -14,6 +14,9 @@ export default defineConfig({
   build: { target: 'es2022' },
   test: {
     include: ['tests/unit/**/*.test.ts'],
+    // Several play a whole fight hundreds of times over. A second or two alone, but past Vitest's own 5 s limit on a busy
+    // machine, where a different one failed each time (2026-12-24).
+    testTimeout: 30_000,
     // Phase 1 brings the first pure modules and their tests.
     passWithNoTests: true,
   },
