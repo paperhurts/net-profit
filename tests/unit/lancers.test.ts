@@ -86,6 +86,12 @@ describe('the lancers', () => {
     const w: World = baseWorld({ figure: fig(l.x + 30, l.y) });
     ls.hit(l, 1);
     for (let i = 0; i < 6 / DT && l.state !== 'windup'; i++) ls.update(DT, w);
+    // Only slowed, it waits where it is.
+    const was = l.t;
+    ls.stun(l, 0.5, true);
+    for (let i = 0; i < 0.4 / DT; i++) ls.update(DT, w);
+    expect(l.state).toBe('windup');
+    expect(l.t).toBeCloseTo(was, 6);
     ls.stun(l, 1);
     expect(l.state).toBe('walk');
     for (let i = 1; i < LANCER_HP; i++) ls.hit(l, 1);

@@ -143,6 +143,12 @@ describe("Skrill's men", () => {
     const at = { x: m.x + BONE_REACH - 10, y: m.y };
     tick(b, at, BONE_RISE + 0.2);
     expect(m.state).toBe('windup');
+    // Only slowed, it waits where it is.
+    const was = m.t;
+    b.stun(m, 0.5, true);
+    tick(b, at, 0.4);
+    expect(m.state).toBe('windup');
+    expect(m.t).toBeCloseTo(was, 6);
     b.stun(m, 1);
     expect(m.state).toBe('chase');
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SLOW_HOLD, SLOW_PULSE, SLOW_TIME } from '../../src/data/mage';
 import { Anchorer } from '../../src/entities/anchorer';
 import { Cthulhu } from '../../src/entities/cthulhu';
 import type { World } from '../../src/entities/entity';
@@ -7,7 +8,7 @@ import { AIM, Forgotten } from '../../src/entities/forgotten';
 import { Monkeys } from '../../src/entities/monkeys';
 import { Sorcerer } from '../../src/entities/sorcerer';
 import { SPIT_POWER, STUN, Tarling } from '../../src/entities/tarling';
-import { Horde } from '../../src/entities/undead';
+import { Horde, UNDEAD } from '../../src/entities/undead';
 import { LANDING } from '../../src/entities/walker';
 import { FORGOTTEN_START } from '../../src/world/gigantis';
 import { ISLE4 } from '../../src/world/isle4';
@@ -177,5 +178,98 @@ describe('stuck with tar', () => {
     const at = { x: k.x, y: k.y };
     run(c, w2, STUN - 0.05);
     expect(Math.hypot(k.x - at.x, k.y - at.y)).toBeLessThan(1);
+  });
+});
+
+describe('slowed (Slow Time, mud), not stuck', () => {
+  type Swinger = { update(dt: number, w: World): void };
+  /** One of each kind that winds up a blow, up to where it is winding one up: its state and clock, and its blows landed. */
+  const undead = (kind: 'zombie' | 'skeleton') => {
+    const room = ROOMS[HALL_A] as Room;
+    const h = new Horde(room, [{ kind, x: room.x, y: room.y }]);
+    const u = h.list[0];
+    if (!u) throw new Error(kind);
+    const got = { hits: 0 };
+    h.onHit = () => got.hits++;
+    return {
+      e: h as Swinger,
+      w: baseWorld({ figure: fig(room.x + 15, room.y) }),
+      got,
+      at: () => u,
+      stun: (s: number, slow?: boolean) => h.stun(u, s, slow),
+    };
+  };
+  const windUp = (z: ReturnType<typeof undead>) => {
+    for (let i = 0; i < 300 && z.at().state !== 'windup'; i++) z.e.update(DT, z.w);
+    expect(z.at().state).toBe('windup');
+    return z;
+  };
+
+  it('a sword going up waits where it is, then lands', () => {
+    const z = windUp(undead('zombie'));
+    run(z.e, z.w, 0.2);
+    const { t } = z.at();
+    z.stun(SLOW_HOLD, true);
+    expect(z.at().state).toBe('windup');
+    run(z.e, z.w, SLOW_HOLD - 0.05);
+    expect(z.at().t).toBeCloseTo(t, 6);
+    expect(z.got.hits).toBe(0);
+    run(z.e, z.w, UNDEAD.zombie.windup);
+    expect(z.got.hits).toBe(1);
+  });
+
+  it('through a whole Slow Time a zombie still swings; stuck as often, it never would', () => {
+    for (const slow of [true, false]) {
+      const z = windUp(undead('zombie'));
+      for (let i = 0; i < SLOW_TIME / DT; i++) {
+        if (i % Math.round(SLOW_PULSE / DT) === 0) z.stun(SLOW_HOLD, slow);
+        z.e.update(DT, z.w);
+      }
+      if (slow) expect(z.got.hits).toBeGreaterThan(0);
+      else expect(z.got.hits).toBe(0);
+    }
+  });
+
+  it('the swordsman’s raised sword, and his dash, wait too', () => {
+    const hall = ROOMS[HALL] as Room;
+    for (const [state, far] of [
+      ['windup', 20],
+      ['crouch', 100],
+      ['dash', 100],
+    ] as const) {
+      const sw = new Fighter(SWORDSMAN, hall, { x: hall.x, y: hall.y });
+      const f = fig(hall.x + far, hall.y);
+      const w: World = baseWorld({ figure: f });
+      for (let i = 0; i < 1200 && sw.state !== state; i++) {
+        f.x = sw.x + far;
+        sw.update(DT, w);
+      }
+      expect(sw.state).toBe(state);
+      const { t } = sw;
+      sw.stun(SLOW_HOLD, true);
+      run(sw, w, SLOW_HOLD - 0.05);
+      expect([sw.state, Math.round(sw.t * 1000)]).toEqual([state, Math.round(t * 1000)]);
+    }
+  });
+
+  it('the Forgotten One’s ray waits, and then burns', () => {
+    const throne = ROOMS[THRONE] as Room;
+    const b = new Forgotten(throne, FORGOTTEN_START);
+    b.rayNext = true;
+    const w: World = baseWorld({ figure: fig(throne.x + 90, throne.y + 90) });
+    for (let i = 0; i < 600 && b.state !== 'aim'; i++) {
+      b.x = FORGOTTEN_START.x;
+      b.y = FORGOTTEN_START.y;
+      b.update(DT, w);
+    }
+    const { t } = b;
+    let rays = 0;
+    b.onHit = () => rays++;
+    b.stun(SLOW_HOLD, true);
+    run(b, w, SLOW_HOLD - 0.05);
+    expect([b.state, rays]).toEqual(['aim', 0]);
+    expect(b.t).toBeCloseTo(t, 6);
+    run(b, w, AIM + 0.4);
+    expect(rays).toBeGreaterThan(0);
   });
 });

@@ -226,10 +226,10 @@ export class DisplacerBeasts implements Entity {
   }
 
   /** Tar in its face, or a stun: it stands this many seconds, and a lash it was rearing back comes to nothing. */
-  stun(b: Displacer, s: number): void {
+  stun(b: Displacer, s: number, slow = false): void {
     if (!DisplacerBeasts.up(b) || b.state === 'lash') return;
     b.stunT = Math.max(b.stunT, s);
-    if (b.state === 'windup') this.set(b, 'stalk');
+    if (b.state === 'windup' && !slow) this.set(b, 'stalk');
   }
 
   update(dt: number, w: World): void {
@@ -290,6 +290,8 @@ export class DisplacerBeasts implements Entity {
     }
     if (b.stunT > 0) {
       b.stunT -= dt;
+      // Only slowed, a lash it is rearing back for waits.
+      if (b.state === 'windup') b.t -= dt;
       return;
     }
     if (b.state === 'windup') {
