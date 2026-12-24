@@ -2975,6 +2975,41 @@ test("the player's guide: opens over the game from the start and from the shop, 
   expect(errors).toEqual([]);
 });
 
+test("the font is the game's own, for the game and its guide, and no other site is asked for anything", async ({
+  context,
+  page,
+}) => {
+  // Everything asked for, the service worker's own requests too. (The online saves are off in every test.)
+  const asked = new Set<string>();
+  context.on('request', (r) => asked.add(r.url()));
+  const errors = await boot(context, page, { muted: true, coins: 100 });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.locator('#helpBtn').dispatchEvent('click');
+  await expect(page.frameLocator('#helpFrame').locator('h1')).toBeVisible();
+  const guide = page.frames().find((f) => f.url().endsWith('/guide.html'));
+  if (!guide) throw new Error('no guide');
+  for (const frame of [page.mainFrame(), guide]) {
+    // Asked for by a word on the page, and here; then the rarer letters a pet's name may have.
+    await frame.waitForFunction(
+      () => [...document.fonts].some((f) => /Grandstander/.test(f.family) && f.status === 'loaded'),
+      null,
+      { timeout: 5000 },
+    );
+    const got = await frame.evaluate(async () => {
+      const faces: number[] = [];
+      for (const weight of [500, 700, 800])
+        for (const letters of ['Net Profit', 'Łódź', 'ơ'])
+          faces.push((await document.fonts.load(`${weight} 16px Grandstander`, letters)).length);
+      return faces.every((n) => n > 0);
+    });
+    expect(got).toBe(true);
+  }
+  const here = new URL(page.url()).origin;
+  expect([...asked].filter((u) => !u.startsWith(`${here}/`) && !u.startsWith('data:'))).toEqual([]);
+  expect([...asked].filter((u) => u.endsWith('/fonts/grandstander-latin.woff2'))).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
 test('Honor Guard: the shipwright has it once the Heron is beaten on island 9, and it is nine hearts', async ({
   context,
   page,
@@ -8146,7 +8181,7 @@ test('installable: a manifest with its icons, a service worker, and with no sign
   }, href);
   expect(app).toMatchObject({ name: 'Net Profit', display: 'standalone', start: './' });
   expect(app.sizes).toEqual(expect.arrayContaining(['192x192', '512x512']));
-  // The service worker takes over and keeps the page and its script.
+  // The service worker takes over and keeps the page, its script and its font.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.waitForFunction(
     async () => {
@@ -8154,6 +8189,8 @@ test('installable: a manifest with its icons, a service worker, and with no sign
       return (
         keys.some((r) => r.url.includes('/assets/')) &&
         keys.some((r) => r.url.endsWith('/')) &&
+        keys.some((r) => r.url.endsWith('/fonts/grandstander.css')) &&
+        keys.some((r) => r.url.endsWith('/fonts/grandstander-latin.woff2')) &&
         keys.some((r) => r.url.endsWith('/guide.html'))
       );
     },
@@ -8179,6 +8216,11 @@ test('installable: a manifest with its icons, a service worker, and with no sign
   await page.waitForTimeout(400);
   await page.click('#go');
   await page.waitForFunction(() => window.__np?.coins === 777, null, { timeout: 3000 });
+  await page.waitForFunction(
+    () => [...document.fonts].some((f) => /Grandstander/.test(f.family) && f.status === 'loaded'),
+    null,
+    { timeout: 3000 },
+  );
   // The player's guide was kept with it.
   await page.locator('#helpBtn').dispatchEvent('click');
   await expect(page.frameLocator('#helpFrame').locator('h1')).toContainText("Player's guide");

@@ -1,18 +1,18 @@
 import { defineConfig } from 'vitest/config';
 
 /**
- * What the published page may run and reach: its own script, its own guide, the online saves, and the font. The game is
+ * What the published page may run and reach: its own script, font and guide, and the online saves. The game is
  * built of a good deal of HTML from saves, and a save can come from anyone's link; if a hole ever opens there, no script
  * runs through it. In the build only, since the dev server works by injecting scripts of its own.
  */
 const POLICY = [
   "default-src 'none'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  'font-src https://fonts.gstatic.com',
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data:",
-  // The online saves (src/state/cloud.ts), the check for a new version, and what the service worker keeps.
-  "connect-src 'self' https://pbswebsavanetmieodsf.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com",
+  // The online saves (src/state/cloud.ts), and the check for a new version.
+  "connect-src 'self' https://pbswebsavanetmieodsf.supabase.co",
   "frame-src 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",

@@ -4,7 +4,7 @@
  * open, and from the cache when there is none. Each time the page is fetched, the cache keeps
  * the scripts and styles that page uses and drops the ones an older page used: their names
  * carry a hash of what is in them, so a name never changes what it holds, and they come from
- * the cache first. Icons and the fonts come from the cache and are refreshed behind it.
+ * the cache first. The font and the icons come from the cache and are refreshed behind it.
  * Saves are not here: they stay in localStorage, which this never touches.
  */
 const CACHE = 'netprofit';
@@ -14,9 +14,11 @@ const ANY = { ignoreVary: true };
 const PAGE = new URL('./', self.registration.scope).href;
 /** The player's guide, a page of its own beside the game, kept for when there is no signal too. */
 const GUIDE = new URL('guide.html', self.registration.scope).href;
+/** The font the game and its guide are lettered in; its rarer letters are kept once something is written in them. */
+const FONT = ['fonts/grandstander.css', 'fonts/grandstander-latin.woff2'].map(
+  (f) => new URL(f, self.registration.scope).href,
+);
 const isAsset = (url) => url.origin === self.location.origin && url.pathname.includes('/assets/');
-const isFont = (url) =>
-  url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
 
 /** Keep a fresh copy of the page, and exactly the assets it uses. */
 async function keepPage(cache, res) {
@@ -46,13 +48,24 @@ self.addEventListener('install', (e) => {
       const cache = await caches.open(CACHE);
       const res = await fetch(PAGE, { cache: 'no-cache' });
       if (res.ok) await keepPage(cache, res);
+      await cache.addAll(FONT);
       const guide = await fetch(GUIDE, { cache: 'no-cache' });
       if (guide.ok) await cache.put(GUIDE, guide);
     })().catch(() => {}),
   );
 });
 
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (e) =>
+  e.waitUntil(
+    (async () => {
+      await self.clients.claim();
+      // The font used to come from another site: what was kept from there is let go.
+      const cache = await caches.open(CACHE);
+      for (const req of await cache.keys())
+        if (new URL(req.url).origin !== self.location.origin) await cache.delete(req);
+    })(),
+  ),
+);
 
 /** The page's request, asking the server whether it has changed; the request itself where that cannot be made. */
 function revalidating(req) {
@@ -125,13 +138,13 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  if (url.origin === self.location.origin || isFont(url)) {
+  if (url.origin === self.location.origin) {
     e.respondWith(
       caches.open(CACHE).then(async (c) => {
         const hit = await c.match(req, ANY);
         const fresh = fetch(req)
           .then((res) => {
-            if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+            if (res.ok) c.put(req, res.clone());
             return res;
           })
           .catch(() => hit ?? Response.error());

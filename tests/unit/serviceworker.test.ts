@@ -31,6 +31,46 @@ async function opened(path: string, net: () => Promise<Response>, keep: Record<s
   return { status: res?.status, text: await res?.text() };
 }
 
+/** What public/sw.js leaves in the cache once a new version of it takes over. */
+async function takenOver(kept: string[]) {
+  const on: Record<string, (e: unknown) => void> = {};
+  const self = {
+    registration: { scope: SITE },
+    location: new URL(`${SITE}sw.js`),
+    clients: { claim: async () => {} },
+    addEventListener: (k: string, f: (e: unknown) => void) => {
+      on[k] = f;
+    },
+  };
+  const left = new Set(kept);
+  const cache = {
+    keys: async () => [...left].map((url) => ({ url })),
+    delete: async (r: { url: string }) => left.delete(r.url),
+  };
+  new Function('self', 'caches', 'fetch', sw)(self, { open: async () => cache }, async () => {});
+  let done: Promise<unknown> = Promise.resolve();
+  on.activate?.({
+    waitUntil: (p: Promise<unknown>) => {
+      done = p;
+    },
+  });
+  await done;
+  return [...left];
+}
+
+describe('the installed game, a new version of its worker', () => {
+  it('lets go of the font it kept from another site, and nothing of its own', async () => {
+    const own = ['', 'guide.html', 'assets/index-abc.js', 'fonts/grandstander.css'].map(
+      (p) => SITE + p,
+    );
+    const theirs = [
+      'https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap',
+      'https://fonts.gstatic.com/s/grandstander/v20/latin.woff2',
+    ];
+    expect(await takenOver([...own, ...theirs])).toEqual(own);
+  });
+});
+
 describe('the installed game, opened', () => {
   const keep = { [SITE]: 'the kept game', [`${SITE}guide.html`]: 'the kept guide' };
   const says = (status: number) => async () => new Response('from the host', { status });

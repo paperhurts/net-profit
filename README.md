@@ -64,7 +64,7 @@ No game framework: a custom canvas renderer draws everything, in an isometric pr
 - `src/state/` holds the save format (with its migrations) and the online save code.
 - `legacy/net-profit.html` is the original single-file prototype. It stays as the reference for how the boat and net feel. Do not edit it.
 - `tests/unit/` has the Vitest tests and `tests/smoke.spec.ts` the Playwright ones.
-- `public/` has the icons, the app manifest, the service worker that keeps it playable offline, and `guide.html`, the player's guide. Every change a player will meet updates the guide in the same PR.
+- `public/` has the icons, the app manifest, the service worker that keeps it playable offline, the font (`fonts/`, Grandstander, under the SIL Open Font License beside it), and `guide.html`, the player's guide. Every change a player will meet updates the guide in the same PR.
 
 Everything about the design lives in [project.md](project.md): the pillars, the tuning tables, every shipped feature in order with the kid's answers behind it, the persistence format, and the roadmap. [CLAUDE.md](CLAUDE.md) has the rules for working on the code.
 
