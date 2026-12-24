@@ -3917,7 +3917,7 @@ let skullToldT = 0;
 // The warlock's merlocks, and the ghost and skeleton the bones raise: allies called up to fight beside the figure.
 const allies = new Allies();
 allies.findTarget = (x, y, r) => warlock.findTarget(x, y, r);
-allies.onHit = (a, t) => { sfx.spearHit(); if (dim && a.kind === 'frostspider' && t){ const s = t.boss ? bossStun(fury, SPIDER_SLOW) : SPIDER_SLOW; if (s > 0) t.stun(s); } if (dim && a.kind === 'golem' && t){ const s = t.boss ? bossStun(fury, GOLEM_DAZE) : GOLEM_DAZE; if (s > 0) t.stun(s); shake = Math.max(shake, .15); } if (dim && a.kind === 'gorebeast'){ goreHits++; if (goreHits % GORE_HEAL_EVERY === 0) heartsBack(1); } };
+allies.onHit = (a, t) => { sfx.spearHit(); if (dim && a.kind === 'frostspider' && t){ const s = t.boss ? bossStun(fury, SPIDER_SLOW) : SPIDER_SLOW; if (s > 0) t.stun(s, true); } if (dim && a.kind === 'golem' && t){ const s = t.boss ? bossStun(fury, GOLEM_DAZE) : GOLEM_DAZE; if (s > 0) t.stun(s); shake = Math.max(shake, .15); } if (dim && a.kind === 'gorebeast'){ goreHits++; if (goreHits % GORE_HEAL_EVERY === 0) heartsBack(1); } };
 allies.onHurt = (a, out) => addText(a.x, a.y, 30, out ? (a.kind === 'merlock' ? 'Splash!' : 'Crumble!') : a.kind === 'hamster' ? 'Squeak!' : a.kind === 'golem' ? 'Clonk!' : 'Ow!', '#B8F0E0', 16, 1.1);
 let throneToldT = 0, merlockT = 0, merlocksTold = false;
 // Won once only: after it his throne room is empty.
@@ -6549,7 +6549,7 @@ $('dimClass').addEventListener('click', e => { const b = e.target.closest('[data
 $('dimGo').addEventListener('click', () => { if (dim){ sfx.click(); closeDim(); if (dims.cls !== dimWas) classIn(); return; } enterDim(); });
 /** Into the fight as the class picked: its waits, rage and armor fresh, the pepper's skips gone, and the last class's
  * minions, grease and mud off the floor. */
-function classIn(){ allies.clear(); puddles = []; muds = []; zaps = []; goreHits = 0; fury = freshFury(); furyMove = null; walker.held = false; walker.lift = 0; ward = 0; wardT = 0; bolts = []; blessings = noBlessings(); vanishT = 0; souls = 0; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; druidOwed = 0; if (hearts > maxHearts()) hearts = maxHearts(); hudHearts(); hudWarrior();
+function classIn(){ allies.clearClass(); puddles = []; muds = []; zaps = []; goreHits = 0; fury = freshFury(); furyMove = null; walker.held = false; walker.lift = 0; ward = 0; wardT = 0; bolts = []; blessings = noBlessings(); vanishT = 0; souls = 0; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; druidOwed = 0; if (hearts > maxHearts()) hearts = maxHearts(); hudHearts(); hudWarrior();
   toasts.clear(); toast(`You are the ${CLASS_NAMES[dims.cls]}. ${CLASS_BLURBS[dims.cls]}`, 2600, 1); }
 /** Through the portal into the dimension's arena, round 1 coming. The Battle Barge's fight, rounds of it. */
 function enterDim(){ audio(); closeDim(); if (!dimCan()){ sfx.denied(); toasts.clear(); toast('Not now: finish what you are doing first.', 2400, 2); return; }
