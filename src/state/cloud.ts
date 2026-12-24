@@ -1,12 +1,12 @@
 /**
  * The game kept online as well as on the device, the owner's call (2026-10-16), for anyone who finds the game: no
- * accounts and nothing personal. Each game has a save code, four words (otter-maple-reef-cove), made once and kept in
- * its save, and now and then the game puts itself online under it, squeezed as for a link (state/share.ts). The other
- * end is a table in the owner's Supabase project and two functions (supabase/migrations), the only way in. It refuses
- * a game that has earned less than the one it holds, so an old copy on another device cannot write over a newer one.
- * Typed into the game on another device, the code fetches the game, and the game asks before it takes the place of the
- * one there, as a link does. Offline, or with the project asleep (the free plan's, after a quiet week), nothing changes
- * but that the copy online waits.
+ * accounts, and nothing asked of a player; their pets' names and drawings, in the save, go with it. Each game has a
+ * save code, four words (otter-maple-reef-cove), made once and kept in its save, and now and then the game puts itself
+ * online under it, squeezed as for a link (state/share.ts). The other end is a table in the owner's Supabase project
+ * and two functions (supabase/migrations), the only way in. It refuses a game that has earned less than the one it
+ * holds, so an old copy on another device cannot write over a newer one. Typed into the game on another device, the
+ * code fetches the game, and the game asks before it takes the place of the one there, as a link does. Offline, or
+ * with the project asleep (the free plan's, after a quiet week), nothing changes but that the copy online waits.
  */
 
 /** Where the saves are kept, and the key that lets the game in: public, as any web page's must be; the table is shut

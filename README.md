@@ -11,7 +11,7 @@ There is a lot further out. The sea runs from the home island past three lines o
 ## Saving
 
 - The game saves itself in the browser as you play.
-- **Play on another device**, the last row in the shop, shows the game's four-word save code; the game reminds you to write it down now and then. Type the code into the game on another device, or after clearing the browser, and the game comes back. The code and the game are kept online in a small table with nothing personal in it ([`supabase/migrations`](supabase/migrations)).
+- **Play on another device**, the last row in the shop, shows the game's four-word save code; the game reminds you to write it down now and then. Type the code into the game on another device, or after clearing the browser, and the game comes back. The code and the game are kept online in a small table, with no account, no email and no player's name; the names and drawings you give your pets go with the game ([`supabase/migrations`](supabase/migrations)).
 - The same card gives a link with a copy of the whole game in it, for a friend or for trying it elsewhere. The copy makes a save code of its own, so it never saves over the game it came from.
 - On an iPhone, the game on the Home Screen keeps its own save, apart from Safari's: type the code in there.
 - Old saves always load. When the save format changes, it is migrated, never wiped.
