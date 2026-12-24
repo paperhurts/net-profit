@@ -6801,7 +6801,7 @@ function carryNote(msg){ const el = $('carryNote'); el.textContent = msg; el.hid
 // How the copy online is doing, in a line.
 function cloudSay(){ const m = Math.round((Date.now() - cloudSavedAt) / 60000);
   return cloudState === 'saved' ? `Saved online ${m < 2 ? 'just now' : m < 60 ? `${m} minutes ago` : 'a while ago'}.`
-    : cloudState === 'behind' ? 'This game has been played on further on another device. Load it here with the code, or play on to catch up.'
+    : cloudState === 'behind' ? 'This game has been played on further on another device. Load it here with the code, or play on here: once this one has earned more, it takes the other one\'s place online.'
     : cloudState === 'down' ? 'The online save cannot be reached just now. It keeps trying, and the game is safe on this device.'
     : 'It goes online within a minute of play.'; }
 $('codeCopy').addEventListener('click', () => { const t = saveCode;
@@ -6854,8 +6854,10 @@ $('carryYes').addEventListener('click', () => { if (!carryJson) return;
 $('carryLoad').addEventListener('click', () => { const t = elCarryIn.value.trim(), said = testerFromHash(t.slice(t.indexOf('#'))), byCode = readCode(t);
   if (byCode){ loadByCode(byCode); return; }
   if (t.includes('#') && said){ testerSay(said); elCarry.hidden = true; return; }
-  const code = gameCode(t); if (!code){ carryNote('That is not a save code or a game link. A code is four words.'); return; }
-  carryAsk(code, gameCode(t.slice(Math.max(0, t.indexOf('#game='))).split(/\s/)[0])); });
+  // The link as far as it can be one, whatever comes after it ("Have fun!"), for when the whole of what was pasted is not.
+  const first = gameCode((t.match(/(?:#game=|^)[zj][\w-]{8,}/) || [''])[0]), code = gameCode(t) || first;
+  if (!code){ carryNote('That is not a save code or a game link. A code is four words.'); return; }
+  carryAsk(code, first); });
 // The #… on the end of the link, read on load and again when it changes, since typing it onto a page already open
 // does not reload it: #tester and #tester-off, and #game=…. Read, it is tidied away.
 function onHash(){ const said = testerFromHash(location.hash), code = said ? null : gameCode(location.hash);

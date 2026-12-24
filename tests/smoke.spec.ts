@@ -7546,11 +7546,22 @@ test('another device: the shop copies a link to the game, and opened elsewhere i
   await p2.locator('#carryIn').fill(link.replace(/#game=.*/, '#game=zNOTAGAMEATALL'));
   await p2.locator('#carryLoad').click();
   await expect(p2.locator('#carryAsk')).toBeHidden();
-  await p2.locator('#carryIn').fill(`  ${link}\n`);
-  await p2.locator('#carryLoad').click();
-  await expect(p2.locator('#carryAsk')).toBeVisible();
-  await p2.locator('#carryNo').click();
-  await expect(p2.locator('#carryAsk')).toBeHidden();
+  // On its own, and out of a message with words round it.
+  const kind = link.replace(/^[^#]*/, 'https://net-profit.paperhurts.dev/');
+  for (const text of [
+    `  ${link}\n`,
+    `${kind} Sent from my phone`,
+    `Try my game: ${kind}\nHave fun!`,
+    `(${kind}).`,
+  ]) {
+    if (await p2.locator('#carry').isHidden()) await p2.locator('#carryBtn').dispatchEvent('click');
+    await p2.locator('#carryIn').fill(text);
+    await p2.locator('#carryLoad').click();
+    await expect(p2.locator('#carryAsk'), text.replace(/z[\w-]{20,}/, '…')).toBeVisible();
+    await expect(p2.locator('#carryThere')).toHaveText('day 7, 4,321 coins, past island 3');
+    await p2.locator('#carryNo').click();
+    await expect(p2.locator('#carryAsk')).toBeHidden();
+  }
   expect(await p2.evaluate(() => window.__np.coins)).toBe(4321);
   await other.close();
   expect(errors).toEqual([]);
