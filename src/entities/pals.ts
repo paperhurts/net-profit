@@ -48,6 +48,7 @@ import { drawBun, drawParrot } from '../render/minions';
 import { drawReaperBody, sideOn } from '../render/reaper';
 import type { DrawView, Entity, Layer, World } from './entity';
 import { drawNecromancer } from './nest';
+import { pickUp } from './spread';
 import { groundZ, walkable, walkStep } from './walker';
 
 export type PalKind =
@@ -220,6 +221,8 @@ export class Pal implements Entity {
   private blockedT = 0;
   /** Where it stops following: its place in the army's rings, when the game gives it one (spread.ts); else its heel. */
   heelAt: number | null = null;
+  /** Standing in its place, not on the way: its trail is taken up afresh as it sets off (spread.ts pickUp). */
+  private rested = false;
   /**
    * Somewhere to wait instead of at the figure's heel, while the game gives one (the Garden Isle's lawn while the
    * figure works the plot); null to follow the figure. Only ashore: aboard it is ignored.
@@ -456,7 +459,10 @@ export class Pal implements Entity {
       this.swim(dt, w);
       return;
     }
-    if (this.state === 'away' || Math.hypot(f.x - this.x, f.y - this.y) > PAL_BLINK) {
+    if (
+      this.state === 'away' ||
+      Math.hypot(f.x - this.x, f.y - this.y) > Math.max(PAL_BLINK, (this.heelAt ?? 0) + 60)
+    ) {
       this.state = 'with';
       this.swimming = false;
       this.arrive(f);
@@ -497,6 +503,8 @@ export class Pal implements Entity {
     const d = Math.hypot(f.x - this.x, f.y - this.y);
     const heel = this.heelAt ?? PAL_HEEL[this.kind];
     if (d > heel) {
+      if (this.rested) pickUp(this.trail, this.x, this.y);
+      this.rested = false;
       while (this.trail.length > 1) {
         const c = this.trail[0] as { x: number; y: number };
         if (Math.hypot(c.x - this.x, c.y - this.y) >= 4) break;
@@ -514,7 +522,10 @@ export class Pal implements Entity {
           this.arrive(f);
         }
       }
-    } else this.h = Math.atan2(f.y - this.y, f.x - this.x);
+    } else {
+      this.rested = true;
+      this.h = Math.atan2(f.y - this.y, f.x - this.x);
+    }
   }
 
   /**

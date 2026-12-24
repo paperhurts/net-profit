@@ -36,7 +36,7 @@ import { LENS, LEVIATHANS, nextSeen, SCOPE_AT, SCOPE_REACH, SCOPE_SWING, seaZone
 import { CASTLE_LANDING, LANDING_R, LANDING_REACH, LANDING_STOP, FORGE_AT, FORGE_REACH, GARDEN_AT, BIG_TOWER_AT, BIG_TOWER_DOOR, BIG_TOWER_REACH, gardenReady, HQ, HQ_KINDS, noHq, PICK_REACH, PLANS_AT, PLANS_REACH, SHARP_RELOAD, sharpened } from './data/hq';
 import { drawForge, drawGardenPlant, drawHqTower, drawLanding, drawPlans, drawRoster } from './render/hq';
 import { COMPANION_BLURBS, COMPANION_NAMES, COMPANIONS, ROSTER_AT, ROSTER_REACH, WAIT_AT } from './data/stay';
-import { addDrawn, addXp, artOf, bookEntries, canDraw, fightOf, giveGift, gifted, hatchEgg, letGo as letGoPet, nameOf, noPets, ownOf, pickFight, rename as renamePet, toggleWalk, xpOf } from './data/petsys';
+import { addDrawn, addXp, artOf, bookEntries, canDraw, fightOf, giveGift, gifted, hatchEgg, isOwnKey, letGo as letGoPet, nameOf, noPets, ownOf, pickFight, rename as renamePet, toggleWalk, xpOf } from './data/petsys';
 import { levelOf as petLevelOf, levelUpLine, train as trainPets } from './data/training';
 import { FRIEND_KEYS, petStats, SPECIAL_COOL as PF_SPECIAL_COOL, trainerOpen, TRAINERS as PET_TRAINERS } from './data/petfight';
 import { BITE_COOL as PF_BITE_COOL, OVER_T as PF_OVER_T, PetFight } from './entities/petfight';
@@ -324,6 +324,8 @@ import { createDeepSchools, createFarSchools, createIsle2Schools, createIsle3Sch
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
+/** Markup put in only where it has changed: rebuilt on every fish sold, a button was gone between a mouse's press and its click. */
+const sameHtml = (el) => ({set html(h){ if (el.lastHtml !== h){ el.lastHtml = h; el.innerHTML = h; } }});
 /** A button that answers the press, not the click: an iPhone makes no click of a second finger's tap while the first
  * steers. A keyboard's press of it still comes as a click. */
 function onPress(el, f){ el.addEventListener('pointerdown', e => { if (e.button > 0) return; f(); }); el.addEventListener('click', e => { if (e.detail === 0) f(); }); }
@@ -2231,7 +2233,8 @@ function spreadPals(dt){ const step = (b, dx, dy) => walkStep(b, dx, dy, build),
   list.sort((a, b) => size(a) - size(b));
   const places = assignSlots(list, formation(list.length, (dx, dy) => walkable(at.x + dx, at.y + dy, build) && !(lawn && inPlot14(at.x + dx, at.y + dy))), at);
   list.forEach((b, i) => { const s = places[i]; b.heelAt = s ? s.r + 8 : null; });
-  if (lawn || Math.hypot(walker.vx, walker.vy) < 15) formUp(list, places, at, dt, step);
+  // On a narrow pier there is not a place for everyone: the rest still keep off the figure and off each other.
+  if (lawn || Math.hypot(walker.vx, walker.vy) < 15){ formUp(list, places, at, dt, step); const rest = list.filter((b, i) => !places[i]); if (rest.length) spreadOut(rest, lawn ? null : walker, dt, step); }
   else spreadOut(list, walker, dt, step); }
 let palsAshore = 0;
 /** In Tomb Island's maze, how far behind the figure the first companion keeps, and how far each next one keeps behind it. */
@@ -3963,6 +3966,10 @@ function oldSinkBack(){ oldOwed = false; save(); oldScene = null; oldOne.boil = 
   toast('And down he sinks again: you beat the Old One long ago. The black pool goes still.', 3600, 2); }
 function oldFight(){ oldScene = null; oldOne.boil = 0; oldOne.fight(); toasts.clear();
   toast('He calls lagoon creatures out of the water, five at a time. Keep off the pool\'s edge, or his hand comes down!', 3600, 2); }
+/** A friend's hull kept off every shore, pier and rock, as yours is. */
+function offLand(hull, wk){ pushOut(hull, IX, IY, IR+24*wk); for (const b of PIER_BUMPS) pushOut(hull, b[0], b[1], 20+20*wk);
+    for (const b of BRIDGE_BUMPS) pushOut(hull, b[0], b[1], 18+20*wk); pushOut(hull, BEACH.x, BEACH.y, BEACH.r+24*wk);
+    pushOut(hull, ISLE2.x, ISLE2.y, ISLE2.r+24*wk); if (goatIsle.up) pushOut(hull, GOAT_ISLE.x, GOAT_ISLE.y, GOAT_ISLE.r+24*wk); pushOffIsle16(hull, 24*wk); for (const r of ROCKS) pushOut(hull, r.x, r.y, r.r+20*wk); pushOut(hull, ISLE5.x, ISLE5.y, ISLE5.r+24*wk); pushOffIsle6(hull, 24*wk); pushOffIsle7(hull, 24*wk); pushOffTwins(hull, 24*wk); pushOffIsle10(hull, 24*wk); pushOffIsle11(hull, 24*wk); pushOffIsle12(hull, 24*wk); pushOffEndless(hull, 24*wk); pushOffIsle14(hull, 24*wk); pushOffTown(hull, 4+20*wk); pushOut(hull, ISLE4.x, ISLE4.y, Math.max(ISLE4.r, TAR_R*isle4Look().spread) + 24*wk); }
 function updateRuins(dt){ if (!inGigantis() || floor !== RUINS) return;
   // The skull door: without its key, what it is and where the key lies, now and then.
   skullToldT -= dt;
@@ -4162,7 +4169,8 @@ function drawPetPics(){ if (!petBookOpen) return; const T0 = performance.now()/1
   for (const el of document.querySelectorAll('#petBookList .petpic')){ const w = el.clientWidth || 84, h = el.clientHeight || 84, k = el.dataset.pic;
     if (el.width !== Math.round(w*dpr) || el.height !== Math.round(h*dpr)){ el.width = Math.round(w*dpr); el.height = Math.round(h*dpr); }
     const c2 = el.getContext('2d'); c2.setTransform(dpr, 0, 0, dpr, 0, 0); c2.clearRect(0, 0, w, h);
-    const art = artOf(petSave, k);
+    // Your own as they are drawn or hatched; the dog, the otter, Neil and the crows as the game itself draws them.
+    const art = isOwnKey(k) ? artOf(petSave, k) : undefined;
     if (art){ c2.fillStyle = 'rgba(0,0,0,.18)'; c2.beginPath(); c2.ellipse(w/2, h*.84, w*.3, h*.06, 0, 0, Math.PI*2); c2.fill();
       drawDoodle(c2, doodleRig(art), w/2, h*.84, w*.62, 1, T0*7, reduceMotion ? 0 : 1); continue; }
     const v = portraitView(drawView, c2, w, h, PIC_ZOOM[k] ?? Math.min(PORTRAIT_ZOOM, 50 / (WEAR_TALL[k] ?? 20)), T0);
@@ -4654,6 +4662,7 @@ function drawTarSail(){ if (tarRing){ drawTarRing(); return; } const b = tarSail
     if (warlock.shown) list.push({d: warlock.x + warlock.y, f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn); }});
     if (tarling.with) list.push({d: tarling.x + tarling.y, f: () => tarling.drawBody(drawView)});
     for (const p of PALS) if (p.shown) list.push({d: p.x + p.y + perch(p), f: () => drawPal(p)});
+    pushTail(list);
     for (const a of allies.list) list.push({d: a.x + a.y, f: () => allies.drawBody(drawView, a)}); }
   // The tar dragon, round and round over the island, seen from the boat too: its shadow and its warnings on the ground,
   // itself among the solids down low and over them up high, its balls of tar over everything.
@@ -5253,7 +5262,7 @@ function refreshShop(){ $('updateBtn').hidden = !updateReady; refreshPetHouse();
   const t = tier(), left = 3 - (lv.net+lv.hold+lv.engine)%3;
   const nm = TIER_NAME[t][0].toUpperCase() + TIER_NAME[t].slice(1);
   $('tierTxt').textContent = t >= 5 ? nm + '. Fully grown.' : `${nm}. ${left} upgrade${left>1?'s':''} to grow.`;
-    $('paints').innerHTML = PAINTS.map((p,i) => (i === MER_PAINT || i === LORD_PAINT || i === MASTER_PAINT) && !paintOpen(i) ? '' : `<button class="sw${i===paint?' sel':''}" data-i="${i}" aria-label="${p.name}${!paintOpen(i)?' (locked)':''}" aria-disabled="${!paintOpen(i)}" style="background:${p.shimmer ? `linear-gradient(135deg,${p.hull},${p.roof},${p.flag})` : p.hull};border-color:${p.trim}"></button>`).join('');
+    sameHtml($('paints')).html = PAINTS.map((p,i) => (i === MER_PAINT || i === LORD_PAINT || i === MASTER_PAINT) && !paintOpen(i) ? '' : `<button class="sw${i===paint?' sel':''}" data-i="${i}" aria-label="${p.name}${!paintOpen(i)?' (locked)':''}" aria-disabled="${!paintOpen(i)}" style="background:${p.shimmer ? `linear-gradient(135deg,${p.hull},${p.roof},${p.flag})` : p.hull};border-color:${p.trim}"></button>`).join('');
   // A fully grown boat has nothing left to buy here, so the three maxed cards fold away and the panel stays short.
   elShop.querySelector('.row').hidden = lv.net >= MAXLV && lv.hold >= MAXLV && lv.engine >= MAXLV;
   refreshBase(); refreshCharter(); refreshBuild(); refreshAquarium(); refreshMarket(); refreshGear(); refreshYours(); $('flagMini').innerHTML = flagSvg(flag || START_FLAG, 30, 20);
@@ -5450,7 +5459,7 @@ function updateSnacks(dt){ forgeT = Math.max(0, forgeT - dt); bridgeTalk = Math.
 // What is fitted, owned or worn is in the Yours row (refreshYours); the shelf shows what is still to buy.
 function refreshGear(){ const el = $('gear'); el.hidden = !shipwrightOpen(tier());
   // The chemistry suit is kept back until the tar island has been seen, the lionfish gear until a lionfish has, and the big air tank until there is scuba gear.
-  el.innerHTML = '<span class="gearhead">Shipwright</span>' + GEAR_IDS.filter(id => (id !== 'suit' || isle3Stage >= 4 || gear.suit) && (id !== 'kit' || lionSeen || gear.kit) && (id !== 'rod' || lionSeen || gear.rod) && (id !== 'lionnet' || lionSeen || gear.lionnet) && (id !== 'tank' || hasScuba() || gear.tank) && (id !== 'ballast' || stormSeen || gear.ballast) && (id !== 'white' || (iceSeen && hasScuba()) || gear.white)).filter(id => !gear[id]).map(id => { const g = GEAR[id], no = refusal(id, gear, coins);
+  sameHtml(el).html = '<span class="gearhead">Shipwright</span>' + GEAR_IDS.filter(id => (id !== 'suit' || isle3Stage >= 4 || gear.suit) && (id !== 'kit' || lionSeen || gear.kit) && (id !== 'rod' || lionSeen || gear.rod) && (id !== 'lionnet' || lionSeen || gear.lionnet) && (id !== 'tank' || hasScuba() || gear.tank) && (id !== 'ballast' || stormSeen || gear.ballast) && (id !== 'white' || (iceSeen && hasScuba()) || gear.white)).filter(id => !gear[id]).map(id => { const g = GEAR[id], no = refusal(id, gear, coins);
     return `<button class="gear" data-g="${id}" aria-disabled="${no ? 'true' : 'false'}"><b>${g.name}</b><span class="buy">${no === 'fitted' ? 'Fitted' : g.cost}</span><small>${g.blurb}</small></button>`; }).join('')
     // The spear is for island 2's shallows, so the shipwright keeps it back until island 2 has been found.
     + (() => { const n = nextSpear(spear), have = spearAt(spear); if (!isle2Seen && !spear) return '';
@@ -7727,7 +7736,8 @@ function update(dt){
     toast('A seal at the edge of the ice floe, watching your boat. He looks like a Neil. Stop beside him and tap him to toss him an ice fish.', 4800, 1); }
   if (!otter.free && !otterSeenTold && walker.aboard && Math.hypot(boat.x - OTTER_HOME.x, boat.y - OTTER_HOME.y) < 320){ otterSeenTold = true;
     toast('An otter, floating on his back off the dock! Stop beside him and tap him to toss him a fish from your hold.', 4200, 1); }
-  naga.free = had('naga'); hiredBoats.here = started && isle7Stage >= 1 && farOpen() && heronStage < 2; // beaten for good, his boats go home; his camps stay hiredSpotT -= dt; if (nagaFree && nagaCage < 1) nagaCage = Math.min(1, nagaCage + dt);
+  naga.free = had('naga'); hiredBoats.here = started && isle7Stage >= 1 && farOpen() && heronStage < 2; // beaten for good, his boats go home; his camps stay
+  hiredSpotT -= dt; if (nagaFree && nagaCage < 1) nagaCage = Math.min(1, nagaCage + dt);
   // Island 8's tower is barred until the Heron's war has begun, and island 9's until he has fled to it: at a barred door, say so.
   barredT -= dt;
   if (barredT <= 0 && floor < 0 && walker.state === 'ashore' && walker.dock === ISLE8_DOCK){
@@ -7750,11 +7760,11 @@ function update(dt){
     if (d < BODY_R && d > 0) walkStep(walker, dx/d*(BODY_R - d), dy/d*(BODY_R - d), build); }
   growLegs();
   warlock.free = had('warlock'); benchStaying(); hurtWarlock(dt); spreadPals(dt); wboat.free = warlock.free; wboat.crewed = !warlock.shown;
-  if (wboat.free){ const wk = .85; pushOut(wboat, IX, IY, IR+24*wk); for (const b of PIER_BUMPS) pushOut(wboat, b[0], b[1], 20+20*wk);
-    for (const b of BRIDGE_BUMPS) pushOut(wboat, b[0], b[1], 18+20*wk); pushOut(wboat, BEACH.x, BEACH.y, BEACH.r+24*wk);
-    pushOut(wboat, ISLE2.x, ISLE2.y, ISLE2.r+24*wk); if (goatIsle.up) pushOut(wboat, GOAT_ISLE.x, GOAT_ISLE.y, GOAT_ISLE.r+24*wk); pushOffIsle16(wboat, 24*wk); for (const r of ROCKS) pushOut(wboat, r.x, r.y, r.r+20*wk); pushOut(wboat, ISLE5.x, ISLE5.y, ISLE5.r+24*wk); pushOffIsle6(wboat, 24*wk); pushOffIsle7(wboat, 24*wk); pushOffTwins(wboat, 24*wk); pushOffIsle10(wboat, 24*wk); pushOffIsle11(wboat, 24*wk); pushOffIsle12(wboat, 24*wk); pushOffEndless(wboat, 24*wk); pushOffIsle14(wboat, 24*wk); pushOffTown(wboat, 4+20*wk); pushOut(wboat, ISLE4.x, ISLE4.y, Math.max(ISLE4.r, TAR_R*isle4Look().spread) + 24*wk); pushOut(wboat, boat.x, boat.y, 36*k);
+  if (wboat.free){ const wk = .85; offLand(wboat, wk); pushOut(wboat, boat.x, boat.y, 36*k);
     if (seaFight){ for (const c of seaFight.solid ?? []){ const i = capsuleNear(c, wboat.x, wboat.y); pushOut(wboat, i.x, i.y, c.r + 24*wk); } }
     else if (!inFogSea(wboat.x, wboat.y, 300)){ wboat.x = clamp(wboat.x, 40-DEEP-FAR-FARFAR, WS-40+DEEP+FAR+FARFAR); wboat.y = clamp(wboat.y, 40-DEEP-FAR-FARFAR, WS-40+DEEP+FAR+FARFAR); } else holdInFogSea(wboat); }
+  // The flotilla's craft go round the land too, rather than straight over it to catch up.
+  if (!seaFight) for (const q of flotilla.crafts) if (q.placed) offLand(q, .55);
   if (pullT > 0){ pullT -= dt; if (pullT <= 0 && floor === HALL) intoDemons(); }
   redFlash = Math.max(0, redFlash - dt*1.2); if (cageOpen > 0 && cageOpen < 1) cageOpen = Math.min(1, cageOpen + dt/1.2);
   { const near = walker.state === 'ashore' && walker.dock === ISLE3_DOCK && floor < 0 && isle3Stage < 1 && Math.hypot(walker.x - DIVE3.x, walker.y - DIVE3.y) < STEP;
@@ -7943,6 +7953,9 @@ function drawSea(){
   if (isle7Seen && onScreen(DOCK7.x, DOCK7.y, 200*Z)){ isoEllipse(DOCK7.x,DOCK7.y,DOCK7.r);
     ctx.setLineDash([10*Z,9*Z]); ctx.lineDashOffset = holdTotal ? -T*26 : 0;
     ctx.strokeStyle = holdTotal ? C.coin : C.foam; ctx.globalAlpha = holdTotal ? .95 : .45; ctx.lineWidth = 3*Z; ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1; }
+  for (const [seen, D] of [[isle6Seen, ISLE6_DOCK], [goatIsle.seen, GOAT_DOCK], [tombIsle.seen, TOMB_DOCK]]) if (seen && onScreen(D.x, D.y, 200*Z)){ isoEllipse(D.x, D.y, D.r);
+    ctx.setLineDash([10*Z,9*Z]); ctx.lineDashOffset = holdTotal ? -T*26 : 0; ctx.strokeStyle = holdTotal ? C.coin : C.foam; ctx.globalAlpha = holdTotal ? .95 : .45; ctx.lineWidth = 3*Z; ctx.stroke();
     ctx.setLineDash([]); ctx.globalAlpha = 1; }
   if (isle2Seen || pastBuoys(boat.x, boat.y)){ isoEllipse(DOCK2.x,DOCK2.y,DOCK2.r);
     ctx.setLineDash([10*Z,9*Z]); ctx.lineDashOffset = holdTotal ? -T*26 : 0;
@@ -8451,7 +8464,6 @@ function drawWorldObjects(){
     list.push({d: b.hut.x+b.hut.y+b.hut.half, f: () => drawBaseHut(drawView, b, built, PAINTS[paint].roof, built ? (sx, sy) => drawFlagAt(sx, sy, 18*Z, 12*Z, flag || START_FLAG, Math.sin(T*5)*3*Z, 1) : null)}); }
   list.push(...scene.solids(drawView), ...bushSolids(drawView));
   // The Honor Guard look, picked on the character screen, shows over whatever armour is worn; the hearts are the armour's.
-  walker.armour = wornArmour(charLook, ARMOURS[HONOR_GUARD - 1].look, armourAt(armour)?.look ?? null); walker.knife = hasKnife(armour); walker.look = charLook;
   if (walker.shown){ walker.shirt = PAINTS[paint].hull;
     list.push({d: walker.sortDepth(build, pierD, dog ? {x: dog.x, y: dog.y, d: pets.depth()} : null), f: () => { if (ctf) drawMyFlag(); drawWalkerSeen(); if (wrapped()) drawCocoon(drawView, walker.x, walker.y, walker.z, T); }}); }
   list.sort((a,b) => a.d-b.d); for (const o of list) o.f();
@@ -8544,7 +8556,8 @@ function drawTexts(){
   ctx.globalAlpha = 1;
 }
 const placed = [];
-function indicator(wx,wy,bg,kind,pulse){
+let noMarks = false; // out at the Battle Barge's ring or in the fog sea, far from all they point to
+function indicator(wx,wy,bg,kind,pulse){ if (noMarks) return;
   const x = px(wx,wy), y = py(wx,wy), m = 32, top = 100, bot = shopOpen ? 300 : m;
   if (x>m && x<W-m && y>top && y<H-bot) return;
   const cx = W/2, cy = (top + H - bot)/2, dx = x-cx, dy = y-cy;
@@ -8552,7 +8565,9 @@ function indicator(wx,wy,bg,kind,pulse){
   const t = Math.min(tx,ty), a = Math.atan2(dy,dx); let ix = cx+dx*t, iy = cy+dy*t;
   // Not under the radar in the corner: along the bottom it stops short of it, up the right side it waits above it.
   if (!elRadar.hidden && ix > W - 150 && iy > H - 156){ if (ty <= tx) ix = W - 150; else iy = H - 156; }
-  for (let n=0;n<4;n++) for (const q of placed) if (Math.hypot(q[0]-ix, q[1]-iy) < 36){ if (tx < ty) iy += 38; else ix += 38; }
+  // One already there: along the edge, toward its middle, so a row of them never runs off the screen.
+  const low = !elRadar.hidden && ix > W - 150 ? H - 156 : H - bot, far = !elRadar.hidden && iy > H - 156 ? W - 150 : W - m, sy = iy > cy ? -38 : 38, sx = ix > cx ? -38 : 38;
+  for (let n=0;n<8;n++){ const hit = placed.find(q => Math.hypot(q[0]-ix, q[1]-iy) < 36); if (!hit) break; if (tx < ty) iy = clamp(iy + sy, top, low); else ix = clamp(ix + sx, m, far); }
   placed.push([ix,iy]);
   const r = 15 + (pulse ? Math.sin(T*6)*2 : 0);
   ctx.fillStyle = bg;
@@ -8594,10 +8609,10 @@ function indicator(wx,wy,bg,kind,pulse){
 // of it is out on the water (Entity.radar); the schools, the islands and the lines of buoys are the game's to add.
 const elRadar = $('radar'), radarCtx = elRadar.getContext('2d'), RADAR_PX = 104;
 const RADAR_LINES = [{lo: 0, hi: WS, colour: 'rgba(228,87,46,.85)'}, {lo: -DEEP, hi: WS + DEEP, colour: 'rgba(163,51,42,.85)'}];
-function radarOn(){ return gear.radar && started && walker.aboard && !shopOpen && !diving && !icing && !droneFly && !droneFish && !ski && !th && !gc && floor < 0 && !mapOpen && !tankOpen && !cine; }
+function radarOn(){ return gear.radar && started && walker.aboard && !shopOpen && !diving && !icing && !droneFly && !droneFish && !ski && !th && !gc && floor < 0 && !mapOpen && !tankOpen && !cine && !kingDying() && !tarSail; }
 function radarBlips(){ const out = [], blip = (x, y, kind) => { if (inRange(x - boat.x, y - boat.y)) out.push({x, y, kind}); };
   for (const e of scene.entities) e.radar?.(blip);
-  for (const sc of schools) if (sc.vis) blip(sc.cx, sc.cy, 'fish');
+  for (const sc of schools) if (sc.alive > 0 && !(sc.night && dark < .5) && !stormSunk(sc)) blip(sc.cx, sc.cy, 'fish');
   return out; }
 function drawRadarHud(){ const on = radarOn(); if (elRadar.hidden === on) elRadar.hidden = !on; if (!on) return;
   const px = Math.round(RADAR_PX * Math.min(2, window.devicePixelRatio || 1));
@@ -8605,6 +8620,8 @@ function drawRadarHud(){ const on = radarOn(); if (elRadar.hidden === on) elRada
   radarCtx.setTransform(px / RADAR_PX, 0, 0, px / RADAR_PX, 0, 0);
   drawRadar(radarCtx, RADAR_PX, {boat, blips: radarBlips(), isles: mapIsles(), lines: RADAR_LINES, T, toward: seaFight ? null : sunkenToward()}); }
 function draw(){
+  // As it is worn now, wherever the figure is drawn: out of doors, in a room, on the tar.
+  walker.armour = wornArmour(charLook, ARMOURS[HONOR_GUARD - 1].look, armourAt(armour)?.look ?? null); walker.knife = hasKnife(armour); walker.look = charLook;
   drawRadarHud();
   drawView.zoom = Z; drawView.dark = dark; drawView.T = T;
   ctx.setTransform(DPR,0,0,DPR,0,0); placed.length = 0;
@@ -8648,6 +8665,7 @@ function draw(){
 
   const full = holdTotal >= HOLD[lv.hold];
   if (!cine && !kingDying()){
+  const pocket = !!seaFight || inFogSea(boat.x, boat.y, 300); noMarks = pocket;
   if (!docked) indicator(DOCK.x, DOCK.y, full ? C.coin : C.trim, 'dock', full);
   if (walker.aboard) for (const p of pots) if (p.crabs >= POT_MAX) indicator(p.x, p.y, '#2F8A78', 'crab', true); // a full crab pot
   if (walker.aboard && hasIceKit() && !iceSeen && pastBuoys(boat.x, boat.y) && farOpen()) indicator(ICE_FLOE.x, ICE_FLOE.y, '#BFE6F2', 'dock', true); // the ice floe, once there is a kit to fish it with
@@ -8664,16 +8682,19 @@ function draw(){
   if (walker.aboard && (guide.state === 'out' || guide.state === 'perch')) indicator(guide.x, guide.y, '#DCE6F2', 'crow', !isle11Seen); // the crow let go, flying for land or waiting there
   else if (walker.aboard && isle11Seen && pastFar(boat.x, boat.y) && !(docked && dockHere === ISLE11_DOCK)) indicator(DOCK11.x, DOCK11.y, '#8FD08A', 'dock', false); // island 11, once found
   // Goat Isle past the buoys; its fog bank, still to sail into, from anywhere (the owner drove about and could not find it).
+  noMarks = !!seaFight;
   if (walker.aboard && inFogSea(boat.x, boat.y, 300)){ if (!(docked && dockHere === TOMB_DOCK)) indicator(DOCK16.x, DOCK16.y, '#B9C0B4', 'skull', !tombIsle.seen); indicator(FOG_EXIT.x, FOG_EXIT.y, '#EEF1F2', 'dock', false); }
   else if (walker.aboard && pastBuoys(boat.x, boat.y) && tier() === TIER_NAME.length-1 && farFarOpen()) indicator(FOG_GATE.x, FOG_GATE.y, '#B9C0B4', 'skull', !tombIsle.seen); // the fog wall to Tomb Island's sea, past the white buoys, so only once they let the boat by // Tomb Island's jetty, in its fog
+  noMarks = pocket;
   if (walker.aboard && goatIsle.up && (pastBuoys(boat.x, boat.y) || !goatIsle.seen) && !(docked && dockHere === GOAT_DOCK)) indicator(DOCK15.x, DOCK15.y, '#EEF1F2', 'dock', !goatIsle.seen);
   if (walker.aboard && pastBuoys(boat.x, boat.y) && farOpen() && !(docked && dockHere === GARDEN_DOCK)) indicator(DOCK14.x, DOCK14.y, '#A8DC8E', 'sprout', !gardenIsle.seen); // the Garden Isle, out in the far deep
   if (walker.aboard && isle11Seen && pastFarFar(boat.x, boat.y) && !(docked && dockHere === ISLE12_DOCK)) indicator(DOCK12.x, DOCK12.y, '#E6DDC6', 'skull', !isle12Seen);
   if (walker.aboard && isle11Seen && pastFarFar(boat.x, boat.y) && !(docked && (dockHere === ENDLESS_P_DOCK || dockHere === ENDLESS_N_DOCK))){ const p = DOCK13.pirate, n = DOCK13.ninja, d = Math.hypot(boat.x - p.x, boat.y - p.y) <= Math.hypot(boat.x - n.x, boat.y - n.y) ? p : n;
     indicator(d.x, d.y, '#E9C46A', 'swords', !endless.seen); } // The Endless Isle, the nearer of its two docks, out in the far far sea once island 11 is found // Skull Island, out in the far far sea once island 11 is found
   if (walker.aboard && pastBuoys(boat.x, boat.y) && isle8Seen && farOpen() && !(docked && dockHere === ISLE10_DOCK)) indicator(DOCK10.x, DOCK10.y, '#D8E27A', 'dock', !isle10Seen); // island 10, once islands 8 and 9 are found // islands 8 and 9, once island 7's sorcerer is beaten
+  noMarks = false;
   if (walker.shown){ if (ctf) ctfPointers(); else indicator(boat.x, boat.y, C.trim, 'dock', false); } // the way back to the boat; in a battle, to the flags
-  else if (!full && started){
+  else if (!full && started && !pocket){
     let best = null, bd = 1e9, anyVis = false, want = null, wd = 1e9, wantVis = false;
     const R = range();
     for (const sc of schools){ if (sc.alive < sc.n*.35 || (sc.night && dark < .75) || Math.hypot(sc.cx-IX, sc.cy-IY) > R-40) continue;
@@ -8707,6 +8728,10 @@ function drawStick(){ if (!joy.on || !started) return;
 /* ---------- the tower's rooms ---------- */
 // A stone room lit by torches, or the roof under the sky: the floor, the back wall, the stairs once open,
 // then whoever is in it in depth order, the spears, coconuts and bolts, and the floating text.
+/** The leggy muffins and the pet you take along, in a room or on the tar island, where they came along too but were not drawn. */
+function pushTail(list){ if (!walker.shown) return;
+  leggy.list.forEach((m, i) => { if (onScreen(m.x, m.y, 40*Z)) list.push({d: m.x + m.y, f: () => drawLeggy(drawView, m, groundZ(m.x, m.y), i)}); });
+  const dp = petWalk.on && petWalk.ashore ? walkingDrawn() : null; if (dp && onScreen(petWalk.x, petWalk.y, 40*Z)){ const r = doodleRig(dp), w = petWalk; list.push({d: w.x + w.y, f: () => drawWalking(drawView, r, w.x, w.y, groundZ(w.x, w.y), w.h, w.ph, w.walk, w.love, PET_LOVE_T, 1, w.tipped())}); } }
 function drawRoom(){
   const R = ROOMS[floor], roof = R.roof, sunk = tower && tower.boss === boss3, under = R.kind === 'hall' || R.kind === 'demon' || R.kind === 'temple', skull = R.kind === 'skull', tombR = R.kind === 'tomb' || R.kind === 'tombtop';
   const castle = R.kind === 'court' || R.kind === 'castle' || R.kind === 'throne' || R.kind === 'ruins' || R.kind === 'crypt';
@@ -8850,6 +8875,7 @@ function drawRoom(){
   if (warlock.shown) actors.push({d: warlock.x + warlock.y, f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn); }});
   if (tarling.with) actors.push({d: tarling.x + tarling.y, f: () => tarling.drawBody(drawView)});
   for (const p of PALS) if (p.shown) actors.push({d: p.x + p.y + perch(p), f: () => drawPal(p)});
+  pushTail(actors);
   actors.sort((a,b) => a.d-b.d); for (const o of actors) o.f();
   if (floor === ROOF10) drawSpatFish(drawView, pelican);
   if (bargeCamps[floor]) for (const p of bargeBoss.pelican) drawSpatFish(drawView, p);

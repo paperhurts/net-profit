@@ -16,6 +16,7 @@ import { drawWarlock } from '../render/warlock';
 import { inTar } from '../world/isle4';
 import type { DrawView, Entity, Layer, World } from './entity';
 import { STUCK_T } from './pals';
+import { pickUp } from './spread';
 import { walkable, walkStep } from './walker';
 
 export const WARLOCK_HEARTS = 3;
@@ -68,6 +69,8 @@ export class Warlock implements Entity {
   private blockedT = 0;
   /** Where it stops following: its place in the army's rings, when the game gives it one (spread.ts); else its heel. */
   heelAt: number | null = null;
+  /** Standing in its place, not on the way: its trail is taken up afresh as it sets off (spread.ts pickUp). */
+  private rested = false;
   /**
    * Somewhere to wait instead of at the figure's heel, while the game gives one (the Garden Isle's lawn while the
    * figure works the plot); null to follow the figure. Only ashore: aboard it is ignored.
@@ -194,7 +197,7 @@ export class Warlock implements Entity {
       return;
     }
     const d = Math.hypot(f.x - this.x, f.y - this.y);
-    if (d > BLINK) {
+    if (d > Math.max(BLINK, (this.heelAt ?? 0) + 60)) {
       this.puffs.push({ x: this.x, y: this.y, t: 0 });
       this.arrive(f);
       return;
@@ -208,6 +211,8 @@ export class Warlock implements Entity {
     this.gait = Math.max(0, this.gait - dt * 4);
     const heel = this.heelAt ?? HEEL;
     if (d > heel) {
+      if (this.rested) pickUp(this.trail, this.x, this.y);
+      this.rested = false;
       while (this.trail.length > 1) {
         const c = this.trail[0] as { x: number; y: number };
         if (Math.hypot(c.x - this.x, c.y - this.y) >= 5) break;
@@ -232,7 +237,10 @@ export class Warlock implements Entity {
           this.gait = 1;
         }
       }
-    } else this.h = Math.atan2(f.y - this.y, f.x - this.x);
+    } else {
+      this.rested = true;
+      this.h = Math.atan2(f.y - this.y, f.x - this.x);
+    }
     // Mend out of a fight.
     const fight = this.fighting?.() ?? false;
     if (!fight && this.hearts < WARLOCK_HEARTS) {

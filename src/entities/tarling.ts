@@ -12,6 +12,7 @@
 
 import type { DrawView, Entity, Layer, World } from './entity';
 import { STUCK_T } from './pals';
+import { pickUp } from './spread';
 import { walkable, walkStep } from './walker';
 
 /** It keeps this close behind the figure, hops this fast, and further off than BLINK it pops over. */
@@ -58,6 +59,8 @@ export class Tarling implements Entity {
   private blockedT = 0;
   /** Where it stops following: its place in the army's rings, when the game gives it one (spread.ts); else its heel. */
   heelAt: number | null = null;
+  /** Standing in its place, not on the way: its trail is taken up afresh as it sets off (spread.ts pickUp). */
+  private rested = false;
   /**
    * Somewhere to wait instead of at the figure's heel, while the game gives one (the Garden Isle's lawn while the
    * figure works the plot); null to follow the figure. Only ashore: aboard it is ignored.
@@ -124,7 +127,10 @@ export class Tarling implements Entity {
       this.stuck.length = 0;
       return;
     }
-    if (!this.with || Math.hypot(f.x - this.x, f.y - this.y) > TB_BLINK) {
+    if (
+      !this.with ||
+      Math.hypot(f.x - this.x, f.y - this.y) > Math.max(TB_BLINK, (this.heelAt ?? 0) + 60)
+    ) {
       this.with = true;
       this.arrive(f);
       return;
@@ -137,7 +143,10 @@ export class Tarling implements Entity {
     const d = Math.hypot(f.x - this.x, f.y - this.y);
     this.gait = Math.max(0, this.gait - dt * 4);
     const heel = this.heelAt ?? TB_HEEL;
-    if (d > heel) {
+    if (d <= heel) this.rested = true;
+    else {
+      if (this.rested) pickUp(this.trail, this.x, this.y);
+      this.rested = false;
       while (this.trail.length > 1) {
         const c = this.trail[0] as { x: number; y: number };
         if (Math.hypot(c.x - this.x, c.y - this.y) >= 4) break;

@@ -9,7 +9,7 @@
  * one day lean on: a raft of turtles to carry you home.
  */
 import { angDiff, clamp } from '../core/math';
-import { IR, IX, IY } from '../world/island';
+import { BEACH, BRIDGE_BUMPS, IR, IX, IY, pushOut } from '../world/island';
 import type { Blipper, DrawView, Entity, Layer, World } from './entity';
 
 export type TurtleState = 'cruise' | 'with' | 'dive';
@@ -133,6 +133,9 @@ export class Turtles implements Entity {
         t.x = IX + (fx / fd) * (IR + 50);
         t.y = IY + (fy / fd) * (IR + 50);
       }
+      // Nor across the bridge's beach, or through the span.
+      pushOut(t, BEACH.x, BEACH.y, BEACH.r + 26);
+      for (const b of BRIDGE_BUMPS) pushOut(t, b[0], b[1], 26);
       if (!this.sighted && w.started && t.up > 0.6 && d < SIGHT_RADIUS) {
         this.sighted = true;
         this.onSight?.();

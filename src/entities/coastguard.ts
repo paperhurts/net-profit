@@ -7,7 +7,7 @@
  * home when its minute is up, when the boat ties up, or when the boat goes out past the buoys.
  */
 
-import { around, BEACH, DOCK, IR, IX, IY, pastBuoys, pushOut } from '../world/island';
+import { around, BEACH, BRIDGE_BUMPS, DOCK, IR, IX, IY, pastBuoys, pushOut } from '../world/island';
 import type { Blipper, DrawView, Entity, Layer, World } from './entity';
 import { type Ship, type ShipLook, steerShip } from './ship';
 
@@ -112,6 +112,7 @@ export class CoastGuard implements Entity {
     steerShip(s, ar[0], ar[1], speed, 2.4, dt);
     pushOut(s, IX, IY, IR + 60);
     pushOut(s, BEACH.x, BEACH.y, BEACH.r + 50);
+    for (const b of BRIDGE_BUMPS) pushOut(s, b[0], b[1], 40);
   }
 
   private leave(): void {
