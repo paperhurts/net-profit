@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHEM_LOOK,
+  chemTop,
   drawBerth,
-  drawChemTop,
   drawTarSea,
   tarEdgeBuoys,
   tarJetty,
@@ -77,7 +77,7 @@ describe('the tar ocean', () => {
     tarJetty(f.v).f();
     expect(f.calls.box ?? 0).toBeGreaterThan(5);
     const top = fakeView();
-    drawChemTop(top.v, { x: 0, y: 0, h: 1 });
+    for (const p of chemTop(top.v, { x: 0, y: 0, h: 1 })) p.f();
     expect(top.calls.arc ?? 0).toBeGreaterThan(3);
     expect(CHEM_LOOK.hull).not.toBe(CHEM_LOOK.trim);
   });

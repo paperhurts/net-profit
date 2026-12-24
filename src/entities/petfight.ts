@@ -220,7 +220,14 @@ export class PetFight {
       }
       return;
     }
-    if (this.phase === 'over') return;
+    if (this.phase === 'over') {
+      // The flash of the last blow still fades: stopped on it, the beaten pet was not drawn at all.
+      for (const p of [this.you, this.foe]) {
+        p.hurt = Math.max(0, p.hurt - dt);
+        p.biteT = Math.max(0, p.biteT - dt);
+      }
+      return;
+    }
     const y = this.you;
     const f = this.foe;
     for (const p of [y, f]) {
@@ -340,6 +347,7 @@ export class PetFight {
           if (Math.hypot(y.x - this.at.x, y.y - this.at.y) <= tr.slamR + BODY * 0.5)
             this.hurtYou(tr.big, false);
           this.foeOpen(OPEN_T);
+          this.slammed = true;
         } else {
           this.foeState = 'charge';
           this.foeT = 0;
@@ -370,9 +378,12 @@ export class PetFight {
   }
 
   private openFor = OPEN_T;
+  /** Open because it has just slammed, for the dust it raised. */
+  slammed = false;
 
   private foeOpen(t: number): void {
     this.foeState = 'open';
+    this.slammed = false;
     this.foeT = 0;
     this.openFor = t;
     this.move = null;

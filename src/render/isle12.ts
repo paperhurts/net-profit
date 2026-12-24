@@ -286,7 +286,7 @@ function drawTooth(v: DrawView, u: number, w: number, width: number, lower: bool
 }
 
 /** Skrill's tower on the crown: black stone, a bone-white skull over its door, purple light in its windows. */
-function drawTower12(v: DrawView, T: number): void {
+function drawTower12(v: DrawView, T: number, flag: ((x: number, y: number) => void) | null): void {
   const { ctx, px, py } = v;
   const Z = v.zoom;
   const [x, y] = fromSkull(TOWER12.u, TOWER12.v);
@@ -310,6 +310,16 @@ function drawTower12(v: DrawView, T: number): void {
   ctx.beginPath();
   ctx.ellipse(sx, sy - h, r, r * 0.5, 0, 0, Math.PI * 2);
   ctx.fill();
+  // Beaten, your flag flies over it, as over every tower that is yours.
+  if (flag) {
+    ctx.strokeStyle = '#8F6A43';
+    ctx.lineWidth = 2.4 * Z;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - h);
+    ctx.lineTo(sx, sy - h - 44 * Z);
+    ctx.stroke();
+    flag(sx, sy - h - 44 * Z);
+  }
   // Battlements.
   ctx.fillStyle = '#2A2430';
   for (let i = 0; i < 6; i++) {
@@ -360,8 +370,11 @@ function drawCrates12(v: DrawView): void {
   v.box(x + 9, y + 5, 10, 10, 0, 13, '#7A5230', '#9A6A3E');
 }
 
-/** Its teeth, the tower and the crates, each a solid for the scene to sort. */
-export function isle12Solids(v: DrawView): Solid[] {
+/** Its teeth, the tower (with your flag on it once Skrill is beaten) and the crates, each a solid for the scene to sort. */
+export function isle12Solids(
+  v: DrawView,
+  flag: ((x: number, y: number) => void) | null = null,
+): Solid[] {
   if (!near(v, 2000)) return [];
   const out: Solid[] = [];
   const on = (x: number, y: number, m = 120) => v.onScreen(x, y, m * v.zoom);
@@ -370,7 +383,7 @@ export function isle12Solids(v: DrawView): Solid[] {
     if (on(x, y)) out.push({ d: x + y, f: () => drawTooth(v, t.u, t.v, t.w, t.lower) });
   }
   const [tx, ty] = fromSkull(TOWER12.u, TOWER12.v);
-  if (on(tx, ty, 400)) out.push({ d: tx + ty, f: () => drawTower12(v, v.T) });
+  if (on(tx, ty, 400)) out.push({ d: tx + ty, f: () => drawTower12(v, v.T, flag) });
   if (on(CRATES12.x, CRATES12.y, 40))
     out.push({ d: CRATES12.x + CRATES12.y + 10, f: () => drawCrates12(v) });
   return out;

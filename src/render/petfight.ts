@@ -73,7 +73,7 @@ export function drawFightGround(v: DrawView, f: PetFight, x: number, y: number):
     ctx.strokeStyle = `rgba(230,50,40,${0.55 + 0.4 * k})`;
     ctx.lineWidth = 1.8 * v.zoom;
     ctx.stroke();
-  } else if (f.foeState === 'open' && f.foeT < 0.3 && f.trainer.moves.includes('slam')) {
+  } else if (f.foeState === 'open' && f.foeT < 0.3 && f.slammed) {
     // The dust where it landed.
     const d = f.foeT / 0.3;
     v.isoEllipse(x + f.foe.x, y + f.foe.y, f.trainer.slamR * (0.8 + d * 0.6));

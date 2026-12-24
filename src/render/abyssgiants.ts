@@ -59,12 +59,13 @@ function glowEye(ctx: CanvasRenderingContext2D, x: number, y: number, r: number,
   const g = ctx.createRadialGradient(x, y, 0, x, y, r * 4);
   g.addColorStop(0, c);
   g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.globalAlpha = 0.55;
+  const a = ctx.globalAlpha;
+  ctx.globalAlpha = 0.55 * a;
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(x, y, r * 4, 0, Math.PI * 2);
   ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = a;
   ctx.fillStyle = c;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);

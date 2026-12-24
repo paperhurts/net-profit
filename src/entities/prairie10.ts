@@ -157,6 +157,8 @@ export class Prairie10 implements Entity {
   readonly bison: Bison[];
   /** The herd's middle, and where it is going; stopped to graze while grazeT runs. */
   herd = { x: 0, y: 0, tx: 0, ty: 0, grazeT: 0 };
+  /** Where the herd lives: every landing puts it back there. */
+  private herdHome: [number, number] = [0, 0];
   /** Pairs frolicking: the first bunny of the pair, the ring's middle, how far round, seconds left. */
   play: { i: number; x: number; y: number; a: number; t: number; r0: number } | null = null;
   private playWait = PLAY_EVERY[0];
@@ -210,6 +212,7 @@ export class Prairie10 implements Entity {
       kind: i % 3,
     }));
     const [hx, hy] = spots(1061, 1, 0, 70)[0] ?? [POND.x - 140, POND.y];
+    this.herdHome = [hx, hy];
     this.herd = { x: hx, y: hy, tx: hx, ty: hy, grazeT: GRAZE_FOR[0] };
     const places: [number, number, boolean][] = [
       [0, 0, false],
@@ -243,6 +246,13 @@ export class Prairie10 implements Entity {
       d.hide = 0;
     }
     this.play = null;
+    const [hx, hy] = this.herdHome;
+    this.herd = { x: hx, y: hy, tx: hx, ty: hy, grazeT: GRAZE_FOR[0] };
+    for (const b of this.bison) {
+      b.x = hx + b.dx;
+      b.y = hy + b.dy;
+      b.graze = 1;
+    }
   }
 
   update(dt: number, w: World): void {
@@ -456,16 +466,22 @@ export class Prairie10 implements Entity {
       const d = Math.hypot(dx, dy);
       const moving = d > 3;
       if (moving) {
+        // Straight there, or round what is in the way (the pond's rim); nowhere to go, it stands.
         const s = Math.min(d, speed * dt);
-        const nx = b.x + (dx / d) * s;
-        const ny = b.y + (dy / d) * s;
-        if (onPrairie(nx, ny)) {
+        const h0 = Math.atan2(dy, dx);
+        let went = false;
+        for (const turn of [0, 0.5, -0.5, 1.1, -1.1, 1.6, -1.6]) {
+          const nx = b.x + Math.cos(h0 + turn) * s;
+          const ny = b.y + Math.sin(h0 + turn) * s;
+          if (!onPrairie(nx, ny)) continue;
           b.x = nx;
           b.y = ny;
+          went = true;
+          break;
         }
         const sx = dx - dy;
         if (Math.abs(sx) > 1) b.face = sx > 0 ? 1 : -1;
-        b.step += dt * (b.calf ? 9 : 4);
+        if (went) b.step += dt * (b.calf ? 9 : 4);
       }
       const grazing = !moving && h.grazeT > 0 && !b.calf;
       b.graze = Math.max(0, Math.min(1, b.graze + (grazing ? dt : -dt) * 1.5));

@@ -13,13 +13,13 @@ export const BADGE_COLOUR: Readonly<Record<BadgeKind, string>> = {
   heal: '#3FB37A',
 };
 
-/** A companion's badge, over a companion standing at world (x, y) this tall. */
-export function drawWorn(v: DrawView, x: number, y: number, tall: number, w: Worn): void {
+/** A companion's badge, over a companion standing at world (x, y) this tall, on ground this high. */
+export function drawWorn(v: DrawView, x: number, y: number, tall: number, w: Worn, up = 0): void {
   if (!w.badge) return;
   const { ctx } = v;
   const Z = v.zoom;
   const sx = v.px(x, y);
-  const mid = v.py(x, y, tall * 0.5);
+  const mid = v.py(x, y, up + tall * 0.5);
   if (w.badge === 'shield' && (w.shield > 0 || w.flash > 0)) {
     const left = w.shieldMax ? w.shield / w.shieldMax : 0;
     const r = (tall * 0.62 + 6) * Z;
@@ -35,7 +35,7 @@ export function drawWorn(v: DrawView, x: number, y: number, tall: number, w: Wor
     ctx.lineWidth = (1.2 + glow) * Z;
     ctx.stroke();
   }
-  drawPin(ctx, sx, v.py(x, y, tall + 7), 3.6 * Z, w.badge);
+  drawPin(ctx, sx, v.py(x, y, up + tall + 7), 3.6 * Z, w.badge);
 }
 
 /** A badge's round pin at screen (sx, sy), this big: its colour, a white rim, and its mark. */

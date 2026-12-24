@@ -13,7 +13,7 @@
 import type { DrawView, Entity, Layer, World } from './entity';
 import { STUCK_T } from './pals';
 import { pickUp } from './spread';
-import { walkable, walkStep } from './walker';
+import { groundZ, walkable, walkStep } from './walker';
 
 /** It keeps this close behind the figure, hops this fast, and further off than BLINK it pops over. */
 export const TB_HEEL = 18;
@@ -193,9 +193,10 @@ export class Tarling implements Entity {
   drawBody(v: DrawView): void {
     if (!this.with) return;
     const hop = Math.abs(Math.sin(this.ph)) * 5 * this.gait;
-    drawTarblob(v, v.px(this.x, this.y), v.py(this.x, this.y, hop), this.h, 1, v.T);
+    const up = groundZ(this.x, this.y);
+    drawTarblob(v, v.px(this.x, this.y), v.py(this.x, this.y, up + hop), this.h, 1, v.T);
     // Its shadow, small, under it while it hops.
-    if (hop > 0.5) {
+    if (hop > 0.5 && up === 0) {
       v.isoEllipse(this.x, this.y, 5);
       v.ctx.fillStyle = 'rgba(0,0,0,.18)';
       v.ctx.fill();
@@ -245,7 +246,8 @@ export class Tarling implements Entity {
       const k = s.t / s.dur;
       const x = s.x0 + (s.to.x - s.x0) * k;
       const y = s.y0 + (s.to.y - s.y0) * k;
-      const z = 8 + Math.sin(Math.PI * k) * 22;
+      const up = groundZ(s.x0, s.y0) * (1 - k) + groundZ(s.to.x, s.to.y) * k;
+      const z = up + 8 + Math.sin(Math.PI * k) * 22;
       ctx.fillStyle = '#1C1719';
       ctx.beginPath();
       ctx.ellipse(px(x, y), py(x, y, z), 3.2 * Z, 2.6 * Z, 0, 0, Math.PI * 2);

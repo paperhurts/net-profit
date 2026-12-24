@@ -16,7 +16,7 @@ import { clamp } from '../core/math';
 import { ontoFloor } from '../world/tower';
 import type { DrawView, Entity, Layer, World } from './entity';
 import type { PalTarget } from './pals';
-import { walkable, walkStep } from './walker';
+import { groundZ, walkable, walkStep } from './walker';
 
 /** How far one called up by the staff may be left behind before it is beside the figure again. */
 export const STAFF_FAR = 160;
@@ -267,6 +267,7 @@ export class Allies implements Entity {
       const k = clamp(q.t / WISP_T, 0, 1);
       const x = q.x + (q.tx - q.x) * k;
       const y = q.y + (q.ty - q.y) * k;
+      const z = 16 + groundZ(q.x, q.y) * (1 - k) + groundZ(q.tx, q.ty) * k;
       ctx.fillStyle =
         a.kind === 'mage'
           ? 'rgba(190,140,255,.4)'
@@ -274,17 +275,24 @@ export class Allies implements Entity {
             ? 'rgba(235,225,200,.3)'
             : 'rgba(150,255,190,.35)';
       ctx.beginPath();
-      ctx.arc(px(x, y), py(x, y, 16), 7 * Z, 0, Math.PI * 2);
+      ctx.arc(px(x, y), py(x, y, z), 7 * Z, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = a.kind === 'mage' ? '#E8D8FF' : a.kind === 'archer' ? '#F4EEDC' : '#D8FFE6';
       ctx.beginPath();
-      ctx.arc(px(x, y), py(x, y, 16), 3 * Z, 0, Math.PI * 2);
+      ctx.arc(px(x, y), py(x, y, z), 3 * Z, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  /** One ally, at its feet, for the game's sorted actors. */
+  /** One ally, at its feet and up on what it stands on, for the game's sorted actors. */
   drawBody(v: DrawView, a: Ally): void {
+    v.ctx.save();
+    v.ctx.translate(0, -groundZ(a.x, a.y) * v.zoom);
+    this.drawStood(v, a);
+    v.ctx.restore();
+  }
+
+  private drawStood(v: DrawView, a: Ally): void {
     const { ctx, px, py, T } = v;
     const k = v.zoom;
     const sx = px(a.x, a.y);
