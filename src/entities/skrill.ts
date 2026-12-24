@@ -121,6 +121,8 @@ export class Skrill implements Entity {
   private onFoot = 0;
   private swings = 0;
   private figCaught = false;
+  /** Whether a stun has held him down already since he last landed. */
+  private held = false;
   private swept = new Set<object>();
   onWake: (() => void) | null = null;
   onWindup: (() => void) | null = null;
@@ -211,7 +213,11 @@ export class Skrill implements Entity {
       this.stunT = Math.max(this.stunT, s);
       this.set('chase');
     } else if (this.state === 'chase') this.stunT = Math.max(this.stunT, s);
-    else if (this.state === 'landed') this.t = Math.max(0, this.t - Math.min(s, 1));
+    else if (this.state === 'landed' && !this.held) {
+      // Once a landing, as with the tar dragon, or stun after stun would keep him down for good.
+      this.held = true;
+      this.t = Math.max(0, this.t - Math.min(s, 1));
+    }
   }
 
   update(dt: number, w: World): void {
@@ -286,7 +292,8 @@ export class Skrill implements Entity {
         const hit = this.catches(fig.x, fig.y);
         this.onStrike?.('bolts', hit);
         if (hit) this.onHit?.(SKRILL_DMG);
-        this.aimAt(fig);
+        // Unless that was the figure's last heart, and he is back by his throne already.
+        if (this.state === 'bolts') this.aimAt(fig);
       }
       return;
     }
@@ -309,10 +316,13 @@ export class Skrill implements Entity {
           this.figCaught = true;
           this.onStrike?.('swoop', true);
           this.onHit?.(SKRILL_DMG);
+          // The figure's last heart: he is back by his throne already.
+          if (this.state !== 'swoop') return;
         }
       }
       if (k >= 1) {
         this.z = 0;
+        this.held = false;
         this.set('landed');
         this.onLand?.();
       }

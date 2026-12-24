@@ -13,6 +13,7 @@
  */
 
 import { clamp } from '../core/math';
+import { ontoFloor } from '../world/tower';
 import type { DrawView, Entity, Layer, World } from './entity';
 import type { PalTarget } from './pals';
 import { walkStep } from './walker';
@@ -121,10 +122,12 @@ export class Allies implements Entity {
 
   /** One called up out of the floor at a point. */
   call(x: number, y: number, kind: AllyKind = 'merlock', staff = false, idleMax = ALLY_IDLE): Ally {
+    // Called up beside a figure at the wall, out past the floor, it could never take a step.
+    const at = ontoFloor(x, y);
     const a: Ally = {
       kind,
-      x,
-      y,
+      x: at.x,
+      y: at.y,
       h: Math.PI / 4,
       hp: ALLY[kind].hp,
       state: 'rise',
@@ -171,7 +174,9 @@ export class Allies implements Entity {
   update(dt: number, w: World): void {
     const f = w.figure;
     for (let i = this.list.length - 1; i >= 0; i--) {
-      const a = this.list[i] as Ally;
+      const a = this.list[i];
+      // The blow that wins the room clears the list in the middle of this loop.
+      if (!a) continue;
       a.t += dt;
       a.ph += dt;
       a.hitT += dt;

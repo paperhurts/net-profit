@@ -617,7 +617,9 @@ export class Horde implements Entity {
   private step(u: Undead, mx: number, my: number): void {
     const nx = u.x + mx;
     const ny = u.y + my;
-    if (Math.hypot(nx - this.room.x, ny - this.room.y) > this.room.r - 16) return;
+    // Kept off the wall; but one knocked or shoved out there already may always come back in.
+    const out = Math.hypot(nx - this.room.x, ny - this.room.y);
+    if (out > this.room.r - 16 && out >= Math.hypot(u.x - this.room.x, u.y - this.room.y)) return;
     if (u.kind === 'ghost') {
       u.x = nx;
       u.y = ny;

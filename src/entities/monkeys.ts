@@ -15,6 +15,7 @@
  */
 
 import { CAMP } from '../world/isle2';
+import { ontoFloor } from '../world/tower';
 import type { DrawView, Entity, Layer, World } from './entity';
 import { walkStep } from './walker';
 
@@ -123,7 +124,9 @@ export class Monkeys implements Entity {
   }
 
   /** A monkey called up at a point, already chasing. */
-  summon(x: number, y: number, thrower = false): Monkey {
+  summon(px: number, py: number, thrower = false): Monkey {
+    // Onto the floor: one called up past its edge could never take a step.
+    const { x, y } = ontoFloor(px, py);
     const m: Monkey = {
       x,
       y,
@@ -200,7 +203,8 @@ export class Monkeys implements Entity {
 
   update(dt: number, w: World): void {
     const f = w.figure;
-    if (this.cleared) {
+    // A camp that does not respawn (the Battle Barge's, the dimension's, Skrill's) stays beaten.
+    if (this.cleared && this.respawn) {
       this.refill -= dt;
       if (this.refill <= 0) this.reset();
     }

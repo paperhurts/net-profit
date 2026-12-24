@@ -86,6 +86,8 @@ export class Diver {
   cage: { x: number; y: number; go: 'down' | 'wait' | 'up' } | null = null;
   private warned = false;
   private shivered = false;
+  /** On the way up, and held down by something solid overhead. */
+  private under = false;
 
   /** Back in at the top under the boat, at a site, with a full tank of the size given. */
   reset(airMax = AIR_MAX, site: DiveSite = TRENCH_SITE, chill = 0, sub = false): void {
@@ -192,9 +194,13 @@ export class Diver {
       if (this.y <= TOP) return 'surfaced';
       return null;
     }
+    const wasY = this.y;
     if (this.state === 'up') {
-      this.vx += (0 - this.vx) * Math.min(1, dt * 3);
+      // Something solid overhead (the wreck's deck): along under it toward where the dive went in, and up from there.
+      const out = this.under ? Math.sign(this.site.entry - this.x) * SWIM : 0;
+      this.vx += (out - this.vx) * Math.min(1, dt * (this.under ? 6 : 3));
       this.vy = -ASCEND;
+      if (this.under && Math.abs(this.vx) > 8) this.face = this.vx > 0 ? 1 : -1;
     } else {
       const m = Math.hypot(ix, iy);
       const top = this.sub ? SUB_SPEED : SWIM;
@@ -211,6 +217,7 @@ export class Diver {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.site.keep(this, this.sub ? SUB_BODY : BODY);
+    this.under = this.state === 'up' && this.y > wasY - ASCEND * dt * 0.5;
     this.kick += dt * (3 + Math.hypot(this.vx, this.vy) / 14);
     this.deepest = Math.max(this.deepest, this.y);
     if (this.y <= TOP) {
