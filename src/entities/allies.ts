@@ -18,6 +18,9 @@ import type { DrawView, Entity, Layer, World } from './entity';
 import type { PalTarget } from './pals';
 import { walkStep } from './walker';
 
+/** How far one called up by the staff may be left behind before it is beside the figure again. */
+export const STAFF_FAR = 160;
+
 export type AllyKind =
   | 'merlock'
   | 'ghost'
@@ -202,6 +205,11 @@ export class Allies implements Entity {
         a.state = 'sink';
         a.t = 0;
         continue;
+      }
+      // One the staff called up, left behind (a wall in the maze, a passage): beside the figure again.
+      if (f && a.staff && Math.hypot(f.x - a.x, f.y - a.y) > STAFF_FAR) {
+        a.x = f.x + Math.cos(i * 2.4) * 6;
+        a.y = f.y + Math.sin(i * 2.4) * 6;
       }
       const s = ALLY[a.kind];
       a.cd -= dt;

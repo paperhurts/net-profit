@@ -93,6 +93,24 @@ export const BUOY_WATER: LevWater = {
   returns: true,
   room: (_x, _y, _h, d) => d,
 };
+/** At the buoys too, but never on an island by them: as far ahead as leaves its whole body off it, or not at all. */
+export function roomBeside(
+  isle: { x: number; y: number; r: number },
+  x: number,
+  y: number,
+  h: number,
+  d: number,
+): number {
+  for (let k = d; k >= GUARD_NEAR; k -= 40) {
+    // The nearest point of its body, square across the boat's way, to the island's middle.
+    const dx = isle.x - (x + Math.cos(h) * k);
+    const dy = isle.y - (y + Math.sin(h) * k);
+    const along = Math.max(-BODY_HALF, Math.min(BODY_HALF, -dx * Math.sin(h) + dy * Math.cos(h)));
+    if (Math.hypot(dx + Math.sin(h) * along, dy - Math.cos(h) * along) > isle.r + BODY_R + 40)
+      return k;
+  }
+  return 0;
+}
 /** Seconds after it sinks at sea before it will rise again. */
 export const SEA_COOL = 5;
 /** How far out from the ring's middle it crawls, as a share of the ring. */
@@ -119,12 +137,19 @@ export function seaWater(
     cool: SEA_COOL,
     returns: false,
     room(x, y, h, d) {
+      let middle = 0;
       for (let k = d; k >= GUARD_NEAR; k -= 40) {
         const mx = x + Math.cos(h) * k;
         const my = y + Math.sin(h) * k;
-        if (Math.hypot(mx - ring.x, my - ring.y) <= ring.r - SEA_KEEP && !land(mx, my)) return k;
+        if (Math.hypot(mx - ring.x, my - ring.y) > ring.r - SEA_KEEP || land(mx, my)) continue;
+        if (!middle) middle = k;
+        // Clear of the islands from end to end, if there is anywhere it can be.
+        let clear = true;
+        for (let s = -BODY_HALF; s <= BODY_HALF && clear; s += 40)
+          clear = !land(mx - Math.sin(h) * s, my + Math.cos(h) * s);
+        if (clear) return k;
       }
-      return 0;
+      return middle;
     },
   };
 }

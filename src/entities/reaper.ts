@@ -30,6 +30,8 @@
 import { angDiff, clamp } from '../core/math';
 import { AWAY, RESOLVE } from '../data/harpoon';
 import { drawReaperBody, drawReaperFin, drawReaperShadow } from '../render/reaper';
+import { ISLE14 } from '../world/garden';
+import { GOAT_ISLE } from '../world/goatisle';
 import { FLOE_MAX, ICE_FLOE } from '../world/icefloe';
 import { DEEP, FAR, IR, IX, IY, pastBuoys, WS } from '../world/island';
 import { ISLE2 } from '../world/isle2';
@@ -39,6 +41,7 @@ import { ISLE5 } from '../world/isle5';
 import { ISLE6 } from '../world/isle6';
 import { ISLE7 } from '../world/isle7';
 import { ISLE8, ISLE9 } from '../world/isle8';
+import { ISLE10 } from '../world/isle10';
 import { TOMB_ISLE } from '../world/tombisle';
 import type { Blipper, DrawView, Entity, Layer, World } from './entity';
 
@@ -73,6 +76,9 @@ const ISLANDS = [
   ISLE5,
   ISLE6,
   ISLE7,
+  ISLE10,
+  ISLE14,
+  GOAT_ISLE,
   ISLE8,
   ISLE9,
   { x: ICE_FLOE.x, y: ICE_FLOE.y, r: FLOE_MAX },

@@ -519,6 +519,14 @@ export function inStone16(x: number, y: number, pad = PAD16): boolean {
   return COFFINS16.some((c) => inBox(x, y, c, pad - 1));
 }
 
+/** Whether the stonework stands between two spots: a wall is in the way of a sword, and of seeing who is behind it. */
+export function stoneBetween(ax: number, ay: number, bx: number, by: number): boolean {
+  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
+  for (let i = 1; i < n; i++)
+    if (inStone16(ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n, 0)) return true;
+  return false;
+}
+
 /** Ground the figure can stand on: the jetty, and the island inside its waterline, off its stonework and stones. */
 export function onIsle16(x: number, y: number): boolean {
   if (onJetty16(x, y)) return true;
