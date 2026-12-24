@@ -15,6 +15,7 @@ import { PIRATE_SPEED, PIRATE_UNLOCK } from '../data/tuning';
 import {
   around,
   BEACH,
+  BRIDGE_BUMPS,
   DOCK,
   IR,
   IX,
@@ -200,6 +201,7 @@ export class Pirate implements Entity {
     steerShip(p, tx, ty, speed, 1.7, dt);
     pushOut(p, IX, IY, IR + 60);
     pushOut(p, BEACH.x, BEACH.y, BEACH.r + 50);
+    for (const b of BRIDGE_BUMPS) pushOut(p, b[0], b[1], 40);
   }
 
   /** On the radar while it is about. */

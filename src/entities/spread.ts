@@ -103,6 +103,20 @@ export const FORM_NEAR = 40;
 
 export type Slot = { dx: number; dy: number; r: number };
 
+/**
+ * Setting off again after standing in its place: the trail taken up at its newest step near the follower, not at the
+ * oldest, which it would have walked back to and then every step the figure had taken since, until it popped over.
+ */
+export function pickUp(trail: Body[], x: number, y: number): void {
+  let near = Infinity;
+  for (const c of trail) near = Math.min(near, Math.hypot(c.x - x, c.y - y));
+  for (let i = trail.length - 1; i > 0; i--)
+    if (Math.hypot((trail[i] as Body).x - x, (trail[i] as Body).y - y) <= near + 8) {
+      trail.splice(0, i);
+      return;
+    }
+}
+
 /** Straight behind the figure on the screen: up it, toward the smaller x + y. */
 const BEHIND = (-3 * Math.PI) / 4;
 

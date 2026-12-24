@@ -13,6 +13,7 @@ import {
 } from '../../src/entities/pelican';
 import { GRAB_REST, OPEN_T, PrisonParty } from '../../src/entities/prisonparty';
 import { Skrill } from '../../src/entities/skrill';
+import { pickUp } from '../../src/entities/spread';
 import { Horde } from '../../src/entities/undead';
 import { walkable } from '../../src/entities/walker';
 import { ABYSS_SITE } from '../../src/world/abyss';
@@ -220,5 +221,20 @@ describe('camps and crowds', () => {
     }
     // Out of doors, where they are asked for.
     expect(ontoFloor(123, -456)).toEqual({ x: 123, y: -456 });
+  });
+});
+
+describe('the army on the move', () => {
+  it('sets off after the figure, not back along where it has been, however long it paced about first', () => {
+    const trail = [];
+    // The figure walked off 200 to the right and back, twice, while a follower stood 30 up from where it began.
+    for (let k = 0; k < 4; k++)
+      for (let x = 0; x <= 200; x += 5) trail.push({ x: k % 2 ? 200 - x : x, y: 0 });
+    for (let y = 5; y <= 120; y += 5) trail.push({ x: 0, y });
+    pickUp(trail, 0, 30);
+    // From its own side of the last way out: nothing left of the pacing.
+    expect(trail.every((c) => c.x === 0)).toBe(true);
+    expect(trail[0]?.y).toBeGreaterThan(20);
+    expect(trail.at(-1)).toEqual({ x: 0, y: 120 });
   });
 });
