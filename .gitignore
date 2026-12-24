@@ -3,3 +3,6 @@ dist/
 test-results/
 playwright-report/
 .remember/
+
+# The placeholder soundtrack is a commercial one and must never be committed (project.md, Background music).
+assets/music/
