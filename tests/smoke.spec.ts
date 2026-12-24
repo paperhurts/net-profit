@@ -7514,6 +7514,27 @@ test('the game open in two tabs: the one left behind never writes its older game
   expect(errors).toEqual([]);
 });
 
+test('the page runs no script but its own, whatever is put into it', async ({ context, page }) => {
+  const errors = await boot(context, page, { muted: true });
+  const ran = await page.evaluate(async () => {
+    const box = document.createElement('div');
+    box.innerHTML =
+      '<img src="x:" onerror="window.pwned = 1"><svg onload="window.pwned = 1"></svg>';
+    document.body.append(box);
+    const s = document.createElement('script');
+    s.textContent = 'window.pwned = 1';
+    document.body.append(s);
+    await new Promise((r) => setTimeout(r, 300));
+    box.remove();
+    return (window as unknown as { pwned?: number }).pwned ?? 0;
+  });
+  expect(ran).toBe(0);
+  // And the game goes on, its guide in its frame.
+  await page.locator('#log').dispatchEvent('click');
+  await expect(page.locator('#guide')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('behind the title card nothing is sold, and nobody sinks the boat', async ({
   context,
   page,
