@@ -17,11 +17,13 @@ import {
   plankY,
   ROPE_COINS,
   ROPE_SWINGS,
+  parseClimbs as readClimbs,
   SMASH_COINS,
   STAGES_UP,
   TOP_COINS,
   TRIES,
   timed,
+  timed as timedClimb,
 } from '../../src/data/treehouse';
 import {
   BARREL_R,
@@ -1240,5 +1242,18 @@ describe("the Crow's Nest", () => {
     expect(chestOf(3)).toBe(CHEST_FIRST);
     expect(chestOf(4)).toBe(CHEST_AGAIN);
     expect(CHEST_AGAIN).toBeLessThan(CHEST_FIRST);
+  });
+});
+
+describe("a first climb's tops, kept before it is over", () => {
+  it('are read back though no climb has been counted yet, and nothing at all is still nothing', () => {
+    const half = timedClimb(undefined, 2, 41.26);
+    expect(half.climbs).toBe(0);
+    expect(readClimbs(JSON.parse(JSON.stringify(half)))).toEqual({
+      climbs: 0,
+      top: 2,
+      best: { 2: 41.3 },
+    });
+    expect(readClimbs({ climbs: 0, top: 0, best: {} })).toBeUndefined();
   });
 });

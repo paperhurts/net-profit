@@ -162,7 +162,7 @@ export const SCANS: Record<ScanKind, Scan> = {
   tarhuman: {
     name: 'A tar human',
     beat: "Fifteen hits. When it raises its arms over its head, a red ring shows where it will slam them down: get out of it! A slam takes three hearts. It's open for a moment after.",
-    weak: 'Tar does nothing to it: it is made of tar. A stun still stops a slam.',
+    weak: 'It is made of tar, but a blob in the face still sticks it a moment, and stops a slam.',
   },
   tarbeast: {
     name: 'A tar beast',

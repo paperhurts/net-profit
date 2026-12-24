@@ -83,6 +83,11 @@ describe("the warlock's boat", () => {
     w.figure = { x: 0, y: 0, vx: 0, vy: 0 } as World['figure'];
     for (let i = 0; i < (FISH_EVERY * 2) / DT; i++) b.update(DT, w);
     expect(caught).toBe(3);
+    // Nor while the boat is tied up: the dock sells what comes aboard, and he fished for coins all night by himself.
+    w.figure = null;
+    w.docked = true;
+    for (let i = 0; i < (FISH_EVERY * 2) / DT; i++) b.update(DT, w);
+    expect(caught).toBe(3);
   });
 
   it('draws his ship and him on it, and the flash to a fish', () => {

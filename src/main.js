@@ -96,7 +96,7 @@ import { Gulper, seaZone as gulperRing } from './entities/gulper';
 import { DIVE_HIT, isleStar, MeteorSerpent, seaHaunt } from './entities/meteor';
 import { Reaper, SWEEP_HIT as REAPER_HIT, seaWater } from './entities/reaper';
 import { BODY_R as LR_BODY, deckLair, LandReaper } from './entities/reaperland';
-import { IceRun, IceSeal, icePool, leftToCatch, SEAL_CHANCE } from './fishing/icefish';
+import { IceRun, IceSeal, icePool, leftToCatch, letGo as letIceGo, SEAL_CHANCE } from './fishing/icefish';
 import { drawSealDive, FLOE_TOP, NEIL_FEEDS, Neil, nearNeil } from './entities/seal';
 import { drawIceScene } from './render/icefish';
 import { BATTERY_LV, BEETLES_MAX, BEETLES_PER_TRAP, DRONE_COLOURS, DRONE_PRICE, DRONE_UPGRADES, HANDLING_LV, LINE_LV, RING_COINS, TRAPS_LV, UPGRADE_KINDS, UPGRADE_MAX, UPGRADE_PRICE } from './data/drone';
@@ -339,7 +339,7 @@ const C = {
 const HULL = [[34,0],[18,11],[-24,11],[-28,6],[-28,-6],[-24,-11],[18,-11]];
 
 /* ---------- state ---------- */
-let coins = 0, earned = 0, muted = false, paint = 0, wood = 0, build = 0, carry = 0, levSeen = false, whaleSeen = false, mantaSeen = false, cthuluSeen = false, anglerSeen = false, petted = false, isle2Seen = false, isle3Seen = false, isle3Stage = 0, isle4Stage = 0, isle5Seen = false, isle5Stage = 0, isle6Seen = false, chests6 = 0, isle6Stage = 0, isle7Seen = false, soulArmour = false, isle7Stage = 0, flag = null, gulperSeen = false, meteorSeen = false, reaperSeen = false, reaperLandSeen = false, reaperRematch = false, oldOwed = false, kingOwed = false, snacks = noSnacks(), bugSpray = 0, honey = 0, hiveDay = 0, pelicanBeaten = false, bread = 0, feederFull = false, crowsOwned = 0, finder = false, sunkenDay = 0, sunkenFound = 0, badges = noBadges(), sub = false, subFound = noSubFound(), appleT = 0, carrotT = 0, reaperEgg = 0, eggDay = 0, crew = {...DEFAULT_CREW}, junk = 0, muffins = [], iceSeen = false, iceRuns = 0, lionSeen = false, lionCaught = 0, aquarium = false, aquaKinds = [], bases = noBases(), pots = [], trenchSeen = false, abyssSeen = false, bridgeSeen = false, bridgeIn = false, stealth1 = false, invis = false, stay = new Set(), tarDay = 0, tarTaken = 0, tarBucket = 0, tarCaught = 0, tarIsleSeen = false, tarLeaderBeaten = false, eelStage = 0, abyssDown = false, remoroDay = 0, hunterDay = 0, hq = noHq(), gardenDay = 0, sharp = false, trenchDeep = 0, trenchLoot = 0, iceLoot = 0, pearlDay = 0, wreckChest = false, stormSeen = false, lurkerSeen = false, lurkerStung = 0, charter = null, chartersRun = 0, nagaFree = false, nagaCage = 0, isle8Seen = false, isle10Seen = false, isle11Seen = false, isle12Seen = false, catermanFree = false, catermanT = -1, skullKey = false, cryptWon = false, skrillBeaten = false, krakenBeaten = false, krakenFoot = false, castleHQ = false, scanner = 0, scanned = [], saveCode = '', codeTold = 0, barge = defaultBarge(), bargeWins = 0, heronStage = 0, heronFled = false, charLook = {...SKIPPER}, otterFed0 = 0, neilFed0 = 0, radioDay = 0, barredT = 0, spear = 0, armour = 0, masks = 0, towerTaken = false, turtleSeen = false, turtleSwims = 0, drone = {owned: false, colour: 0, flights: 0, bestRings: 0, traps: noTraps(), beetles: 0, up: noUpgrades()}, mer = {seen: false, pearls: 0, given: 0, night: -1, charm: false, sirens: false}, endless = {seen: false, pirate: false, ninja: false}, gardenIsle = {seen: false}, gardenSeed = null, gardenTool = null, gardenSkew = 0, keyMode = 'drive';
+let coins = 0, earned = 0, muted = false, paint = 0, wood = 0, build = 0, carry = 0, levSeen = false, whaleSeen = false, mantaSeen = false, cthuluSeen = false, anglerSeen = false, petted = false, isle2Seen = false, isle3Seen = false, isle3Stage = 0, isle4Stage = 0, isle5Seen = false, isle5Stage = 0, isle6Seen = false, chests6 = 0, isle6Stage = 0, isle7Seen = false, soulArmour = false, isle7Stage = 0, flag = null, gulperSeen = false, meteorSeen = false, reaperSeen = false, reaperLandSeen = false, reaperRematch = false, oldOwed = false, kingOwed = false, snacks = noSnacks(), bugSpray = 0, honey = 0, hiveDay = 0, pelicanBeaten = false, bread = 0, feederFull = false, crowsOwned = 0, finder = false, sunkenDay = 0, sunkenFound = 0, badges = noBadges(), sub = false, subFound = noSubFound(), appleT = 0, carrotT = 0, reaperEgg = 0, eggDay = 0, crew = {...DEFAULT_CREW}, junk = 0, muffins = [], iceSeen = false, iceRuns = 0, iceDay = 0, iceHad = 0, lionSeen = false, lionCaught = 0, aquarium = false, aquaKinds = [], bases = noBases(), pots = [], trenchSeen = false, abyssSeen = false, bridgeSeen = false, bridgeIn = false, stealth1 = false, invis = false, stay = new Set(), tarDay = 0, tarTaken = 0, tarBucket = 0, tarCaught = 0, tarIsleSeen = false, tarLeaderBeaten = false, eelStage = 0, abyssDown = false, remoroDay = 0, hunterDay = 0, hq = noHq(), gardenDay = 0, sharp = false, trenchDeep = 0, trenchLoot = 0, iceLoot = 0, pearlDay = 0, wreckChest = false, stormSeen = false, lurkerSeen = false, lurkerStung = 0, charter = null, chartersRun = 0, nagaFree = false, nagaCage = 0, isle8Seen = false, isle10Seen = false, isle11Seen = false, isle12Seen = false, catermanFree = false, catermanT = -1, skullKey = false, cryptWon = false, skrillBeaten = false, krakenBeaten = false, krakenFoot = false, castleHQ = false, scanner = 0, scanned = [], saveCode = '', codeTold = 0, barge = defaultBarge(), bargeWins = 0, heronStage = 0, heronFled = false, charLook = {...SKIPPER}, otterFed0 = 0, neilFed0 = 0, radioDay = 0, barredT = 0, spear = 0, armour = 0, masks = 0, towerTaken = false, turtleSeen = false, turtleSwims = 0, drone = {owned: false, colour: 0, flights: 0, bestRings: 0, traps: noTraps(), beetles: 0, up: noUpgrades()}, mer = {seen: false, pearls: 0, given: 0, night: -1, charm: false, sirens: false}, endless = {seen: false, pirate: false, ninja: false}, gardenIsle = {seen: false}, gardenSeed = null, gardenTool = null, gardenSkew = 0, keyMode = 'drive';
 let petAwayUps = [], petTrainT = 0; // training at the pet house (data/training.ts): who levelled up while the game was shut, and the timer for counting it while playing
 let experimental = false, dims = noDims(), dim = null; // the Experimental switch (data/experimental.ts); New Dimensions' gun and best round, and, inside one, its round and the wait to the next (data/dimension.ts)
 let tombIsle = {seen: false}, tombFogK = 1, leverK = 0, fogFlash = 0; // Tomb Island (world/tombisle.ts): sighted in its fog bank, and its lever pulled; how thick the fog is over it (1 till the lever, then rolling back to 0) and how far over the lever's handle is
@@ -377,13 +377,13 @@ function movedOn(){ let at = null; try { at = localStorage.getItem(SAVE_KEY); } 
   const s = parseSave(raw, SAVE_BOUNDS);
   petSave = s.pets; petAwayUps = trainPets(petSave, Date.now());
   coins = s.coins; earned = s.earned; muted = s.muted; lv.net = s.lv.net; lv.hold = s.lv.hold; lv.engine = s.lv.engine;
-  paint = s.paint; levSeen = s.levSeen; whaleSeen = s.whaleSeen; mantaSeen = s.mantaSeen; cthuluSeen = s.cthuluSeen; anglerSeen = s.anglerSeen; petted = s.petted; isle2Seen = s.isle2Seen; isle3Seen = s.isle3Seen; isle3Stage = s.isle3Stage; isle4Stage = s.isle4Stage; isle5Seen = s.isle5Seen; isle5Stage = s.isle5Stage; isle6Seen = s.isle6Seen; chests6 = s.chests6; isle6Stage = s.isle6Stage; isle7Seen = s.isle7Seen; soulArmour = s.soulArmour; isle7Stage = s.isle7Stage; flag = s.flag; gulperSeen = s.gulperSeen; meteorSeen = s.meteorSeen; reaperSeen = s.reaperSeen; reaperLandSeen = s.reaperLandSeen; reaperRematch = s.reaperRematch; oldOwed = s.oldOwed; kingOwed = s.kingOwed; snacks = s.snacks; bugSpray = s.bugSpray; honey = s.honey; hiveDay = s.hiveDay; pelicanBeaten = s.pelicanBeaten; bread = s.bread; feederFull = s.feederFull; crowsOwned = s.crows; finder = s.finder; sunkenDay = s.sunkenDay; sunkenFound = s.sunkenFound; badges = s.badges; sub = s.sub; subFound = s.subFound; reaperEgg = s.reaperEgg; eggDay = s.eggDay; crew = s.crew; junk = s.junk; muffins = s.muffins; leggy.count = s.leggy; iceSeen = s.iceSeen; iceRuns = s.iceRuns; lionSeen = s.lionSeen; lionCaught = s.lionCaught; aquarium = s.aquarium; bases = s.bases; pots = s.pots; trenchSeen = s.trenchSeen; abyssSeen = s.abyssSeen; bridgeSeen = s.bridgeSeen; bridgeIn = s.bridgeIn; stealth1 = s.stealth1; invis = s.invis; stay = new Set(s.stay); tarDay = s.tarDay; tarTaken = s.tarTaken; tarBucket = s.tarBucket; tarCaught = s.tarCaught; tarIsleSeen = s.tarIsleSeen; tarLeaderBeaten = s.tarLeaderBeaten; eelStage = s.eelStage; abyssDown = s.abyssDown; remoroDay = s.remoroDay; hunterDay = s.hunterDay; hq = s.hq; gardenDay = s.gardenDay; sharp = s.sharp; trenchDeep = s.trenchDeep; trenchLoot = s.trenchLoot; iceLoot = s.iceLoot; pearlDay = s.pearlDay; wreckChest = s.wreckChest; stormSeen = s.stormSeen; lurkerSeen = s.lurkerSeen; lurkerStung = s.lurkerStung; charter = s.charter; chartersRun = s.chartersRun; nagaFree = s.nagaFree; isle8Seen = s.isle8Seen; isle10Seen = s.isle10Seen; isle11Seen = s.isle11Seen; isle12Seen = s.isle12Seen; catermanFree = s.catermanFree; skullKey = s.skullKey; cryptWon = s.cryptWon; skrillBeaten = s.skrillBeaten; krakenBeaten = s.krakenBeaten; krakenFoot = s.krakenFoot; castleHQ = s.castleHQ; scanner = s.scanner ? Math.max(s.scanner, scannerLevel(s.scanned.length)) : 0; scanned = s.scanned; saveCode = s.saveCode || newCode(); codeTold = s.codeTold; barge = s.barge; bargeWins = s.bargeWins; heronStage = s.heronStage; heronFled = s.heronFled; charLook = s.look; otterFed0 = s.otterFed; neilFed0 = s.neilFed; radioDay = s.radioDay; nagaCage = nagaFree ? 1 : 0; spear = s.spear; armour = s.armour; masks = s.masks; towerTaken = s.towerTaken; turtleSeen = s.turtleSeen; turtleSwims = s.turtleSwims; drone = s.drone; mer = s.mer; endless = s.endless; gardenIsle = s.garden; goatIsle = s.goat; tombIsle = s.tomb;
+  paint = s.paint; levSeen = s.levSeen; whaleSeen = s.whaleSeen; mantaSeen = s.mantaSeen; cthuluSeen = s.cthuluSeen; anglerSeen = s.anglerSeen; petted = s.petted; isle2Seen = s.isle2Seen; isle3Seen = s.isle3Seen; isle3Stage = s.isle3Stage; isle4Stage = s.isle4Stage; isle5Seen = s.isle5Seen; isle5Stage = s.isle5Stage; isle6Seen = s.isle6Seen; chests6 = s.chests6; isle6Stage = s.isle6Stage; isle7Seen = s.isle7Seen; soulArmour = s.soulArmour; isle7Stage = s.isle7Stage; flag = s.flag; gulperSeen = s.gulperSeen; meteorSeen = s.meteorSeen; reaperSeen = s.reaperSeen; reaperLandSeen = s.reaperLandSeen; reaperRematch = s.reaperRematch; oldOwed = s.oldOwed; kingOwed = s.kingOwed; snacks = s.snacks; bugSpray = s.bugSpray; honey = s.honey; hiveDay = s.hiveDay; pelicanBeaten = s.pelicanBeaten; bread = s.bread; feederFull = s.feederFull; crowsOwned = s.crows; finder = s.finder; sunkenDay = s.sunkenDay; sunkenFound = s.sunkenFound; badges = s.badges; sub = s.sub; subFound = s.subFound; reaperEgg = s.reaperEgg; eggDay = s.eggDay; crew = s.crew; junk = s.junk; muffins = s.muffins; leggy.count = s.leggy; iceSeen = s.iceSeen; iceRuns = s.iceRuns; iceDay = s.iceDay; iceHad = s.iceTaken; lionSeen = s.lionSeen; lionCaught = s.lionCaught; aquarium = s.aquarium; bases = s.bases; pots = s.pots; trenchSeen = s.trenchSeen; abyssSeen = s.abyssSeen; bridgeSeen = s.bridgeSeen; bridgeIn = s.bridgeIn; stealth1 = s.stealth1; invis = s.invis; stay = new Set(s.stay); tarDay = s.tarDay; tarTaken = s.tarTaken; tarBucket = s.tarBucket; tarCaught = s.tarCaught; tarIsleSeen = s.tarIsleSeen; tarLeaderBeaten = s.tarLeaderBeaten; eelStage = s.eelStage; abyssDown = s.abyssDown; remoroDay = s.remoroDay; hunterDay = s.hunterDay; hq = s.hq; gardenDay = s.gardenDay; sharp = s.sharp; trenchDeep = s.trenchDeep; trenchLoot = s.trenchLoot; iceLoot = s.iceLoot; pearlDay = s.pearlDay; wreckChest = s.wreckChest; stormSeen = s.stormSeen; lurkerSeen = s.lurkerSeen; lurkerStung = s.lurkerStung; charter = s.charter; chartersRun = s.chartersRun; nagaFree = s.nagaFree; isle8Seen = s.isle8Seen; isle10Seen = s.isle10Seen; isle11Seen = s.isle11Seen; isle12Seen = s.isle12Seen; catermanFree = s.catermanFree; skullKey = s.skullKey; cryptWon = s.cryptWon; skrillBeaten = s.skrillBeaten; krakenBeaten = s.krakenBeaten; krakenFoot = s.krakenFoot; castleHQ = s.castleHQ; scanner = s.scanner ? Math.max(s.scanner, scannerLevel(s.scanned.length)) : 0; scanned = s.scanned; saveCode = s.saveCode || newCode(); codeTold = s.codeTold; barge = s.barge; bargeWins = s.bargeWins; heronStage = s.heronStage; heronFled = s.heronFled; charLook = s.look; otterFed0 = s.otterFed; neilFed0 = s.neilFed; radioDay = s.radioDay; nagaCage = nagaFree ? 1 : 0; spear = s.spear; armour = s.armour; masks = s.masks; towerTaken = s.towerTaken; turtleSeen = s.turtleSeen; turtleSwims = s.turtleSwims; drone = s.drone; mer = s.mer; endless = s.endless; gardenIsle = s.garden; goatIsle = s.goat; tombIsle = s.tomb;
 experimental = s.experimental; dims = s.dims; tombFogK = tombIsle.lever ? 0 : 1; leverK = tombIsle.lever ? 1 : 0; Object.assign(gear, s.gear); Object.assign(driven, s.driven); Object.assign(snook, s.snook); wood = s.wood; build = s.build; s.log.forEach((n,i) => { log[i] = n; }); order = s.order; market = s.market; day = s.day; s.first.forEach((n,i) => { first[i] = n; }); savedTrip = s.trip; keyMode = s.keys; sailed.set(decodeSailed(s.sailed)); }
 setMuted(muted);
 // A save from before the sea map: open the water such a player must know, round home and each island found.
 if (earned > 0 && sailedCount(sailed) === 0) seedSailed(sailed, [[isle2Seen, ISLE2], [isle3Seen, ISLE3], [isle3Stage >= 4, ISLE4], [isle5Seen, ISLE5], [isle6Seen, ISLE6], [isle7Seen, ISLE7], [isle10Seen, ISLE10], [isle11Seen, ISLE11], [isle12Seen, ISLE12], [endless.seen, ENDLESS13], [gardenIsle.seen, ISLE14], [goatIsle.seen, GOAT_ISLE], [tombIsle.seen, TOMB_ISLE], [isle8Seen, ISLE8], [isle8Seen, ISLE9]].filter(([f]) => f).map(([, i]) => i));
 function save(){ if (saveOff) return; if (!tabMine() || movedOn()){ if (started && !quietTold){ quietTold = true; toast('This game is being played in another tab or window, so it is not saved here. Click on this one and it catches up.', 9000, 2); } return; }
-  try { const json = serializeSave({coins, earned, muted, lv, paint, log, order, wood, build, market, day, first, levSeen, whaleSeen, mantaSeen, cthuluSeen, anglerSeen, petted, isle2Seen, isle3Seen, isle3Stage, isle4Stage, isle5Seen, isle5Stage, isle6Seen, chests6, isle6Stage, isle7Seen, soulArmour, isle7Stage, flag, gulperSeen, meteorSeen, reaperSeen, reaperLandSeen, reaperRematch, oldOwed, kingOwed, snacks, bugSpray, honey, hiveDay, pelicanBeaten, bread, feederFull, crows: crowsOwned, finder, sunkenDay, sunkenFound, badges, sub, subFound, reaperEgg, eggDay, crew, junk, muffins, leggy: leggy.count, iceSeen, iceRuns, lionSeen, lionCaught, aquarium, bases, pots, trenchSeen, abyssSeen, bridgeSeen, bridgeIn, stealth1, invis, stay: [...stay], tarDay, tarTaken, tarBucket, tarCaught, tarIsleSeen, tarLeaderBeaten, eelStage, abyssDown, remoroDay, hunterDay, hq, gardenDay, sharp, trenchDeep: Math.round(trenchDeep), trenchLoot, iceLoot, pearlDay, wreckChest, stormSeen, lurkerSeen, lurkerStung, charter, chartersRun, nagaFree, isle8Seen, isle10Seen, isle11Seen, isle12Seen, catermanFree, skullKey, cryptWon, skrillBeaten, krakenBeaten, krakenFoot, castleHQ, scanner, scanned, saveCode, codeTold, barge, bargeWins, heronStage, heronFled, look: charLook, otterFed: otter.fed, neilFed: neil.fed, radioDay, spear, armour, sailed: encodeSailed(sailed), masks, towerTaken, driven, turtleSeen, turtleSwims, drone, mer, endless, garden: gardenIsle, goat: goatIsle, tomb: tombIsle, experimental, dims, gear, snook, pets: petSave, trip: tripSnapshot() || null, keys: keyMode}); localStorage.setItem(SAVE_KEY, json); kept = json; cloudSoon(json); } catch (e) {} }
+  try { const json = serializeSave({coins, earned, muted, lv, paint, log, order, wood, build, market, day, first, levSeen, whaleSeen, mantaSeen, cthuluSeen, anglerSeen, petted, isle2Seen, isle3Seen, isle3Stage, isle4Stage, isle5Seen, isle5Stage, isle6Seen, chests6, isle6Stage, isle7Seen, soulArmour, isle7Stage, flag, gulperSeen, meteorSeen, reaperSeen, reaperLandSeen, reaperRematch, oldOwed, kingOwed, snacks, bugSpray, honey, hiveDay, pelicanBeaten, bread, feederFull, crows: crowsOwned, finder, sunkenDay, sunkenFound, badges, sub, subFound, reaperEgg, eggDay, crew, junk, muffins, leggy: leggy.count, iceSeen, iceRuns, iceDay, iceTaken: iceHad, lionSeen, lionCaught, aquarium, bases, pots, trenchSeen, abyssSeen, bridgeSeen, bridgeIn, stealth1, invis, stay: [...stay], tarDay, tarTaken, tarBucket, tarCaught, tarIsleSeen, tarLeaderBeaten, eelStage, abyssDown, remoroDay, hunterDay, hq, gardenDay, sharp, trenchDeep: Math.round(trenchDeep), trenchLoot, iceLoot, pearlDay, wreckChest, stormSeen, lurkerSeen, lurkerStung, charter, chartersRun, nagaFree, isle8Seen, isle10Seen, isle11Seen, isle12Seen, catermanFree, skullKey, cryptWon, skrillBeaten, krakenBeaten, krakenFoot, castleHQ, scanner, scanned, saveCode, codeTold, barge, bargeWins, heronStage, heronFled, look: charLook, otterFed: otter.fed, neilFed: neil.fed, radioDay, spear, armour, sailed: encodeSailed(sailed), masks, towerTaken, driven, turtleSeen, turtleSwims, drone, mer, endless, garden: gardenIsle, goat: goatIsle, tomb: tombIsle, experimental, dims, gear, snook, pets: petSave, trip: tripSnapshot() || null, keys: keyMode}); localStorage.setItem(SAVE_KEY, json); kept = json; cloudSoon(json); } catch (e) {} }
 // The game online too (state/cloud.ts), under its save code: put there at most once a minute while it is played, and as
 // the page goes. Refused, because the game there has earned more (played on further on another device), it offers that
 // one, once. The state is for the Play on another device card to tell.
@@ -430,10 +430,14 @@ const pirateEntity = new Pirate(); const pirate = pirateEntity.ship;
 const wakes = [], flies = [], texts = [];
 if (savedTrip){ // resume an interrupted trip before the camera and net are placed; parseSave already clamped it
   if (savedTrip.x !== undefined){ boat.x = savedTrip.x; boat.y = savedTrip.y; }
-  if (savedTrip.h !== undefined) boat.h = savedTrip.h;
+  // Brought back inside one turn: a heading as big as a hostile save can make it would never turn again.
+  if (savedTrip.h !== undefined) boat.h = Math.atan2(Math.sin(savedTrip.h), Math.cos(savedTrip.h));
   if (savedTrip.clock !== undefined) clock = savedTrip.clock;
   if (savedTrip.hold){ savedTrip.hold.forEach((n,i) => { hold[i] = n; }); holdTotal = hold.reduce((a,b) => a+b, 0); }
 }
+// A game saved at dawn has had its dawn: the day is not counted twice. What sparkles at dawn or dusk is still out, though.
+{ const d = dayState(clock); phase = lastPhase = d.phase; dark = d.dark; warm = d.warm; }
+let rareBack = phase === 'Dawn' ? 10 : phase === 'Dusk' ? 11 : 0;
 wasDeep = pastBuoys(boat.x, boat.y); wasFar = pastFar(boat.x, boat.y); wasFarFar = pastFarFar(boat.x, boat.y); // a trip restored out in the deep has not just crossed the buoys
 const cam = {x: boat.x, y: boat.y};
 
@@ -507,9 +511,11 @@ for (let i = FFE; i > -DEEP-FAR; i -= FARFAR_BUOY_GAP) farFarBuoys.push([-DEEP-F
 function resetNet(){ placeNetBehind(net, boat, bk(), towLen()); }
 const sharksEntity = new Sharks(schools); const sharks = sharksEntity.sharks;
 const gullsEntity = new Gulls(schools, boat), boatGulls = gullsEntity.gulls;
-const world = { T: 0, started: false, docked: false, boat, rng: Math.random, net, // what entities may read; the getters stay live
+// While the seine is out the towed net is up out of the water: to everything in the sea it is as good as torn.
+const liftedNet = Object.create(net, {torn: {value: 1}});
+const world = { T: 0, started: false, docked: false, boat, rng: Math.random, get net(){ return seine.out ? liftedNet : net; }, // what entities may read; the getters stay live
   get earned(){ return earned; }, get holdTotal(){ return holdTotal; }, get hullScale(){ return bk(); },
-  get netWidth(){ return NETW[lv.net]; }, get netLevel(){ return lv.net; }, get holdCap(){ return HOLD[lv.hold]; }, get escorted(){ return dolphins.escorted; }, get range(){ return range(); }, get tier(){ return tier(); }, get netFouled(){ return jellies.inNet > 0; }, get build(){ return build; }, get fineMesh(){ return gear.mesh; }, get stealShare(){ return stealShare(gear); }, get dark(){ return dark; }, get ashore(){ return walker.state === 'ashore' && walker.dock === HOME_DOCK ? walker : null; },
+  get netWidth(){ return NETW[lv.net]; }, get netLevel(){ return lv.net; }, get holdCap(){ return HOLD[lv.hold]; }, get escorted(){ return dolphins.escorted; }, get range(){ return range(); }, get tier(){ return tier(); }, get netFouled(){ return jellies.inNet > 0; }, get build(){ return build; }, get fineMesh(){ return gear.mesh; }, get stealShare(){ return stealShare(gear); }, get dark(){ return dark; }, get ashore(){ return walker.state === 'ashore' && walker.dock === HOME_DOCK && floor < 0 ? walker : null; },
   get figure(){ return walker.state === 'ashore' ? walker : null; } };
 const crates = new Flotsam(CRATES, world), flotsam = crates.pieces;
 crates.onPick = (f, r) => { coins += r; earned += r; addText(f.x, f.y, 24, 'Salvage +' + r, C.coin, 19, 1.6); sfx.salvage(); hud(); save(); };
@@ -558,8 +564,10 @@ let levRisen = false;
 leviathan.onRise = () => { shake = Math.max(shake,.35); sfx.leviathanRise();
   toast(hasHarpoon() ? `The leviathan rises. Turn away, or harpoon it: ${hitsWord('guard')} drive it off.` : levRisen ? 'The leviathan rises. Turn away.' : 'The leviathan is rising across your way. Turn away from the spines.', 3000, 2);
   levRisen = true; if (!levSeen){ levSeen = true; save(); } };
-leviathan.onHit = () => { let n = Math.ceil(holdTotal/3); const lost = n;
-  for (let sp=SPECIES.length-1; sp>=0 && n>0; sp--){ const k = Math.min(hold[sp], n); hold[sp] -= k; n -= k; holdTotal -= k; }
+/** This many fish out of the hold, the most valuable first: once the species were in the order of their worth, long ago. */
+const BY_VALUE = SPECIES.map((_, i) => i).sort((a, b) => SPECIES[b].v - SPECIES[a].v || b - a);
+function loseFish(n){ for (const sp of BY_VALUE){ if (n <= 0) break; const k = Math.min(hold[sp], n); hold[sp] -= k; n -= k; holdTotal -= k; } }
+leviathan.onHit = () => { const lost = Math.ceil(holdTotal/3); loseFish(lost);
   shake = 1; sfx.whump(); resetNet();
   addText(boat.x, boat.y, 44, lost ? `${lost} fish overboard` : 'Shoved back', '#FF9A8A', 19, 2);
   toasts.clear(); toast(lost ? `The leviathan knocked ${lost} fish overboard. Turn away when the spines rise.` : 'The leviathan shoved you back. Turn away when the spines rise.', 3400, 2);
@@ -681,7 +689,7 @@ function otterReason(){ if (!otter.free || swallowT > 0) return null;
   return dangerNear() ? 'danger' : null; }
 // Something in the water near the boat: a shark, the lionfish, or one of the beasts.
 function dangerNear(){ const near = (x, y) => Math.hypot(x - boat.x, y - boat.y) < OTTER_WARY;
-  if (sharks.some(sh => near(sh.x, sh.y))) return true;
+  if (sharks.some(sh => sh.alive && near(sh.x, sh.y))) return true;
   if (lionfish.here){ const n = lionfish.nearest(boat.x, boat.y); if (n && n.d < OTTER_WARY) return true; }
   for (const [, , m] of beasts()) if (m && near(m.x, m.y)) return true;
   return false; }
@@ -727,8 +735,8 @@ function neilAt(){ if (icing) return null;
   return [px(neil.x, neil.y), py(neil.x, neil.y, neil.state === 'wild' ? FLOE_TOP + 10 : 4)]; }
 // What Neil brings up through the hole goes in the hold, if there is room; if not, it goes back down.
 function neilCatch(f){
-  if (holdTotal >= HOLD[lv.hold]){ f.caught = false; toast(`Neil brought up a${'aeiou'.includes(SPECIES[f.sp].name[0]) ? 'n' : ''} ${SPECIES[f.sp].name}, but the hold is full: he lets it go.`, 2800, 1); return; }
-  const sp = f.sp; hold[sp]++; holdTotal++; log[sp]++; noteFirst(sp); sfx.yip(); sfx.fish(1, sp);
+  if (holdTotal >= HOLD[lv.hold]){ letIceGo(f); toast(`Neil brought up a${'aeiou'.includes(SPECIES[f.sp].name[0]) ? 'n' : ''} ${SPECIES[f.sp].name}, but the hold is full: he lets it go.`, 2800, 1); return; }
+  const sp = f.sp; hold[sp]++; holdTotal++; log[sp]++; noteFirst(sp); notePool(); save(); sfx.yip(); sfx.fish(1, sp);
   toast(`Neil caught a${'aeiou'.includes(SPECIES[sp].name[0]) ? 'n' : ''} ${SPECIES[sp].name} for you!`, 2600, 1); hud(); }
 let mendT = 0, mendShown = false;
 function netCut(){ return net.torn > 1e6; }
@@ -776,7 +784,7 @@ function toggleSeine(){ audio(); if (!seineShown) return; toasts.clear();
   if (!seineTold){ seineTold = true; toast('Buoy over! Drive a loop round a school, then come back to the buoy to close the seine. Keep it tight.', 3600, 1); } }
 // Closed: every fish up and inside comes aboard, as many as a loop that tight keeps, one after another.
 function closeSeine(){ const inside = []; let schoolArea = 0;
-  for (const sc of schools){ if (sc.night && dark < .75) continue; let any = false;
+  for (const sc of schools){ if ((sc.night && dark < .75) || stormSunk(sc)) continue; let any = false;
     for (const f of sc.fish) if (f.alive && f.grow >= 1 && seine.inside(f.x, f.y)){ inside.push({f, sc}); any = true; }
     if (any) schoolArea += Math.PI*sc.r*sc.r; }
   const share = keepShare(seine.area(), schoolArea), n = Math.round(inside.length*share);
@@ -810,7 +818,7 @@ function haulPot(p){ let n = 0; const room = HOLD[lv.hold] - holdTotal;
 // A tap on the button is answered at once, not queued behind whatever else is showing.
 function tapPot(){ audio(); if (!potShown) return; toasts.clear();
   const st = seineStern(), near = potNear(pots, boat.x, boat.y, POT_REACH) || potNear(pots, st.x, st.y, POT_REACH);
-  if (near){ haulPot(near); pots.splice(pots.indexOf(near), 1); sfx.click(); toast(`Pot lifted aboard. ${potsAboard()} of ${POTS} on the boat.`, 2000); save(); return; }
+  if (near){ haulPot(near); if (near.crabs > 0){ sfx.denied(); return; } pots.splice(pots.indexOf(near), 1); sfx.click(); toast(`Pot lifted aboard. ${potsAboard()} of ${POTS} on the boat.`, 2000); save(); return; }
   if (!potsAboard()){ sfx.denied(); toast(`All ${POTS} pots are out. Stop by one and tap here to lift it.`, 2600); return; }
   const why = canDrop(pots, st.x, st.y);
   if (why){ sfx.denied(); toast(why === 'deep' ? 'No crab pots past the buoys: the crabs live in home water.' : why === 'near' ? 'Too near your other pot. Spread them out.' : why === 'dock' ? 'Not in the dock. Drop it out in the water.' : 'Too near the island. Drop it further out.', 2400); return; }
@@ -1139,7 +1147,9 @@ function updateTrench(dt){ trenchToastT -= dt;
 // The fish under the hole are a day's worth; what is caught stays caught until the next dawn.
 let icing = false, iceRun = null, icePoolDay = -1, icePoolList = [], iceToastT = 0, iceHintT = 0, iceTold = false, iglooShown = null;
 function hasIceKit(){ return driven.reaper > 0; }
-function poolToday(){ if (icePoolDay !== day){ icePoolDay = day; icePoolList = icePool(day); } return icePoolList; }
+// What is caught today stays caught, over a reload too: a bit in the save for each of the day's fish.
+function poolToday(){ if (icePoolDay !== day){ icePoolDay = day; icePoolList = icePool(day); if (iceDay === day) icePoolList.forEach((f, i) => { f.caught = !!(iceHad >> i & 1); }); } return icePoolList; }
+function notePool(){ if (icePoolDay !== day) return; iceDay = day; iceHad = icePoolList.reduce((b, f, i) => f.caught ? b | 1 << i : b, 0); }
 function updateFloe(dt){ iceToastT -= dt; iceHintT -= dt;
   const d = Math.hypot(boat.x - ICE_FLOE.x, boat.y - ICE_FLOE.y);
   if (!iceSeen && walker.aboard && started && d < 900){ iceSeen = true; save(); refreshShop(); iceToastT = 30;
@@ -1172,14 +1182,14 @@ function updateIce(dt){ let ix = 0;
   else if (ev === 'hook') sfx.strike();
   else if (ev === 'sting'){ sfx.zap(); toast('A jelly! It stung, and a fish wriggled off the line.', 2000); }
   else if (ev === 'done'){ iceRuns++; const got = [], full = [];
-    for (const f of iceRun.line){ if (holdTotal >= HOLD[lv.hold]){ f.caught = false; full.push(f); continue; }
+    for (const f of iceRun.line){ if (holdTotal >= HOLD[lv.hold]){ letIceGo(f); full.push(f); continue; }
       const sp = f.sp; if (!log[sp]) toast(`First ${SPECIES[sp].name}! It is in the field guide now.`, 2600, 1);
       hold[sp]++; holdTotal++; log[sp]++; noteFirst(sp); got.push(sp); }
     const counts = new Map(); for (const sp of got) counts.set(sp, (counts.get(sp) || 0) + 1);
     const said = [...counts].map(([sp, n]) => n === 1 ? `a${'aeiou'.includes(SPECIES[sp].name[0]) ? 'n' : ''} ${SPECIES[sp].name}` : `${n} ${SPECIES[sp].pl}`).join(', ');
     if (got.length) sfx.fish(got.length, got[got.length - 1]);
     toast(got.length ? `Up through the hole: ${said}!${full.length ? ' The hold is full: the rest went back.' : ''}` : full.length ? 'The hold is full: they went back down the hole.' : 'Nothing on the line that time. Steer into the fish on the way up.', 3000, 1);
-    const left = leftToCatch(iceRun.pool);
+    notePool(); const left = leftToCatch(iceRun.pool);
     $('iceLeave').hidden = false; if (left) $('iceDrop').hidden = false;
     else toast('That is all the fish under the hole today. Come back tomorrow.', 3200, 1);
     hud(); save(); } }
@@ -1345,7 +1355,8 @@ function startSlalom(key){ audio(); if (ski || droneFly || droneFish || ctf) ret
 // 78 across and 150 up, index.html). Where it always was at Normal.
 function placeTrick(){ const drop = skiDrop(H, skiTop); $('skiTrick').style.bottom = drop > 0 ? `calc(${Math.max(8, 228 - drop - 78*uiK())/uiK()}px + var(--sab))` : ''; }
 // The text size stepped in the middle of a run or a climb: the way out has moved, and what hangs under it.
-function retop(){ diveTop = hudEnd(); if (ski){ skiTop = wayOutUp('Stop the run', 'ski'); placeTrick(); } if (th){ thTop = wayOutUp('Climb down', 'treehouse'); thRoom = thPadRoom(); } }
+function retop(){ diveTop = hudEnd(); if (ski){ skiTop = wayOutUp('Stop the run', 'ski'); placeTrick(); } if (th){ thTop = wayOutUp('Climb down', 'treehouse'); thRoom = thPadRoom(); }
+  if (droneFly || droneFish) droneTop = wayOutUp('Land the drone', 'drone'); if (gc){ gcTop = wayOutUp('Leave the cave', 'cave'); gcRoom = thPadRoom(); } }
 function updateSlalom(dt){ skiT += dt; const s = ski;
   for (const p of skiPops) p.t += dt;
   while (skiPops.length && skiPops[0].t > SKI_POP_T) skiPops.shift();
@@ -1442,7 +1453,7 @@ function climbStage(n){ const first = !th;
     // Up: the time kept at once, so climbing down from the top still counts it.
     // At the very top, the gorilla's crow's nest gives way, and its chest is yours: the first time a big one.
     else if (what === 'top'){ thEndT = 4.4; sfx.orderFilled(); thUp.push(n);
-      if (th.stage.nest){ thEndT = 6.6; thChest = chestOf(endless.climbs?.top ?? 0); thPaid += thChest; sfx.whump(); thPop('Whoa! It\'s giving way!', '#F2DDB4'); }
+      if (th.stage.nest){ thEndT = 6.6; thChest = chestOf(endless.climbs?.top ?? 0); coins += thChest; earned += thChest; hud(); sfx.whump(); thPop('Whoa! It\'s giving way!', '#F2DDB4'); }
       endless = {...endless, climbs: timed(endless.climbs, n, th.t)}; save(); } };
   if (!first) return;
   document.body.classList.add('droning'); elThPad.hidden = false; $('thJump').hidden = false;
@@ -1477,7 +1488,8 @@ addEventListener('resize', () => { if (th) thRoom = thPadRoom(); if (gc) gcRoom 
 function endTreehouse(quiet = false){ const c = th; if (!c) return; th = null;
   document.body.classList.remove('droning'); elThPad.hidden = true; $('thJump').hidden = true; thStick.id = null; thStick.x = thStick.y = 0; thPadLit(); climbShown = undefined; leaveShown = undefined;
   if (quiet) return;
-  const pay = thPaid + c.coins; coins += pay; earned += pay;
+  // (The chest was paid as the climb to it was saved.)
+  let pay = thPaid + c.coins; coins += pay; earned += pay; if (thUp.at(-1) === STAGES_UP.length) pay += thChest;
   if (thUp.length || c.t > 3 || c.restarts) endless = {...endless, climbs: climbed(endless.climbs, thStage, null)};
   const up = thUp.map((n) => `the ${STAGES_UP[n - 1].name}`), treasure = thUp.at(-1) === STAGES_UP.length;
   toasts.clear();
@@ -1623,8 +1635,7 @@ cthulu.onSnore = () => sfx.snore();
 cthulu.onStir = () => toast('It stirs. Slow down.', 1800, 1);
 cthulu.onWake = () => { shake = Math.max(shake,.5); sfx.cthuluWake(); toast(hasHarpoon() ? `The Cthuluviathan is awake. Steer off the bubbles, and harpoon the tentacles: ${hitsWord('cthulu')} drive it off.` : 'The Cthuluviathan is awake. Steer off the bubbles: that is where a tentacle comes up.', 3400, 2); };
 cthulu.onTentacle = () => sfx.tentacle();
-cthulu.onGrab = () => { let n = Math.ceil(holdTotal/5); const lost = n;
-  for (let sp=SPECIES.length-1; sp>=0 && n>0; sp--){ const k = Math.min(hold[sp], n); hold[sp] -= k; n -= k; holdTotal -= k; }
+cthulu.onGrab = () => { const lost = Math.ceil(holdTotal/5); loseFish(lost);
   shake = Math.max(shake,.6); sfx.whump();
   addText(boat.x, boat.y, 44, lost ? `A tentacle took ${lost}` : 'Grabbed', '#FF9A8A', 19, 1.8);
   toasts.clear(); toast(lost ? `A tentacle took ${lost} fish. Steer off the bubbles.` : 'A tentacle grabbed the boat. Steer off the bubbles.', 2600, 2);
@@ -1649,7 +1660,7 @@ gulper.onGiveUp = () => { if (swallowT <= 0) toast('The gulper gave up and sank.
 // It holds off while the Deep One or the Reaper is up, so two never come at once.
 const serpent = new MeteorSerpent();
 let serpentTold = false, splashTold = false;
-serpent.holdOff = () => reaper.hunting;
+serpent.holdOff = () => reaper.hunting || kingDying() || !!cine;
 // Star is afraid of anything bigger than it, the kid's: the Deep One up out of the water, and (the owner's call) the
 // walkable big ship once there is one, never the boat's upgrades. Off to space until it has gone.
 serpent.scaredOf = () => deep.state === 'rise' || deep.state === 'fight' || deep.state === 'drag';
@@ -1675,7 +1686,7 @@ serpent.onSplash = (x, y) => { const near = Math.hypot(x - boat.x, y - boat.y) <
 const reaper = new Reaper();
 let reaperTold = false, rearTold = false;
 reaper.holdOff = () => king.fighting || serpent.hunting || deep.state === 'rise' || deep.state === 'fight' || deep.state === 'drag'
-  || gulper.state === 'hunt' || cthulu.state === 'awake' || hiredBoats.chasing || swallowT > 0 || diving || !!cine || walker.state !== 'aboard';
+  || gulper.state === 'hunt' || cthulu.state === 'awake' || hiredBoats.chasing || swallowT > 0 || diving || !!cine || kingDying() || walker.state !== 'aboard';
 reaper.onSight = () => { if (reaperSeen) return; reaperSeen = true; save();
   toast('A yellow-striped fin is cutting the water out here. Sailors call him the Reaper... but he doesn\'t answer to that.', 4400, 1); };
 reaper.onHunt = () => { sfx.gulperHunt(); shake = Math.max(shake, .3); if (!reaperSeen){ reaperSeen = true; save(); }
@@ -1703,8 +1714,12 @@ function harpoonTarget(){ if (!hasHarpoon() || walker.state !== 'aboard' || !sta
   return best; }
 function fireHarpoon(){ if (T < harpoonAt) return; const t = harpoonTarget(); if (!t) return;
   harpoonAt = T + (sharp ? SHARP_RELOAD : HARPOON_RELOAD); sfx.spearThrow(); const z = BEAST_Z[t.k];
+  // One of the Battle Barge's, or of the fog sea's: with the fight left before it lands, it hits nothing. (It was taken for the
+  // real one, and paid that one's prize.)
+  const ringed = seaBosses().includes(t.e), boned = fogBones.includes(t.e);
   // Fired at a mark, it counts when it lands, even if what it was fired at has gone back under by then.
   spears.launch(BOW.x, BOW.y, 14, t.m, z, () => { const before = t.e.resolve;
+    if ((ringed && !seaBosses().includes(t.e)) || (boned && !fogBones.includes(t.e))) return;
     if (t.e.harpoon(HARPOON_POWER, t.m, true)){ if (seaBosses().includes(t.e)) seaDown(t.e); else if (fogBones.includes(t.e)) boneDown(t.e); else if (t.k !== 'king' && t.k !== 'deep' && t.k !== 'hired') driveOff(t.k); }
     else if (t.e.resolve < before){ sfx.spearHit(); shake = Math.max(shake, .2); addText(t.m.x, t.m.y, z + 24, 'Hit!', '#FFF3C4', 18, 1); } }, BOW); }
 function driveOff(k){ const prize = drivePrize(driven[k]), first = !driven[k]; driven[k]++; coins += prize; earned += prize;
@@ -2149,7 +2164,7 @@ const warlock = new Warlock();
 let warlockTold = false;
 // What the warlock, the cat, the warrior, the bones, the allies and the tarling fight: where it is, how it is hurt, and for the
 // tarling's tar, how it is stuck and how high its face is.
-function campTarget(camp, m){ return {get x(){ return m.x; }, get y(){ return m.y; }, hit: (p) => camp.hit(m, p, warlock.x, warlock.y), stun: (s) => camp.stun(m, s), head: 18}; }
+function campTarget(camp, m){ return {get x(){ return m.x; }, get y(){ return m.y; }, hit: (p) => camp.hit(m, p, warlock.x, warlock.y), stun: (s) => camp.stun(m, s), head: 18, ref: m}; }
 function fighterTarget(f, head = 24){ return {get x(){ return f.x; }, get y(){ return f.y; }, hit: (p) => f.hit(p), stun: (s) => f.stun(s), head}; }
 function bossHead(b){ return b instanceof Anchorer ? 70 : b instanceof Cthulhu ? 80 : b instanceof Forgotten ? 50 : 52; }
 // Everything the companions (and the Warrior's blows in New Dimensions) can hit, each with how far it is from (x, y);
@@ -2157,7 +2172,7 @@ function bossHead(b){ return b instanceof Anchorer ? 70 : b instanceof Cthulhu ?
 function eachTarget(x, y, consider){ const considerBoss = (t, d) => { t.boss = true; consider(t, d); };
   for (const camp of [monkeys, monkeys7, hired8, hired9, ...camps, demonMonkeys, roofMonkeys]) for (const m of camp.list) if (m.state === 'chase') consider(campTarget(camp, m), Math.hypot(m.x - x, m.y - y));
   for (const f of [swordsman, ...demons, ...bargeFighters]) if (f.up) consider(fighterTarget(f, 24*f.spec.scale), Math.hypot(f.x - x, f.y - y));
-  for (const h of HORDES) for (const u of h.list) if (Horde.up(u)) consider({get x(){ return u.x; }, get y(){ return u.y; }, hit: (p) => h.hit(u, p, warlock.x, warlock.y), stun: (s) => h.stun(u, s), head: (u.kind === 'ghost' ? 34 : 25)*u.spec.scale, dead: true, sunshy: u.kind === 'vampire' || u.kind === 'lagoon'}, Math.hypot(u.x - x, u.y - y));
+  for (const h of HORDES) for (const u of h.list) if (Horde.up(u)) consider({get x(){ return u.x; }, get y(){ return u.y; }, hit: (p) => h.hit(u, p, warlock.x, warlock.y), stun: (s) => h.stun(u, s), head: (u.kind === 'ghost' ? 34 : 25)*u.spec.scale, ref: u, dead: u.kind !== 'lagoon', sunshy: u.kind === 'vampire' || u.kind === 'lagoon'}, Math.hypot(u.x - x, u.y - y));
   for (const b of [boss, boss3, boss7, anchorer, cth, forgotten, forgotten2, ...bargeBoss.sorcerer, ...bargeBoss.forgotten, ...bargeBoss.cthulhu, ...bargeBoss.anchorer]) if (b.up){ const t = fighterTarget(b, bossHead(b)); if (b instanceof Forgotten) t.dead = true; considerBoss(t, Math.hypot(b.x - x, b.y - y)); }
   for (const o of [oldOne, ...bargeBoss.oldone]) if (o.up) considerBoss(fighterTarget(o, 120), Math.hypot(o.x - x, o.y - y));
   // The Reaper on land only reared up, when anything gets past his scales; tar then holds him up a little longer.
@@ -2256,7 +2271,7 @@ function hurtHelper(h, dt){ if (!h.shown) return;
 // His boat: beside yours at sea, netting fish for you from it while he is aboard.
 const wboat = new WarlockBoat();
 wboat.findFish = (x, y, reach) => { if (holdTotal >= HOLD[lv.hold]) return null; let best = null, bd = reach;
-  for (const sc of schools){ if (sc.alive <= 0 || (sc.night && dark < .75) || Math.hypot(sc.cx - x, sc.cy - y) > reach + sc.r + 20) continue;
+  for (const sc of schools){ if (sc.alive <= 0 || (sc.night && dark < .75) || stormSunk(sc) || Math.hypot(sc.cx - x, sc.cy - y) > reach + sc.r + 20) continue;
     for (const f of sc.fish){ if (!f.alive || f.grow < 1) continue; const d = Math.hypot(f.x - x, f.y - y); if (d < bd){ bd = d; best = {x: f.x, y: f.y, f, sc}; } } }
   return best; };
 wboat.onFish = (c) => { sfx.zap(); catchFish(c.f, c.sc); };
@@ -2299,10 +2314,14 @@ king.onWarn = (what) => { sfx.jaws(); if (what === 'trident') sfx.tentacle(); };
 king.onBite = () => { sfx.gulp(); damage(KING_BITE, 'king'); };
 king.onTrident = () => { sfx.whump(); damage(KING_TRIDENT, 'trident'); };
 king.onSplash = (x, y) => { for (let i=0;i<10;i++) sparks.push({x, y, vx:(Math.random()-.5)*110, vy:(Math.random()-.5)*110, z:4, vz:50+Math.random()*50, age:0, life:.6+Math.random()*.4, c:'#E8F6FA'}); };
-king.onBeaten = () => { sfx.cthuluWake(); shake = 1; toasts.clear(); boat.v = 0; document.body.classList.add('cine'); };
-king.onDead = () => { document.body.classList.remove('cine'); kingOwed = false; const first = isle5Stage < 1; isle5Stage = 1;
-  if (first){ coins += KING_PRIZE; earned += KING_PRIZE; addText(king.x, king.y, 40, '+' + KING_PRIZE, C.coin, 24, 2.4); }
-  toast(`The Skeleton Shark King is dead, and whatever he knew about the portal, he took to the bottom. His crown washed up on his throne. +${KING_PRIZE} coins.`, 6400, 2);
+// The win is kept from the last blow, and his last words owed until they have been heard: closing the game in the twelve
+// seconds he takes over them used to bring him back whole.
+let kingPaid = false;
+king.onBeaten = () => { sfx.cthuluWake(); shake = 1; toasts.clear(); boat.v = 0; document.body.classList.add('cine');
+  if (isle5Stage < 1){ isle5Stage = 1; coins += KING_PRIZE; earned += KING_PRIZE; kingPaid = true; } kingOwed = true; save(); };
+king.onDead = () => { document.body.classList.remove('cine'); kingOwed = false; const first = kingPaid; kingPaid = false;
+  if (first) addText(king.x, king.y, 40, '+' + KING_PRIZE, C.coin, 24, 2.4);
+  toast(`The Skeleton Shark King is dead, and whatever he knew about the portal, he took to the bottom. His crown washed up on his throne.${first ? ` +${KING_PRIZE} coins.` : ''}`, 6400, 2);
   hud(); refreshShop(); save(); };
 function kingDying(){ return king.state === 'dying'; }
 // A tap skips a cutscene, but only once it has been on a moment: the taps still steering the boat or firing the harpoon
@@ -2352,7 +2371,7 @@ deep.onGrab = () => { sfx.whump(); shake = Math.max(shake, .5); if (!grabTold){ 
 deep.onSqueeze = (n) => { squeezeAcc += n; if (squeezeAcc >= 3){ squeezeAcc -= 3; damage(3, 'squeeze'); } };
 deep.onLog = () => { sfx.whump(); damage(DEEP_LOG, 'log'); };
 deep.onSplash = (x, y) => { for (let i=0;i<8;i++) sparks.push({x, y, vx:(Math.random()-.5)*100, vy:(Math.random()-.5)*100, z:4, vz:40+Math.random()*50, age:0, life:.6+Math.random()*.4, c:'#E8F6FA'}); };
-deep.onBeaten = () => { sfx.cthuluWake(); shake = 1; toasts.clear(); toast('It is not dying... it has hold of the boat. It is dragging you under!', 3200, 2); };
+deep.onBeaten = () => { isle6Stage = Math.max(isle6Stage, 1); save(); sfx.cthuluWake(); shake = 1; toasts.clear(); toast('It is not dying... it has hold of the boat. It is dragging you under!', 3200, 2); };
 deep.onDragged = () => dragUnder();
 cth.onWake = () => { sfx.cthuluWake(); shake = Math.max(shake, .5); toasts.clear();
   toast('Its drowned temple, and it is waiting, as Cthulhu! When the floor ripples, step off it. Spear its tentacles: one spear each. They are faster than you.', 5600, 2); };
@@ -2521,9 +2540,11 @@ let trayHtml = '';
 // The garden grows every frame the game is played, with the time of day, so what ripens now can be Moonlit or Twilight.
 // A storm blowing while the boat is out near the isle soaks its ripe fruit (Wet) and one bolt strikes one (Shocked).
 let gardenBolt = null, gardenShockSpent = false, gardenSplash = null, gardenDig = null;
-function gardenWeather(ev){ if (!gardenIsle.seen || !nearIsle14(boat.x, boat.y, 1600)) return;
-  if (ev === 'storm'){ gardenShockSpent = false; const n = wetGarden(gardenIsle); if (n){ save(); toast(`Rain over the Garden Isle: ${n === 1 ? 'a ripe fruit' : n + ' ripe fruit'} got Wet, and sell${n === 1 ? 's' : ''} for twice as much.`, 3600, 1); } }
-  if (ev === 'flash' && storm.phase === 'storm' && !gardenShockSpent){ const i = shockGarden(gardenIsle); if (i < 0) return;
+// Each storm has its own bolt, wherever the boat is as it breaks. What the rain did is handed back, for the storm's own words.
+function gardenWeather(ev){ if (ev === 'storm') gardenShockSpent = false;
+  if (!gardenIsle.seen || !nearIsle14(boat.x, boat.y, 1600)) return '';
+  if (ev === 'storm'){ const n = wetGarden(gardenIsle); if (n){ save(); return `Rain over the Garden Isle: ${n === 1 ? 'a ripe fruit' : n + ' ripe fruit'} got Wet, and sell${n === 1 ? 's' : ''} for twice as much.`; } }
+  if (ev === 'flash' && storm.phase === 'storm' && !gardenShockSpent){ const i = shockGarden(gardenIsle); if (i < 0) return '';
     gardenShockSpent = true; gardenBolt = {i, t: .6}; save(); const b = gardenBed(gardenIsle, i);
     toasts.clear(); toast(`Lightning struck your ${b ? CROPS[b.crop].name : 'garden'} on the Garden Isle! One of its fruit is Shocked, and sells for ten times as much.`, 4200, 2); } }
 function updateGardenUi(){ if (started) growGarden(gardenIsle, gardenNow(), {phase}); if (gardenBolt && (gardenBolt.t -= 1/60) <= 0) gardenBolt = null; if (gardenSplash && (gardenSplash.t -= 1/50) <= 0) gardenSplash = null;
@@ -2969,8 +2990,8 @@ let hatchT = -1, babyTold = false, boatsShown = false, badgesShown = false;
 function eggT(){ return cine && cine.kind === 'egg' ? cine.t : null; }
 function calmSea(){ return !dangerNear() && !reaper.hunting && !serpent.hunting && !king.fighting && !hiredBoats.chasing && pirate.state !== 'chase'
   && cthulu.state !== 'awake' && gulper.state !== 'hunt' && deep.state !== 'rise' && deep.state !== 'fight' && deep.state !== 'drag'; }
-function updateEgg(dt){ if (reaperEgg !== 2 || cine){ hatchT = -1; return; }
-  if (!eggDue(reaperEgg, eggDay, day) || !started || walker.state !== 'aboard' || docked || shopOpen || mapOpen || diving || icing || swallowT > 0 || tankOpen || !calmSea()){ hatchT = -1; return; }
+function updateEgg(dt){ if (reaperEgg !== 2 || cine || hatching){ hatchT = -1; return; }
+  if (!eggDue(reaperEgg, eggDay, day) || !started || walker.state !== 'aboard' || docked || shopOpen || mapOpen || diving || icing || swallowT > 0 || tankOpen || seaFight || !calmSea()){ hatchT = -1; return; }
   hatchT = Math.max(0, hatchT + dt);
   if (hatchT >= HATCH_WAIT){ hatchT = -1; startCine('egg'); } }
 // The scene's beats: each crack, the pop, the banner, and the hop into the sea.
@@ -3253,7 +3274,7 @@ $('ability4').addEventListener('click', (e) => { if (e.detail === 0) classAbilit
 // And a fifth, for the Paladin, who has five.
 $('ability5').addEventListener('pointerdown', (e) => { if (e.button > 0) return; classAbility(4); });
 $('ability5').addEventListener('click', (e) => { if (e.detail === 0) classAbility(4); });
-function classAbility(slot){ if (dims.cls === 'druid') druidPower(slot); else if (dims.cls === 'healer') healerLight(slot); else if (dims.cls === 'mage') mageTrickDo(slot); else if (dims.cls === 'witchdoctor') wdHex(slot); else if (dims.cls === 'necromancer') necroRite(slot); else if (dims.cls === 'assassin') assassinTrick(slot); else if (dims.cls === 'paladin') paladinPrayer(slot); else if (dims.cls === 'wizard') wizardSpell(slot); else warriorAbility(slot); }
+function classAbility(slot){ if (!$('dimCard').hidden) return; if (dims.cls === 'druid') druidPower(slot); else if (dims.cls === 'healer') healerLight(slot); else if (dims.cls === 'mage') mageTrickDo(slot); else if (dims.cls === 'witchdoctor') wdHex(slot); else if (dims.cls === 'necromancer') necroRite(slot); else if (dims.cls === 'assassin') assassinTrick(slot); else if (dims.cls === 'paladin') paladinPrayer(slot); else if (dims.cls === 'wizard') wizardSpell(slot); else warriorAbility(slot); }
 window.addEventListener('keydown', (e) => { const slot = [...AB_KEYS, 'g', 't'].indexOf(e.key.toLowerCase()); if ((ctf || dim) && !e.repeat && slot >= 0 && (dim || slot < 3)){ e.preventDefault(); if (ctf) ctfAbility(slot); else classAbility(slot); } });
 // Each button: the side's colour, the ability's mark, and how long until it is ready, as a sweep.
 const ABILITY_ICON = {
@@ -3268,7 +3289,7 @@ const ABILITY_ICON = {
   group: '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M15 10v10M10 15h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'};
 function hudAbility(){ const me = ctf?.you, show = !!me && ctf.phase !== 'over' && walker.state === 'ashore';
   AB_BUTTONS.forEach((id, slot) => { const el = $(id), ab = show ? me.abs[slot] : null;
-    if (el.hidden === !!ab) el.hidden = !ab; if (!ab) return;
+    if (el.hidden === !!ab) el.hidden = !ab; if (!ab) return; el.classList.remove('low');
     const key = `${me.side}|${ab}`; if (el.dataset.k !== key){ el.dataset.k = key; el.querySelector('.abIcon').innerHTML = ABILITY_ICON[ab]; el.style.setProperty('--ab', SIDE_COLOUR[me.side]); el.setAttribute('aria-label', ABILITY_NAME[me.side][ab]); }
     el.style.setProperty('--cd', (me.state !== 'live' || ctf.phase !== 'fight' ? 1 : me.abCd[slot]/ABILITY[ab].every).toFixed(3)); }); }
 // Your strike, at the nearest foe in reach.
@@ -3540,7 +3561,8 @@ const bargeDown = (x, y) => { sfx.spearHit(); addText(x, y, 30, 'Down!', '#D8FFE
 // boat with the harpoon. They see the world with the fight always on, while the sea's own hunters, far off, leave the
 // boat alone.
 const seaBosses = () => SEA_FOES.flatMap(k => seaBoss[k]);
-const seaWorld = Object.create(world); seaWorld.started = true;
+// The boat tied up at a bridge or an island there is not a boat in dock: they keep after it, with the hits it has landed.
+const seaWorld = Object.create(world); seaWorld.started = true; seaWorld.docked = false;
 /** Beaten, at sea: driven off, dying or dead, sinking or sunk, or (the anglerfish, the Cthuluviathan) done for good;
  * and, besides, gone from sight, and no longer minded. The Deep One's 'down' is sunk; Star's is only him thrashing in
  * the water after a dive, the harpoon's chance (until 2026-10-17 it counted as beaten too, and the fight was won the
@@ -3931,7 +3953,7 @@ function oldSteps(owed = false){ const bones = bonesPal.shown, end = owed ? oldS
       for (let i=0;i<24;i++) sparks.push({x: walker.x, y: walker.y, vx:(Math.random()-.5)*90, vy:(Math.random()-.5)*90, z:10, vz:40+Math.random()*50, age:0, life:1.2, c:'#BFF6FF'});
       toasts.clear(); toast(bones ? 'Your skeleton\'s soul stays with you, as armour: soul armour! It heals you as you hit. Every third hit gives a heart back.' : 'A pale light rises from the ruins and wraps round you: soul armour! It heals you as you hit. Every third hit gives a heart back.', 4600, 2); }],
     [bones ? 11.4 : 9.4, end]]; }
-function oldSinkBack(){ oldScene = null; oldOne.boil = 0; oldOne.sink(); sfx.cthuluWake(); shake = Math.max(shake, .5); toasts.clear();
+function oldSinkBack(){ oldOwed = false; save(); oldScene = null; oldOne.boil = 0; oldOne.sink(); sfx.cthuluWake(); shake = Math.max(shake, .5); toasts.clear();
   toast('And down he sinks again: you beat the Old One long ago. The black pool goes still.', 3600, 2); }
 function oldFight(){ oldScene = null; oldOne.boil = 0; oldOne.fight(); toasts.clear();
   toast('He calls lagoon creatures out of the water, five at a time. Keep off the pool\'s edge, or his hand comes down!', 3600, 2); }
@@ -3950,7 +3972,7 @@ function updateRuins(dt){ if (!inGigantis() || floor !== RUINS) return;
   if (oldWinT > 0){ oldWinT -= dt; if (oldWinT <= 0) oldWin(); } }
 // Into the ruins behind the throne: the lancers back at their posts, quiet; and the Old One rising, or gone.
 function intoRuins(){ lancers.reset(); toasts.clear();
-  if (isle7Stage >= 4 && oldOwed && !castleHQ){ oldOwed = false; save(); oldOne.reset(); oldScene = {t: 0, i: 0, steps: oldSteps(true)}; return; }
+  if (isle7Stage >= 4 && oldOwed && !castleHQ){ oldOne.reset(); oldScene = {t: 0, i: 0, steps: oldSteps(true)}; return; }
   if (isle7Stage >= 4){ oldOne.beaten();
     toast((tower === OLDPLACE ? 'Through the old portal, and out in the Old One\'s ruins on Gigantis! ' : 'The ruins are quiet now, and the black pool is still. ')
       + (castleHQ ? 'The Old One is gone for good.' : cryptWon ? 'The lancers stand guard.' : 'And at the back, a door with a skull carved over it.'), 4400, 2); return; }
@@ -4217,7 +4239,7 @@ for (const ev of ['keydown', 'keyup']) $('petPad').addEventListener(ev, (e) => {
 const HATCH_CRACKS = [1, 1.8, 2.6], HATCH_POP = 3.4, HATCH_NAME = 4.4, HATCH_SKIP = 1.2;
 let hatching = null, petHatchT = 0;
 function nestSeat(){ const c = Math.cos(boat.h), s = Math.sin(boat.h), k = bk(); return {x: boat.x + c*5*k + s*7*k, y: boat.y + s*5*k - c*7*k, z: 9*k + 1}; }
-function petHatchCalm(){ return started && walker.state === 'aboard' && !cine && !hatching && !mapOpen && !diving && !icing && swallowT <= 0 && !tankOpen && !padOpen && !petBookOpen && calmSea(); }
+function petHatchCalm(){ return started && walker.state === 'aboard' && !cine && !hatching && !mapOpen && !diving && !icing && swallowT <= 0 && !tankOpen && !padOpen && !petBookOpen && !seaFight && calmSea(); }
 function updatePetEggs(dt){ for (const [k, t] of yardLove){ if (t - dt <= 0) yardLove.delete(k); else yardLove.set(k, t - dt); }
   updatePetTraining(dt);
   if (hatching){ updateHatching(dt); return; }
@@ -4478,7 +4500,8 @@ tarEel.onPull = () => pullUnder('wrap');
 tarEel.onBeaten = () => { eelStage = 2; coins += EEL_PRIZE; earned += EEL_PRIZE; sfx.orderFilled(); shake = Math.max(shake, .7);
   addText(tarEel.x, tarEel.y, 80, '+' + EEL_PRIZE, C.coin, 26, 2.4); hud(); save(); toasts.clear();
   toast(`You beat the tar eel! Six harpoons, and it thrashes and sinks into the tar for good. Mission 2 done: ${EEL_PRIZE.toLocaleString()} coins!`, 6500, 2);
-  toast('Up where it sank, a cage bobs to the top of the tar, with a monkey in it: the evil monkey from island 4! The scientist keeps it in the science room. Do NOT let it out. And far out in the very middle of the tar ocean, something huge stirs...', 6400, 1); };
+  // Once the first has been read: waiting its turn, it gave up before the first was done.
+  setTimeout(() => toast('Up where it sank, a cage bobs to the top of the tar, with a monkey in it: the evil monkey from island 4! The scientist keeps it in the science room. Do NOT let it out. And far out in the very middle of the tar ocean, something huge stirs...', 6400, 1), 6600); };
 // The red tar tentacles, the kid's (entities/tartentacles.ts): all over the tar, up in the chemistry boat's way as it
 // sails. A red ring where one is about to slap: sail out of it, or it takes 4 off the boat's health. Once the boat has
 // its harpoon (mission 2), two harpoons sink one.
@@ -4590,7 +4613,7 @@ function drawEelPips(e = tarEel, m = eelTarget()){ if (!m) return; const sx = px
   for (let i = 0; i < EEL_HP; i++){ ctx.fillStyle = i < e.hp ? '#FF5A6A' : 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.arc(sx + (i - (EEL_HP-1)/2)*11*Z, sy, 4*Z, 0, Math.PI*2); ctx.fill(); }
   ctx.strokeStyle = T < harpoonAt ? 'rgba(255,243,196,.45)' : 'rgba(255,243,196,.95)'; ctx.lineWidth = 2.4*Z; isoEllipse(m.x, m.y, 40 + Math.sin(T*6)*3, 2); ctx.stroke(); }
 function startTarSail(){ if (!stealth1) return; tarSail = {x: TAR_BERTH.x, y: TAR_BERTH.y - 20, h: -Math.PI/2, v: 0}; cam.x = tarSail.x; cam.y = tarSail.y;
-  chemHp = HP_MAX; tarEel.reset(); tarTents.reset(); if (krakenBeaten) kraken.beatenForGood(); else kraken.reset(); tarDark = 0; document.body.classList.add('tarsail'); hudChem();
+  chemHp = HP_MAX; tarEel.reset(); tarTents.reset(); if (krakenBeaten) kraken.beatenForGood(); else kraken.reset(); tarDark = 0; document.body.classList.add('tarsail'); chemShown = -1; hudChem();
   climbShown = leaveShown = undefined; elClimb.hidden = true; sfx.whump(); toasts.clear();
   toast('Out onto the tar ocean in your chemistry boat! Black tar as far as you can see, as big as the whole sea. Black tar fish swim out here: stop by them and cast, and the fish arrow points to the nearest. The tar island is out here too: follow the arrow with the tower on it, or look on the map. Sail back to the green ring at the tar dock to go in.', 7500, 1); }
 function endTarSail(){ if (!tarSail) return; if (tarAshore) tarBoard(); tarSail = null; chemHp = HP_MAX; tarEel.reset(); tarTents.reset(); if (!krakenBeaten) kraken.reset(); document.body.classList.remove('tarsail'); elThrow.hidden = true; throwShown = null; hpShown = -1; hudHull(); tarRod.stop(); tarRodAt = null; hudTarCast(false); walker.x = CHEM_BOAT_LOOK.x; walker.y = CHEM_BOAT_LOOK.y; walker.vx = walker.vy = 0; cam.x = walker.x; cam.y = walker.y;
@@ -4602,6 +4625,7 @@ function updateTarSail(dt){ const b = tarSail; T += dt; updateClock(dt); world.T
     else { const v = keyVector(keys); smoothVector(keySmooth, v[0], v[1], dt); ix = keySmooth.x; iy = keySmooth.y; }
     steerBoat(b, ix, iy, CHEM_SPEED, dt); }
   if (tarRing){ keepInRing(b); updateTarRing(dt); } else { keepOnTar(b); keepOffIsle(b); updateTarRod(dt); tarDragon.update(dt, world); updateEel(dt); }
+  if (tarSail !== b) return; // off the barge, from inside its own fight: the camera is the flagship's again
   for (let i=texts.length-1;i>=0;i--){ const t = texts[i]; t.age += dt; if (t.age > t.life) texts.splice(i,1); }
   // With the tar eel up, the camera frames the fight: partway to its head, or on its coils round the boat.
   // With a kraken up out of the tar, partway to its eye.
@@ -4678,7 +4702,7 @@ function startTarRing(){ tarFoesNow(); const n = tarTotal(barge.tarFoes); if (!n
   tarRing = {r, won: false, eels: [], tents: null, krakens: []};
   tarSail = {x: TAR_ARENA.x + st.x, y: TAR_ARENA.y + st.y, h: st.h, v: 0}; cam.x = tarSail.x; cam.y = tarSail.y;
   // The sea's own bits (the order, the hold, the driftwood) put away, as out on the tar ocean.
-  chemHp = HP_MAX; tarDark = 1; harpoonAt = 0; document.body.classList.add('tarsail', 'inside', 'tarring'); hudChem(); hudHull();
+  chemHp = HP_MAX; tarDark = 1; harpoonAt = 0; document.body.classList.add('tarsail', 'inside', 'tarring'); hudHull(); chemShown = -1; hudChem();
   climbShown = leaveShown = undefined; elClimb.hidden = true; bargeShown = false; $('bargeBtn').hidden = true;
   // The eels come up one after another, a few seconds apart, not all at once on the same side of the bow.
   for (let i = 0; i < p.eel; i++){ const e = new TarEel(); e.on = true; e.found = EEL_FIND - 1.5 - i*6;
@@ -4757,7 +4781,7 @@ function tarLand(){ const b = tarSail; if (!b || tarAshore || !atIsleBerth(b)) r
   walker.landIn(TAR_ISLE_DOCK, JETTY_END.x, JETTY_END.y); walkView = 1; cam.x = walker.x; cam.y = walker.y;
   climbShown = leaveShown = undefined; sfx.hop(); toasts.clear(); const first = !tarIsleSeen; tarIsleSeen = true; save();
   toast(first ? 'Ashore on the tar island, island 2 of the tar ocean! Black rock and dead trees, and on the hill in its middle, the sorcerer\'s old tower, the one you kicked him off. Something moves about up on the high ground...' : 'Ashore on the tar island.', first ? 6500 : 2200, 1); }
-function tarBoard(){ if (!tarAshore) return; tarAshore = false; tarFolk.here = false; tarLeader.here = false; tarDragon.away(); setWalkLand(null);
+function tarBoard(){ if (!tarAshore) return; tarAshore = false; hearts = maxHearts(); hudHearts(); tarFolk.here = false; tarLeader.here = false; tarDragon.away(); setWalkLand(null);
   tower = BRIDGE_TOWER; walker.landIn(BRIDGEIN_DOCK, walker.x, walker.y); toRoom(BRIDGE_TARDOCK); walker.x = CHEM_BOAT_LOOK.x; walker.y = CHEM_BOAT_LOOK.y;
   // The buttons the walk on the island showed, put away while sailing.
   elThrow.hidden = true; throwShown = null; elScan.hidden = true; scanShown = false; $('bargeBtn').hidden = true; bargeShown = false;
@@ -4776,7 +4800,8 @@ function useBridge(a){
     if (tarBucket > 0){ const n = tarBucket, pay = n * TAR_FISH_PRICE; toast(scientistBuys(n, tarCaught === n), 6000, 1); tarBucket = 0; coins += pay; earned += pay;
       addText(walker.x, walker.y, 40, '+' + pay, C.coin, 22, 2); sfx.orderFilled(); hud(); hudTar(); save(); return; }
     if (stealth1 && !sciPraised){ sciPraised = true; toast(`The scientist: "You kicked the sorcerer off his tower, into the Heron's portal! Brilliant sneaking. Enjoy your chemistry boat: it is at the tar dock. And catch me some tar fish out there! I pay ${TAR_FISH_PRICE} coins for every one."`, 7000, 1); return; }
-    toast(SCIENTIST_SAYS[sciSaid], 6000, 1); sciSaid = sciSaid + 1 < SCIENTIST_SAYS.length ? sciSaid + 1 : 1; }
+    if (stealth1 && sciSaid === 1) sciSaid = 2; // mission 1 is done
+    toast(SCIENTIST_SAYS[sciSaid], 6000, 1); sciSaid = sciSaid + 1 < SCIENTIST_SAYS.length ? sciSaid + 1 : stealth1 ? 2 : 1; }
   else if (a === 'bmission'){ if (stealth1 && eelStage < 2) startMission2(); else startMission1(); }
   else if (a === 'bboat') startTarSail();
   else if (a === 'bnews'){ sfx.click(); toast(TAR_NEWS[bridgeNews], 5200, 1); bridgeNews = (bridgeNews + 1) % TAR_NEWS.length; }
@@ -4870,7 +4895,7 @@ function leviathanAt(k){ switch (k){
   case 'reaper': return {x: reaper.x, y: reaper.y, doing: reaper.hunting ? 'hunting a boat' : reaper.state === 'away' ? 'swimming off' : 'roaming'};
   // Star flies high: the telescope looks up at him, not at his shadow; up in space, at the sea he left.
   case 'meteor': return {x: serpent.x, y: serpent.y, z: serpent.afraid ? 0 : serpent.z, doing: serpent.afraid ? 'up in space' : serpent.hunting ? 'hunting a boat' : 'flying round island 6'};
-  case 'deep': return {x: deep.x, y: deep.y, doing: deep.state === 'sleep' ? 'asleep off the temple' : 'up and fighting'};
+  case 'deep': return deep.state === 'down' ? null : {x: deep.x, y: deep.y, doing: deep.state === 'sleep' ? 'asleep off the temple' : 'up and fighting'};
   default: return null; } }
 function seenLeviathans(){ return LEVIATHANS.filter(l => leviathanAt(l.k)); }
 // Every leviathan on the sea map, once Gigantis's observatory is yours.
@@ -4972,7 +4997,7 @@ function drawEggWords(){ const t = cine.t, p = eggSeat(), ex = px(p.x, p.y), ey 
   word('It\'s a baby Reaper!', W/2, H*.2 + Math.min(W/9, 46)*1.05, Math.min(W/13, 32)*pop(Math.max(0, u - .2)), '#BFE0FF', .03, u < .2 ? 0 : a); }
 /** Whether the figure is still where a haunt of Tomb Island's undead can reach it: woken, they stay up until the next landing. */
 function nearHaunt(h){ return walker.state === 'ashore' && walker.dock === TOMB_DOCK && floor < 0 && Math.hypot(walker.x - h.room.x, walker.y - h.room.y) < h.room.r + 60; }
-function inFight(){ return !!ctf || [monkeys, monkeys7, hired8, hired9, ...camps, demonMonkeys, roofMonkeys].some(c => c.list.some(m => m.state === 'chase')) || HORDES.some(h => (!TOMB_HORDES.includes(h) || nearHaunt(h)) && h.list.some(u => Horde.up(u))) || forgotten.up || forgotten2.up || boss.up || boss3.up || boss7.up || heron.up || heron9.up || brother.up || nest.up || swordsman.up || demons.some(d => d.up) || anchorer.up || landReaper.awake || cth.up || lancers.roused || gators.roused || gorillas.roused || TARS.some(g => g.roused) || MEN.some(g => g.roused) || BEASTS.some(g => g.roused) || tarLeader.up || tarDragon.up || skrill.up || bargeLancers.roused || bargeGators.roused || bargeGorillas.roused || bargeFighters.some(f => f.up) || bargeBosses().some(b => b.up) || bargeBoss.reaper.some(r => r.awake) || seaReapers.some(r => r.awake) || seaStars.some(m => m.hunting) || bargeBoss.spider.some(sd => sd.awake) || spider10.awake || pelican.up || oldOne.up || !!oldScene || pullT > 0; }
+function inFight(){ return !!ctf || [monkeys, monkeys7, hired8, hired9, ...camps, demonMonkeys, roofMonkeys].some(c => c.list.some(m => m.state === 'chase')) || HORDES.some(h => (!TOMB_HORDES.includes(h) || nearHaunt(h)) && h.list.some(u => Horde.up(u))) || forgotten.up || forgotten2.up || boss.up || boss3.up || boss7.up || heron.up || heron9.up || brother.up || nest.up || swordsman.up || demons.some(d => d.up) || anchorer.up || landReaper.awake || cth.up || lancers.roused || gators.roused || gorillas.roused || TARS.some(g => g.roused) || MEN.some(g => g.roused) || BEASTS.some(g => g.roused) || (tarAshore && krakenAshore.up) || tarLeader.up || tarDragon.up || skrill.up || bargeLancers.roused || bargeGators.roused || bargeGorillas.roused || bargeFighters.some(f => f.up) || bargeBosses().some(b => b.up) || bargeBoss.reaper.some(r => r.awake) || seaReapers.some(r => r.awake) || seaStars.some(m => m.hunting) || bargeBoss.spider.some(sd => sd.awake) || spider10.awake || pelican.up || oldOne.up || !!oldScene || pullT > 0; }
 warlock.fighting = inFight;
 function dive(){ resetTowers(); towerWon = false; tower = DEPTHS; toRoom(HALL); walker.diving = true; applyStage(); sfx.hop();
   toast(isle3Stage >= 2 ? 'Down at the tower\'s foot again. The portal is still turning.' : 'Down to the foot of the tower, under the sea.', 3000, 1); }
@@ -5545,7 +5570,7 @@ $('baseBtn').addEventListener('click', () => { audio();
 const storm = new Storm(), reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 let stormE = 0, flashA = 0, thunderAt = -1;
 function updateStorm(dt){ if (!started || cine || diving) return;
-  const out = walker.aboard && !docked && pastBuoys(boat.x, boat.y), ev = storm.update(dt, out);
+  const out = walker.aboard && !docked && !seaFight && pastBuoys(boat.x, boat.y), ev = storm.update(dt, out), rain = gardenWeather(ev);
   stormE = walker.aboard && !docked && !seaFight ? storm.k * clamp(Math.max(-boat.x, boat.x-WS, -boat.y, boat.y-WS)/150, 0, 1) : 0;
   flashA = Math.max(0, flashA - dt*4);
   if (ev === 'flash' && stormE > .5){ if (!reduceMotion) flashA = 1; thunderAt = T + .5 + Math.random()*.6; }
@@ -5553,9 +5578,8 @@ function updateStorm(dt){ if (!started || cine || diving) return;
   if (!out) return;
   if (ev === 'warn'){ toasts.clear(); toast('Dark clouds over the deep: a storm is coming! The gulls have gone quiet.', 3600, 2); }
   else if (ev === 'storm'){ const first = !stormSeen; if (first){ stormSeen = true; save(); refreshShop(); }
-    toasts.clear(); toast('The storm is here! Your boat is slow and turns wide, and the fish have gone deep. Ride it out, or head inside the buoys where it is calm.' + (!gear.ballast && first ? ' The shipwright has ballast to steady the boat now.' : ''), 5000, 2); sfx.whump(); }
-  else if (ev === 'boil'){ toasts.clear(); toast('The storm has passed, and the fish are boiling up! For a minute, every fish you catch past the buoys counts double.', 4200, 1); sfx.tierUp(); }
-  gardenWeather(ev); }
+    toasts.clear(); toast(rain ? 'The storm is here! Your boat is slow and turns wide. ' + rain : 'The storm is here! Your boat is slow and turns wide, and the fish have gone deep. Ride it out, or head inside the buoys where it is calm.' + (!gear.ballast && first ? ' The shipwright has ballast to steady the boat now.' : ''), 5000, 2); sfx.whump(); }
+  else if (ev === 'boil'){ toasts.clear(); toast('The storm has passed, and the fish are boiling up! For a minute, every fish you catch past the buoys counts double.', 4200, 1); sfx.tierUp(); } }
 // Over the sea while it storms: darker, rain blowing across, and lightning (no flash and still rain for reduced motion).
 function drawStorm(){ if (stormE < .01) return;
   ctx.fillStyle = `rgba(28,36,52,${.34*stormE})`; ctx.fillRect(0, 0, W, H);
@@ -5591,6 +5615,7 @@ $('charterBtn').addEventListener('click', () => { audio(); if (charter || !chart
   hudCharter(); save(); refreshShop(); });
 // At sea with passengers: what they see, and what frightens them.
 function updateCharter(){ if (!charter || !started || docked || swallowT > 0) return;
+  if (seaFight){ charterHp = HP_MAX; return; } // a Battle Barge fight costs the boat nothing, nor its passengers their nerve
   const bx = boat.x, by = boat.y, near = (x, y, r) => Math.hypot(x - bx, y - by) < r;
   const seen = [];
   if ((whales.mother.up > 0 && near(whales.mother.x, whales.mother.y, 500)) || (whales.calf.up > 0 && near(whales.calf.x, whales.calf.y, 500))) seen.push('whales');
@@ -5947,7 +5972,7 @@ function bargeCheck(){ if (tower !== BARGE || bargeWon) return; const room = BAR
   addText(walker.x, walker.y, 50, '+' + BARGE_PRIZE, C.coin, 24, 2.2); toasts.clear();
   toast(`You beat them all! +${BARGE_PRIZE} coin. Leave the barge, or tap the crossed swords for another fight.`, 4200, 2); hud(); refreshShop(); save(); }
 /** Off the barge, back where the figure was: aboard, or on the spot ashore. */
-function endBarge(out){ const from = bargeFrom, wasDim = !!dim; bargeFrom = null; if (dim) dimCountDowns(); dim = null; leaveTower(false); if (wasDim){ furyMove = null; walker.held = false; walker.lift = 0; fury = freshFury(); bolts = []; puddles = []; ward = 0; wardT = 0; blessings = noBlessings(); vanishT = 0; souls = 0; corpses = []; goreHits = 0; muds = []; zaps = []; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; $('dimCard').hidden = true; hudWarrior(); hearts = maxHearts(); hudHearts(); hudDim(); save(); }
+function endBarge(out){ const from = bargeFrom, wasDim = !!dim; bargeFrom = null; bargeView = 0; if (dim) dimCountDowns(); dim = null; leaveTower(false); if (wasDim){ furyMove = null; walker.held = false; walker.lift = 0; fury = freshFury(); bolts = []; puddles = []; ward = 0; wardT = 0; blessings = noBlessings(); vanishT = 0; souls = 0; corpses = []; goreHits = 0; muds = []; zaps = []; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; $('dimCard').hidden = true; hudWarrior(); hearts = maxHearts(); hudHearts(); hudDim(); save(); }
   if (from && from.aboard){ walker.knockOut(); walker.dock = from.dock; walkView = 0; cam.x = boat.x; cam.y = boat.y; }
   else if (from){ walker.x = from.x; walker.y = from.y; walker.vx = walker.vy = 0; cam.x = walker.x; cam.y = walker.y; }
   sfx.portal(); toasts.clear();
@@ -6079,8 +6104,8 @@ function updateWizard(dt){ const lv = dimLv();
         for (let k = 0; k < 5; k++) sparks.push({x: b.x, y: b.y, vx: (Math.random() - .5)*80, vy: (Math.random() - .5)*80, z: b.z, vz: 30 + Math.random()*30, age: 0, life: .45, c: b.kind === 'star' ? (k % 2 ? '#FFE680' : '#FFFFFF') : (k % 2 ? '#D8E0FF' : '#FFFFFF')});
         const st = starIn(stars); stars = st.n; if (st.heart) heartsBack(1); }
       else if (b.kind === 'death'){ b.t.hit(b.p); furyRing(b.x, b.y, 18, '140,255,150'); sfx.zap(); const so = soulIn(souls); souls = so.souls; if (so.heart) heartsBack(1);
-        const hit = [...(b.hitAt ?? []), {x: b.x, y: b.y}];
-        if ((b.hops ?? 0) > 0){ let next = null, nd = BALL_HOP; for (const f of foesNear(b.x, b.y, BALL_HOP)){ if (hit.some(h => Math.hypot(h.x - f.x, h.y - f.y) < 22)) continue; const d = Math.hypot(f.x - b.x, f.y - b.y); if (d < nd){ nd = d; next = f; } }
+        const hit = [...(b.hitAt ?? []), {x: b.x, y: b.y, ref: b.t.ref}];
+        if ((b.hops ?? 0) > 0){ let next = null, nd = BALL_HOP; for (const f of foesNear(b.x, b.y, BALL_HOP)){ if (hit.some(h => (h.ref && h.ref === f.ref) || Math.hypot(h.x - f.x, h.y - f.y) < 22)) continue; const d = Math.hypot(f.x - b.x, f.y - b.y); if (d < nd){ nd = d; next = f; } }
           if (next) bolts.push({kind: 'death', x: b.x, y: b.y, z: b.z, t: next, p: b.p, hops: b.hops - 1, hitAt: hit, age: 0}); } }
       else { b.t.hit(b.p); furyRing(b.x, b.y, 16, b.kind === 'knife' ? '230,230,240' : b.kind === 'mage' ? '200,160,255' : '190,240,255'); sfx.spearHit(); }
       soulHit(); continue; }
@@ -6908,7 +6933,7 @@ elRst.addEventListener('click', () => {
   order = {sp:0, n:8, have:0, pay:15}; drawOrder(); market = NO_PICK; refreshMarket(); day = 1; first.fill(0);
   sharksEntity.reset();
   boat.x = DOCK.x+125; boat.y = IY+125; boat.h = .45; boat.v = 0; resetNet();
-  wood = 0; build = 0; carry = 0; hudWood(); levSeen = false; whaleSeen = false; mantaSeen = false; cthuluSeen = false; anglerSeen = false; petted = false; isle2Seen = false; isle3Seen = false; isle3Stage = 0; isle4Stage = 0; isle5Seen = false; isle5Stage = 0; isle6Seen = false; chests6 = 0; isle6Stage = 0; isle7Seen = false; soulArmour = false; isle7Stage = 0; portalOpen = 0; deep.state = 'sleep'; deep.reset(); cth.state = 'wait'; cth.reset(); king.state = 'wait'; king.reset(); anchorer.state = 'lurk'; anchorer.reset(); flag = null; gulperSeen = false; meteorSeen = false; reaperSeen = false; reaperLandSeen = false; reaperRematch = false; oldOwed = false; kingOwed = false; snacks = noSnacks(); bugSpray = 0; honey = 0; hiveDay = 0; pelicanBeaten = false; bread = 0; feederFull = false; crowsOwned = 0; crows.clear(); closeCrowCard(true); finder = false; sunkenDay = 0; sunkenFound = 0; sunkenListDay = -1; badges = noBadges(); wearBadges(); sub = false; subFound = noSubFound(); appleT = 0; carrotT = 0; reaperEgg = 0; eggDay = 0; Object.assign(crew, DEFAULT_CREW); junk = 0; muffins = []; leggy.count = 0; hudJunk(); hatchT = -1; baby.free = false; baby.state = 'away'; baby.swimming = false; landReaper.state = 'sleep'; landReaper.reset(); iceSeen = false; iceRuns = 0; if (icing) endIce(); reaper.state = 'roam'; reaper.reset(); lionSeen = false; lionCaught = 0; aquarium = false; bases = noBases(); pots = []; potHaul = 0; potTold = false; if (diving) endDive(true); trenchSeen = false; abyssSeen = false; bridgeSeen = false; bridgeIn = false; stealth1 = false; invis = false; stay = new Set(); if (rosterOpen) closeRoster(); if (tarAshore) setWalkLand(null); tarAshore = false; tarFolk.here = false; tarLeader.here = false; tarDragon.here = false; tarDragon.reset(); tarLeaderBeaten = false; tarLeader.beaten = false; eelStage = 0; tarEel.state = 'away'; tarEel.reset(); chemHp = HP_MAX; document.body.classList.remove('tarsail'); tarSail = null; tarDay = 0; tarTaken = 0; tarBucket = 0; tarCaught = 0; tarIsleSeen = false; tarRod.stop(); tarRodAt = null; hudTarCast(false); hudTar(); abyssDown = false; remoroDay = 0; hunterDay = 0; hq = noHq(); gardenDay = 0; sharp = false; trenchDeep = 0; trenchLoot = 0; iceLoot = 0; pearlDay = 0; wreckChest = false; stormSeen = false; Object.assign(storm, new Storm()); stormE = 0; lurkerSeen = false; lurkerStung = 0; charter = null; charterOffer = null; chartersRun = 0; hudCharter(); if (tankOpen) closeTank(); nagaFree = false; nagaCage = 0; isle8Seen = false; isle10Seen = false; isle11Seen = false; isle12Seen = false; catermanFree = false; catermanT = -1; skullKey = false; cryptWon = false; skrillBeaten = false; krakenBeaten = false; krakenFoot = false; castleHQ = false; scanner = 0; scanned = []; saveCode = newCode(); codeTold = 0; cloudSent = ''; cloudOffered = false; barge = defaultBarge(); bargeWins = 0; caterman.free = false; caterman.state = 'away'; brother.reset(); guide.reset(); heronStage = 0; heronFled = false; charLook = {...SKIPPER}; otter.set(0); neil.set(0); radioDay = 0; coastGuard.reset(); neilTold = false; naga.free = false; naga.state = 'away'; necroPal.free = false; necroPal.state = 'away'; lionfish.reset(); stowSeine(); seineTold = false; mendT = 0; rod.stop(); rodAt = null; serpent.state = 'haunt'; serpent.reset(); spear = 0; armour = 0; sailed.fill(0); masks = 0; towerTaken = false; turtleSeen = false; turtleSwims = 0; if (droneFly) endDrone(true); if (droneFish) endDroneFish(true); if (droneOpen) closeDroneCard(true); drone = {owned: false, colour: 0, flights: 0, bestRings: 0, traps: noTraps(), beetles: 0, up: noUpgrades()}; mer = {seen: false, pearls: 0, given: 0, night: -1, charm: false, sirens: false}; endless = {seen: false, pirate: false, ninja: false}; gardenIsle = {seen: false}; goatIsle = {up: false, seen: false}; goatLift = 0; tombIsle = {seen: false}; dims = noDims(); dim = null; tombFogK = 1; leverK = 0; closeStore16(); gardenSeed = null; gardenTool = null; endMerSong(); mermaids.reset(); sirens.reset(); rockBumpT = 0; sirenPullT = -99; merSpookTold = false; merSeenT = -99; merToldNight = -1; Object.assign(driven, noDriven()); harpoonAt = 0; leaveTower(false); monkeys.reset(); monkeys7.reset(); hired8.reset(); hired9.reset(); hiredBoats.reset(); hearts = maxHearts(); shallows.reset(); hp = HP_MAX; swallowT = 0; pets.hint = true; Object.assign(gear, noGear()); Object.assign(snook, {casts:0, landed:0, kept:0, giant:0, best:0, firstDay:0}); fight = null; rareEntity.reset(); jellies.reset(); pets.reset(); clock = .13;
+  wood = 0; build = 0; carry = 0; hudWood(); levSeen = false; whaleSeen = false; mantaSeen = false; cthuluSeen = false; anglerSeen = false; petted = false; isle2Seen = false; isle3Seen = false; isle3Stage = 0; isle4Stage = 0; isle5Seen = false; isle5Stage = 0; isle6Seen = false; chests6 = 0; isle6Stage = 0; isle7Seen = false; soulArmour = false; isle7Stage = 0; portalOpen = 0; deep.state = 'sleep'; deep.reset(); cth.state = 'wait'; cth.reset(); king.state = 'wait'; king.reset(); anchorer.state = 'lurk'; anchorer.reset(); flag = null; gulperSeen = false; meteorSeen = false; reaperSeen = false; reaperLandSeen = false; reaperRematch = false; oldOwed = false; kingOwed = false; snacks = noSnacks(); bugSpray = 0; honey = 0; hiveDay = 0; pelicanBeaten = false; bread = 0; feederFull = false; crowsOwned = 0; crows.clear(); closeCrowCard(true); finder = false; sunkenDay = 0; sunkenFound = 0; sunkenListDay = -1; badges = noBadges(); wearBadges(); sub = false; subFound = noSubFound(); appleT = 0; carrotT = 0; reaperEgg = 0; eggDay = 0; Object.assign(crew, DEFAULT_CREW); junk = 0; muffins = []; leggy.count = 0; hudJunk(); hatchT = -1; baby.free = false; baby.state = 'away'; baby.swimming = false; landReaper.state = 'sleep'; landReaper.reset(); iceSeen = false; iceRuns = 0; iceDay = 0; iceHad = 0; icePoolDay = -1; if (icing) endIce(); reaper.state = 'roam'; reaper.reset(); lionSeen = false; lionCaught = 0; aquarium = false; bases = noBases(); pots = []; potHaul = 0; potTold = false; if (diving) endDive(true); trenchSeen = false; abyssSeen = false; bridgeSeen = false; bridgeIn = false; stealth1 = false; invis = false; stay = new Set(); if (rosterOpen) closeRoster(); if (tarAshore) setWalkLand(null); tarAshore = false; tarFolk.here = false; tarLeader.here = false; tarDragon.here = false; tarDragon.reset(); tarLeaderBeaten = false; tarLeader.beaten = false; eelStage = 0; tarEel.state = 'away'; tarEel.reset(); chemHp = HP_MAX; document.body.classList.remove('tarsail'); tarSail = null; tarDay = 0; tarTaken = 0; tarBucket = 0; tarCaught = 0; tarIsleSeen = false; tarRod.stop(); tarRodAt = null; hudTarCast(false); hudTar(); abyssDown = false; remoroDay = 0; hunterDay = 0; hq = noHq(); gardenDay = 0; sharp = false; trenchDeep = 0; trenchLoot = 0; iceLoot = 0; pearlDay = 0; wreckChest = false; stormSeen = false; Object.assign(storm, new Storm()); stormE = 0; lurkerSeen = false; lurkerStung = 0; charter = null; charterOffer = null; chartersRun = 0; hudCharter(); if (tankOpen) closeTank(); nagaFree = false; nagaCage = 0; isle8Seen = false; isle10Seen = false; isle11Seen = false; isle12Seen = false; catermanFree = false; catermanT = -1; skullKey = false; cryptWon = false; skrillBeaten = false; krakenBeaten = false; krakenFoot = false; castleHQ = false; scanner = 0; scanned = []; saveCode = newCode(); codeTold = 0; cloudSent = ''; cloudOffered = false; barge = defaultBarge(); bargeWins = 0; caterman.free = false; caterman.state = 'away'; brother.reset(); guide.reset(); heronStage = 0; heronFled = false; charLook = {...SKIPPER}; otter.set(0); neil.set(0); radioDay = 0; coastGuard.reset(); neilTold = false; naga.free = false; naga.state = 'away'; necroPal.free = false; necroPal.state = 'away'; lionfish.reset(); stowSeine(); seineTold = false; mendT = 0; rod.stop(); rodAt = null; serpent.state = 'haunt'; serpent.reset(); spear = 0; armour = 0; sailed.fill(0); masks = 0; towerTaken = false; turtleSeen = false; turtleSwims = 0; if (droneFly) endDrone(true); if (droneFish) endDroneFish(true); if (droneOpen) closeDroneCard(true); drone = {owned: false, colour: 0, flights: 0, bestRings: 0, traps: noTraps(), beetles: 0, up: noUpgrades()}; mer = {seen: false, pearls: 0, given: 0, night: -1, charm: false, sirens: false}; endless = {seen: false, pirate: false, ninja: false}; gardenIsle = {seen: false}; goatIsle = {up: false, seen: false}; goatLift = 0; tombIsle = {seen: false}; dims = noDims(); dim = null; tombFogK = 1; leverK = 0; closeStore16(); gardenSeed = null; gardenTool = null; endMerSong(); mermaids.reset(); sirens.reset(); rockBumpT = 0; sirenPullT = -99; merSpookTold = false; merSeenT = -99; merToldNight = -1; Object.assign(driven, noDriven()); harpoonAt = 0; leaveTower(false); monkeys.reset(); monkeys7.reset(); hired8.reset(); hired9.reset(); hiredBoats.reset(); hearts = maxHearts(); shallows.reset(); hp = HP_MAX; swallowT = 0; pets.hint = true; Object.assign(gear, noGear()); Object.assign(snook, {casts:0, landed:0, kept:0, giant:0, best:0, firstDay:0}); fight = null; rareEntity.reset(); jellies.reset(); pets.reset(); clock = .13;
   if (petFight) endPetFight(false, true); closeRing(); toasts.clear(); petSave = noPets(); petAwayUps = []; petWalk.on = false; hatching = null; $('hatchCard').hidden = true; padModel.reset(); if (padOpen) closePad(); if (petBookOpen) closePetBook();
   endCtf(); pirateEntity.reset(); walker.reset();
   resetSchools(schools);
@@ -6972,6 +6997,7 @@ function spill(n){ let lost = 0; for (let sp=0; sp<SPECIES.length && n>0; sp++){
 function updateClock(dt){
   if (started) clock = advanceClock(clock, dt, DAY_LEN);
   { const d = dayState(clock); phase = d.phase; dark = d.dark; warm = d.warm; }
+  if (rareBack && started){ rareEntity.spawn(rareBack, world); rareBack = 0; }
   if (phase !== lastPhase){ lastPhase = phase; hudPhase();
     if (phase === 'Dawn'){ day++; if (vendorsOpen(build).fishmonger){ newMarket(); toast(`The fishmonger wants ${SPECIES[market].pl} today. Double pay.`, 3200); } rareEntity.spawn(10, world); toast('Dawn. Something is sparkling out on the water.', 3200); riseGoatIsle(); }
     else if (phase === 'Dusk'){ rareEntity.spawn(11, world); toast('Dusk. Something is sparkling out on the water.', 3200); }
@@ -7606,7 +7632,8 @@ function update(dt){
   const dk0 = dockAt(boat.x, boat.y), dk = (dk0 === GOAT_DOCK && !goatIsle.seen) || (dk0 === TOMB_DOCK && (!tombIsle.seen || (revealAt === 'tomb' && revealT > 0))) ? null : dk0, inDock = !!dk; if (dk) dockHere = dk;
   if (inDock !== docked){ docked = inDock; if (!docked) shopShut = false; if (!docked && charter && !charter.left){ charter.left = true; save(); }
     // The dock clears what was being said, then the charter's passengers pay, so their word is the one that shows.
-    if (docked){ refreshShop(); toasts.clear(); renderToast(); if (charter && charter.left) endCharter(); if (net.torn > 0){ net.torn = 0; addText(boat.x, boat.y, 40, 'Net mended', '#9CF0C0', 17, 1.4); }
+    // (Dragged under, the boat is tied up at island 6 with the figure in the temple: what is said there stays.)
+    if (docked){ refreshShop(); if (walker.aboard){ toasts.clear(); renderToast(); } if (charter && charter.left) endCharter(); if (net.torn > 0){ net.torn = 0; addText(boat.x, boat.y, 40, 'Net mended', '#9CF0C0', 17, 1.4); }
     if (jellies.inNet){ const n = jellies.shakeOut(); toast(n === 1 ? 'Shook a jellyfish out of the net.' : `Shook ${n} jellyfish out of the net.`, 2400); sfx.jelliesOut(); } } }
   // The shop is the dock while aboard; ashore it folds away so the stick has the screen.
   { const here = docked && walker.aboard && !cine && !kingDying(), open = here && !shopShut; if (open !== shopOpen){ shopOpen = open; if (open) refreshShop();
@@ -7714,7 +7741,8 @@ function update(dt){
   if (wboat.free){ const wk = .85; pushOut(wboat, IX, IY, IR+24*wk); for (const b of PIER_BUMPS) pushOut(wboat, b[0], b[1], 20+20*wk);
     for (const b of BRIDGE_BUMPS) pushOut(wboat, b[0], b[1], 18+20*wk); pushOut(wboat, BEACH.x, BEACH.y, BEACH.r+24*wk);
     pushOut(wboat, ISLE2.x, ISLE2.y, ISLE2.r+24*wk); if (goatIsle.up) pushOut(wboat, GOAT_ISLE.x, GOAT_ISLE.y, GOAT_ISLE.r+24*wk); pushOffIsle16(wboat, 24*wk); for (const r of ROCKS) pushOut(wboat, r.x, r.y, r.r+20*wk); pushOut(wboat, ISLE5.x, ISLE5.y, ISLE5.r+24*wk); pushOffIsle6(wboat, 24*wk); pushOffIsle7(wboat, 24*wk); pushOffTwins(wboat, 24*wk); pushOffIsle10(wboat, 24*wk); pushOffIsle11(wboat, 24*wk); pushOffIsle12(wboat, 24*wk); pushOffEndless(wboat, 24*wk); pushOffIsle14(wboat, 24*wk); pushOffTown(wboat, 4+20*wk); pushOut(wboat, ISLE4.x, ISLE4.y, Math.max(ISLE4.r, TAR_R*isle4Look().spread) + 24*wk); pushOut(wboat, boat.x, boat.y, 36*k);
-    if (!inFogSea(wboat.x, wboat.y, 300)){ wboat.x = clamp(wboat.x, 40-DEEP-FAR-FARFAR, WS-40+DEEP+FAR+FARFAR); wboat.y = clamp(wboat.y, 40-DEEP-FAR-FARFAR, WS-40+DEEP+FAR+FARFAR); } else holdInFogSea(wboat); }
+    if (seaFight){ for (const c of seaFight.solid ?? []){ const i = capsuleNear(c, wboat.x, wboat.y); pushOut(wboat, i.x, i.y, c.r + 24*wk); } }
+    else if (!inFogSea(wboat.x, wboat.y, 300)){ wboat.x = clamp(wboat.x, 40-DEEP-FAR-FARFAR, WS-40+DEEP+FAR+FARFAR); wboat.y = clamp(wboat.y, 40-DEEP-FAR-FARFAR, WS-40+DEEP+FAR+FARFAR); } else holdInFogSea(wboat); }
   if (pullT > 0){ pullT -= dt; if (pullT <= 0 && floor === HALL) intoDemons(); }
   redFlash = Math.max(0, redFlash - dt*1.2); if (cageOpen > 0 && cageOpen < 1) cageOpen = Math.min(1, cageOpen + dt/1.2);
   { const near = walker.state === 'ashore' && walker.dock === ISLE3_DOCK && floor < 0 && isle3Stage < 1 && Math.hypot(walker.x - DIVE3.x, walker.y - DIVE3.y) < STEP;

@@ -152,7 +152,7 @@ describe('Neil with the boat', () => {
 
 /** A fish of the pool, still, where it is put. */
 function fishAt(x: number, y: number, kind: IceFish['kind'] = 'cod'): IceFish {
-  return { kind, sp: 20, x, y, vx: 0, size: 24, caught: false, on: false, calm: 0, ph: 0 };
+  return { kind, sp: 20, x, y, home: y, vx: 0, size: 24, caught: false, on: false, calm: 0, ph: 0 };
 }
 
 function step(s: IceSeal, seconds: number): IceFish | null {
