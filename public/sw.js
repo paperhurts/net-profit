@@ -19,6 +19,9 @@ const FONT = ['fonts/grandstander.css', 'fonts/grandstander-latin.woff2'].map(
   (f) => new URL(f, self.registration.scope).href,
 );
 const isAsset = (url) => url.origin === self.location.origin && url.pathname.includes('/assets/');
+/** Where an older version of the game had its font from. */
+const isOldFont = (url) =>
+  url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
 
 /** Keep a fresh copy of the page, and exactly the assets it uses. */
 async function keepPage(cache, res) {
@@ -59,11 +62,11 @@ self.addEventListener('install', (e) => {
         current(GUIDE).then((res) => cache.put(GUIDE, res)),
         cache.addAll(FONT),
       ]);
-      // The font used to come from another site. What was kept from there is let go once all of the above is here, and
-      // not before: a game or a guide kept from then is still lettered in it.
+      // The font used to come from Google. What was kept from there is let go if all of the above came, and otherwise
+      // stays: a game or a guide kept from then is still lettered in it.
       if (done.some((d) => d.status === 'rejected')) return;
       for (const req of await cache.keys())
-        if (new URL(req.url).origin !== self.location.origin) await cache.delete(req);
+        if (isOldFont(new URL(req.url))) await cache.delete(req);
     })().catch(() => {}),
   );
 });
@@ -139,6 +142,11 @@ self.addEventListener('fetch', (e) => {
           }),
       ),
     );
+    return;
+  }
+  // Only an old game or guide, kept because its update was cut short, asks for this.
+  if (isOldFont(url)) {
+    e.respondWith(caches.match(req, ANY).then((hit) => hit ?? fetch(req)));
     return;
   }
   if (url.origin === self.location.origin) {

@@ -3,7 +3,7 @@ import sw from '../../public/sw.js?raw';
 
 const SITE = 'https://game.example/';
 
-/** public/sw.js with a pretend network and cache: what it answers when the browser opens an address. */
+/** public/sw.js with a pretend network and cache: what it answers when the browser opens an address, or a page asks for one. */
 async function opened(path: string, net: () => Promise<Response>, keep: Record<string, string>) {
   const on: Record<string, (e: unknown) => void> = {};
   const self = {
@@ -13,7 +13,10 @@ async function opened(path: string, net: () => Promise<Response>, keep: Record<s
       on[k] = f;
     },
   };
-  const match = async (u: string) => (u in keep ? new Response(keep[u]) : undefined);
+  const match = async (u: string | { url: string }) => {
+    const url = typeof u === 'string' ? u : u.url;
+    return url in keep ? new Response(keep[url]) : undefined;
+  };
   const caches = {
     match,
     open: async () => ({ match, put: async () => {}, keys: async () => [] }),
@@ -21,7 +24,12 @@ async function opened(path: string, net: () => Promise<Response>, keep: Record<s
   new Function('self', 'caches', 'fetch', sw)(self, caches, net);
   let said: Promise<Response> | null = null;
   on.fetch?.({
-    request: { url: SITE + path, method: 'GET', mode: 'navigate', cache: 'default' },
+    request: {
+      url: new URL(path, SITE).href,
+      method: 'GET',
+      mode: path.startsWith('https:') ? 'no-cors' : 'navigate',
+      cache: 'default',
+    },
     respondWith: (r: Promise<Response>) => {
       said = r;
     },
@@ -129,5 +137,19 @@ describe('the installed game, opened', () => {
       throw new TypeError('no signal');
     };
     expect((await opened('', none, keep)).text).toBe('the kept game');
+  });
+
+  it('letters an old game, its update cut short, from what it kept of the font, and asks Google for none of it', async () => {
+    const asked: string[] = [];
+    const net = async () => {
+      asked.push('Google');
+      return new Response('from Google');
+    };
+    const font = 'https://fonts.gstatic.com/s/grandstander/v20/latin.woff2';
+    expect((await opened(font, net, { ...keep, [font]: 'the kept font' })).text).toBe(
+      'the kept font',
+    );
+    expect(asked).toEqual([]);
+    expect((await opened(font, net, keep)).text).toBe('from Google');
   });
 });
