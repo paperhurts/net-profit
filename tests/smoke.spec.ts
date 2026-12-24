@@ -6399,7 +6399,8 @@ test("island 10's old man: a dad joke and his store; snacks bought, kept, and ea
   const taps = await page.evaluate(() =>
     ['snackApple', 'snackCarrot', 'snackBanana'].map((id) => {
       const b = (document.getElementById(id) as HTMLElement).getBoundingClientRect();
-      const at = (y: number) => document.elementFromPoint(b.x + b.width / 2, y)?.id;
+      const at = (y: number) =>
+        document.elementFromPoint(b.x + b.width / 2, y)?.closest('button')?.id;
       return { id, on: at(b.y + b.height / 2), under: at(b.bottom + 4), over: at(b.top - 4) };
     }),
   );
