@@ -51,20 +51,26 @@ async function current(url) {
   return res;
 }
 
+/** Whether what is kept at an address is a page from when the game had its font from Google. */
+async function lettersFromGoogle(cache, url) {
+  const res = await cache.match(url, ANY);
+  return !!res && (await res.text()).includes('fonts.googleapis.com');
+}
+
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
       // Each kept whatever becomes of the others.
-      const done = await Promise.allSettled([
+      await Promise.allSettled([
         current(PAGE).then((res) => keepPage(cache, res)),
         current(GUIDE).then((res) => cache.put(GUIDE, res)),
         cache.addAll(FONT),
       ]);
-      // The font used to come from Google. What was kept from there is let go if all of the above came, and otherwise
-      // stays: a game or a guide kept from then is still lettered in it.
-      if (done.some((d) => d.status === 'rejected')) return;
+      // What was kept of Google's font is let go, unless a page kept here is still lettered in it: its update cut short,
+      // or the host still handing out the old one just after a release.
+      if ((await lettersFromGoogle(cache, PAGE)) || (await lettersFromGoogle(cache, GUIDE))) return;
       for (const req of await cache.keys())
         if (isOldFont(new URL(req.url))) await cache.delete(req);
     })().catch(() => {}),
@@ -144,7 +150,7 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  // Only an old game or guide, kept because its update was cut short, asks for this.
+  // Asked for by an old game or guide only, one kept or one still open.
   if (isOldFont(url)) {
     e.respondWith(caches.match(req, ANY).then((hit) => hit ?? fetch(req)));
     return;

@@ -2979,7 +2979,7 @@ test("the font is the game's own, for the game and its guide, and no other site 
   context,
   page,
 }) => {
-  // Everything asked for, the service worker's own requests too. (The online saves are off in every test.)
+  // Everything asked for, the service worker's own requests too. (The online saves are off here.)
   const asked = new Set<string>();
   context.on('request', (r) => asked.add(r.url()));
   const errors = await boot(context, page, { muted: true, coins: 100 });

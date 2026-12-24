@@ -39,8 +39,11 @@ async function opened(path: string, net: () => Promise<Response>, keep: Record<s
   return { status: res?.status, text: await res?.text() };
 }
 
-/** What public/sw.js has in the cache once a new version of it is installed over an old game, some of it out of reach. */
-async function updated(kept: string[], lost: string[] = []) {
+/**
+ * What public/sw.js has in the cache once a new version of it is installed over an old game: some of it out of reach, or
+ * still the old one at the host.
+ */
+async function updated(kept: string[], lost: string[] = [], stale: string[] = []) {
   const on: Record<string, (e: unknown) => void> = {};
   const self = {
     registration: { scope: SITE },
@@ -52,13 +55,14 @@ async function updated(kept: string[], lost: string[] = []) {
   };
   const net = async (url: string) => {
     if (lost.some((end) => url.endsWith(end))) throw new TypeError('no signal');
+    if (stale.includes(url)) return new Response(OLD);
     return new Response(url === SITE ? '<script src="./assets/new.js"></script>' : 'new');
   };
-  const has = new Map(kept.map((url) => [url, 'old']));
+  const has = new Map(kept.map((url) => [url, OLD]));
   const cache = {
     match: async (url: string) => (has.has(url) ? new Response(has.get(url)) : undefined),
-    put: async (url: string) => {
-      has.set(url, 'new');
+    put: async (url: string, res: Response) => {
+      has.set(url, await res.text());
     },
     addAll: async (urls: string[]) => {
       await Promise.all(urls.map(net));
@@ -75,8 +79,14 @@ async function updated(kept: string[], lost: string[] = []) {
     },
   });
   await done;
-  return Object.fromEntries([...has].map(([url, v]) => [url.replace(SITE, './'), v]));
+  return Object.fromEntries(
+    [...has].map(([url, v]) => [url.replace(SITE, './'), v === OLD ? 'old' : 'new']),
+  );
 }
+
+/** Anything of the game from when its font came from Google. */
+const OLD =
+  '<link href="https://fonts.googleapis.com/css2?family=Grandstander"><script src="./assets/old.js"></script>';
 
 describe('the installed game, a new version put out', () => {
   // As it was when the font came from Google.
@@ -98,7 +108,7 @@ describe('the installed game, a new version put out', () => {
     expect(await updated([])).toEqual({ ...page, ...guide, ...font });
   });
 
-  it('with the signal lost part way, keeps what came, and the old lettering for what did not', async () => {
+  it('with the signal lost part way, keeps what came, and the old lettering while an old page needs it', async () => {
     expect(await updated(before, ['new.js'])).toEqual({
       './': 'old',
       './assets/old.js': 'old',
@@ -106,10 +116,21 @@ describe('the installed game, a new version put out', () => {
       ...font,
       ...google,
     });
-    expect(await updated(before, ['.woff2'])).toEqual({ ...page, ...guide, ...google });
     expect(await updated(before, ['guide.html'])).toEqual({
       ...page,
       './guide.html': 'old',
+      ...font,
+      ...google,
+    });
+    // The font itself lost: no page needs the old one, and the new one comes with the next opening.
+    expect(await updated(before, ['.woff2'])).toEqual({ ...page, ...guide });
+  });
+
+  it('keeps the old lettering while the host still hands out the old page, just after a release', async () => {
+    expect(await updated(before, [], [SITE])).toEqual({
+      './': 'old',
+      './assets/old.js': 'old',
+      ...guide,
       ...font,
       ...google,
     });
