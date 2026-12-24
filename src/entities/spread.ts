@@ -171,6 +171,32 @@ export function formUp(
   });
 }
 
+/** How long those setting off for their places together keep off each other. */
+export const PART_T = 1.5;
+
+/**
+ * Those just set off for their places, to be kept off each other a moment (spreadOut): stepping ashore they all start
+ * from the same few steps, and on a pier go down the same planks, one inside the other. Only a moment, and never those
+ * already there: kept apart for good, one with its place past another's on a narrow pier never got by. `way` is how
+ * long each has been on its way, or Infinity once it is there: the game keeps it, and clears it when the figure moves.
+ */
+export function settingOff<T extends Body>(
+  bodies: readonly T[],
+  slots: readonly (Slot | null)[],
+  figure: Body,
+  dt: number,
+  way: Map<Body, number>,
+): T[] {
+  return bodies.filter((b, i) => {
+    const s = slots[i];
+    if (!s) return false;
+    const there = Math.hypot(figure.x + s.dx - b.x, figure.y + s.dy - b.y) < 3;
+    const t = there ? Infinity : (way.get(b) ?? 0) + dt;
+    way.set(b, t);
+    return t < PART_T;
+  });
+}
+
 /**
  * Who takes which place: the places go ring by ring in the order given (small ones near), and within a ring each
  * takes the place on its own side, matched by angle round the figure, so none of them walks across another, or

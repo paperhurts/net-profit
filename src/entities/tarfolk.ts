@@ -272,10 +272,10 @@ export class TarFolks implements Entity {
   }
 
   /** Tar in its face, or a stun: it stands this many seconds, and a blow it was winding up comes to nothing. */
-  stun(f: TarFolk, s: number): void {
+  stun(f: TarFolk, s: number, slow = false): void {
     if (!TarFolks.up(f) || f.state === 'strike') return;
     f.stunT = Math.max(f.stunT, s);
-    if (f.state === 'windup') this.set(f, 'chase');
+    if (f.state === 'windup' && !slow) this.set(f, 'chase');
   }
 
   update(dt: number, w: World): void {
@@ -311,6 +311,8 @@ export class TarFolks implements Entity {
       }
       if (f.stunT > 0) {
         f.stunT -= dt;
+        // Only slowed, a blow it is winding up waits.
+        if (f.state === 'windup') f.t -= dt;
         continue;
       }
       if (f.state === 'windup') {

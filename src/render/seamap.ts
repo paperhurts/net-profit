@@ -116,15 +116,13 @@ function square(
   ctx.closePath();
 }
 
-/** A leviathan, as the observatory spots it: a red eye in a pulsing ring, and its name under it. */
+/** A leviathan, as the observatory spots it: a red eye in a pulsing ring. Its name is written after the others are. */
 export function drawMapBeast(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   k: number,
-  name: string,
   T: number,
-  above = false,
 ): void {
   const pulse = (T * 0.9) % 1;
   ctx.strokeStyle = `rgba(255,110,80,${0.75 * (1 - pulse)})`;
@@ -146,17 +144,6 @@ export function drawMapBeast(
   ctx.beginPath();
   ctx.ellipse(x, y, 0.9 * k, 1.6 * k, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.font = `800 ${Math.round(9 * k * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = above ? 'bottom' : 'top';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 3 * k;
-  ctx.strokeStyle = 'rgba(8,24,32,.85)';
-  const ty = above ? y - 8 * k : y + 8 * k;
-  const tx = labelX(ctx, name, x, k);
-  ctx.strokeText(name, tx, ty);
-  ctx.fillStyle = '#FFB3A0';
-  ctx.fillText(name, tx, ty);
 }
 
 /**
@@ -615,6 +602,9 @@ export class SeaMap {
     }
     // Fog over all of it the boat has not seen.
     ctx.drawImage(this.fogFor(v.sailed, w, h, p, reach), 0, 0);
+    // The leviathans' eyes next, so that one swimming over a name does not hide it.
+    const beasts = v.beasts ?? [];
+    for (const m of beasts) drawMapBeast(ctx, p.x(m.x, m.y), p.y(m.x, m.y), k, v.T);
     // Every island and mark keeps its own patch of the map, so no name is written over one. Then the names, over the
     // fog: the marks' first, then the islands found. Each goes where it would rather (under, or over), and where that
     // would cover something already there, over or under instead, or to one side.
@@ -677,18 +667,34 @@ export class SeaMap {
       const drawIt = m.castle ? drawMapCastle : m.bridge ? drawMapBridge : drawMapMark;
       drawIt(ctx, p.x(m.x, m.y), p.y(m.x, m.y), k, m.name, marksAt[i] ?? undefined);
     });
-    // Names that would sit on one already placed go over their mark instead.
-    const placed: { x: number; y: number }[] = [];
-    for (const m of v.beasts ?? []) {
-      const x = p.x(m.x, m.y);
-      const y = p.y(m.x, m.y);
-      const tk = textScale();
-      const above = placed.some(
-        (q) => Math.abs(q.x - x) < 60 * k * tk && Math.abs(q.y - y) < 14 * k * tk,
-      );
-      drawMapBeast(ctx, x, y, k, m.name, v.T, above);
-      placed.push({ x, y: above ? y - 20 * k * tk : y });
-    }
+    // The leviathans' names last, round the names, marks and islands already there and each other's eyes.
+    const eyeAt = (m: MapMark): Named => ({
+      x: p.x(m.x, m.y),
+      y: p.y(m.x, m.y),
+      up: 8 * k,
+      down: 8 * k,
+      side: 8 * k,
+    });
+    taken.push(...beasts.map((m) => boxOf(eyeAt(m))));
+    ctx.font = `800 ${Math.round(9 * k * textScale())}px Grandstander, ui-rounded, system-ui, sans-serif`;
+    const beastsAt = placeNames(
+      beasts.map((m) => ({
+        spots: nameSpots(
+          eyeAt(m),
+          ctx.measureText(m.name)?.width ?? 0,
+          9 * k * textScale(),
+          false,
+          w,
+        ),
+      })),
+      taken,
+      w,
+      h,
+    );
+    beasts.forEach((m, i) => {
+      const at = beastsAt[i];
+      if (at) writeName(ctx, m.name, k, '#FFB3A0', at);
+    });
     drawMapBoat(ctx, p.x(v.boat.x, v.boat.y), p.y(v.boat.x, v.boat.y), v.boat.h, k, v.T);
   }
 

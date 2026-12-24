@@ -12,8 +12,9 @@ import {
   nameSpots,
   Projection,
   placeNames,
+  SeaMap,
 } from '../../src/render/seamap';
-import { SEA_MIN, SEA_SPAN } from '../../src/state/sailed';
+import { noSailed, SEA_MIN, SEA_SPAN } from '../../src/state/sailed';
 import { DEEP, WS } from '../../src/world/island';
 import { createSchools } from '../../src/world/schools';
 import { TRENCH } from '../../src/world/trench';
@@ -150,6 +151,66 @@ describe('names on a crowded sea map', () => {
 
   it('keeps a name centred under a thing whole inside the map, as labelX does', () => {
     expect(nameSpots({ ...thing, x: 10 }, 40, 10, false, 300)[0]?.box[0]).toBe(2);
+  });
+
+  it("keeps a leviathan's name off the names, islands and eyes already there", () => {
+    const was = globalThis.document;
+    const boxes: { name: string; box: Box }[] = [];
+    const ctxOf = (): CanvasRenderingContext2D => {
+      const props: Record<string, unknown> = { canvas: { width: 700, height: 700 }, font: '' };
+      const size = () => Number(/(\d+)px/.exec(props.font as string)?.[1] ?? 10);
+      return new Proxy(props, {
+        get(t, k: string) {
+          if (k in t) return t[k];
+          if (k === 'measureText') return (s: string) => ({ width: s.length * 0.55 * size() });
+          if (k.startsWith('create')) return () => ({ addColorStop() {} });
+          return (...a: unknown[]) => {
+            if (k !== 'fillText') return;
+            const [name, x, y] = a as [string, number, number];
+            const wide = name.length * 0.55 * size();
+            const x0 =
+              t.textAlign === 'left' ? x : t.textAlign === 'right' ? x - wide : x - wide / 2;
+            const tall = size();
+            const y0 =
+              t.textBaseline === 'top' ? y : t.textBaseline === 'bottom' ? y - tall : y - tall / 2;
+            boxes.push({ name, box: [x0, y0, x0 + wide, y0 + tall] });
+          };
+        },
+        set(t, k: string, v) {
+          t[k] = v;
+          return true;
+        },
+      }) as unknown as CanvasRenderingContext2D;
+    };
+    globalThis.document = {
+      createElement: () => ({ width: 0, height: 0, getContext: ctxOf }),
+    } as unknown as Document;
+    try {
+      // An island, a leviathan just over it, whose name under its eye would be on it, and two more side by side.
+      const isle = { x: 3000, y: 3000, r: 230, name: 'Island 2', sand: '#F2D79B', top: '#6E9' };
+      const beasts = [
+        { x: 2850, y: 2850, name: 'Cthuluviathan' },
+        { x: 1000, y: 1000, name: 'Anglerfish' },
+        { x: 1060, y: 940, name: 'Guard leviathan' },
+      ];
+      new SeaMap().draw(ctxOf(), 700, 700, {
+        sailed: noSailed(),
+        boat: { x: 500, y: 2400, h: 0 },
+        isles: [isle],
+        beasts,
+        T: 0,
+      });
+    } finally {
+      globalThis.document = was;
+    }
+    const names = boxes.filter((b) => b.name);
+    expect(names.map((b) => b.name)).toEqual(
+      expect.arrayContaining(['Island 2', 'Cthuluviathan', 'Anglerfish', 'Guard leviathan']),
+    );
+    names.forEach((a, i) => {
+      for (const b of names.slice(i + 1))
+        expect(boxesMeet(a.box, b.box), `${a.name} on ${b.name}`).toBe(false);
+    });
   });
 
   it('takes the first place that is on the map and covers nothing; failing that, the one covering least', () => {
