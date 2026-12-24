@@ -61,7 +61,8 @@ export function onIsle6(x: number, y: number): boolean {
 
 /** The height of what is underfoot on island 6: the pier's planks, or the sand. */
 export function groundZ6(x: number, y: number): number {
-  return onPier6(x, y) && !onIsle6Ground(x, y) ? PIER6_Z : 0;
+  // Up onto the planks over the first few steps, as at home.
+  return onPier6(x, y) ? PIER6_Z * Math.min(1, Math.max(0, (y - PIER6.y0) / 6)) : 0;
 }
 
 /** Entering this ring sells the hold and opens the shop. */
@@ -157,8 +158,11 @@ export function pushOffIsle6(s: { x: number; y: number; v: number }, pad: number
   }
   // The pier: a thin box sticking out; push across it, to the nearer side.
   const half = 10 + pad * 0.6;
-  if (s.y > PIER6.y0 && s.y < PIER6.y1 + pad * 0.4 && Math.abs(s.x - ISLE6.x) < half) {
-    s.x = ISLE6.x + (s.x >= ISLE6.x ? half : -half);
+  const end = PIER6.y1 + pad * 0.4;
+  if (s.y > PIER6.y0 && s.y < end && Math.abs(s.x - ISLE6.x) < half) {
+    // Just over its end, back off the end: it used to be thrown out sideways.
+    if (end - s.y < half - Math.abs(s.x - ISLE6.x)) s.y = end;
+    else s.x = ISLE6.x + (s.x >= ISLE6.x ? half : -half);
     s.v *= 0.6;
   }
 }

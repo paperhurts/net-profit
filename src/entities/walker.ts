@@ -49,7 +49,15 @@ import {
 } from '../world/endless';
 import { berth14, CRATES14, DOCK14, groundZ14, LANDING14, onIsle14 } from '../world/garden';
 import { COLUMNS, POOL, SEAT } from '../world/gigantis';
-import { berth15, DOCK15, LANDING15, onIsle15 } from '../world/goatisle';
+import {
+  berth15,
+  CASTLE15,
+  CAVE15,
+  DOCK15,
+  HOUSES15,
+  LANDING15,
+  onIsle15,
+} from '../world/goatisle';
 import {
   BEACH,
   BRIDGE,
@@ -164,6 +172,7 @@ import {
 } from '../world/isle12';
 import { PET_HOUSE, PET_HOUSE_FROM, PET_HOUSE_MID } from '../world/pethouse';
 import { inTunnelBounds, tunnelWalkable } from '../world/stealth';
+import { TOP_BOXES } from '../world/tombcastle';
 import { berth16, boxesNear16, DOCK16, groundZ16, LANDING16, onIsle16 } from '../world/tombisle';
 import { CAGE, onFloor } from '../world/tower';
 import type { DrawView, Entity, Layer, World } from './entity';
@@ -714,6 +723,8 @@ export const PROPS: readonly Prop[] = [
   ),
   // The broken columns in the ruins behind it.
   ...COLUMNS.map((c) => post([c.x, c.y], c.r * 0.8, c.x + c.y)),
+  // The throne, the great tomb and the braziers at the top of Tomb Island's castle.
+  ...TOP_BOXES.map((b) => prop(b.x0, b.y0, b.x1, b.y1, b.d)),
   // The demon dimension's cage.
   prop(
     CAGE.x - CAGE.r,
@@ -821,6 +832,10 @@ export function walkerDepth(
     order(x > x1 || y > y1, x < x0 || y < y0, d);
   };
   for (const p of PROPS) if (p.sort && build >= p.from) box(p.x0, p.y0, p.x1, p.y1, p.d);
+  // Goat Isle's houses, its castle and the mound of its cave.
+  for (const h of HOUSES15) box(h.x0, h.y0, h.x1, h.y1, h.x1 + h.y1);
+  for (const c of [CASTLE15, CAVE15])
+    box(c.x - c.r * 0.8, c.y - c.r * 0.8, c.x + c.r * 0.8, c.y + c.r * 0.8, c.x + c.y + c.r * 0.7);
   box(PIER_BOX.x0, PIER_BOX.y0, PIER_BOX.x1, PIER_BOX.y1, pierD);
   if (dog) box(dog.x - 9, dog.y - 9, dog.x + 9, dog.y + 9, dog.d);
   // Tomb Island's maze: its walls, posts, coffins and castle.

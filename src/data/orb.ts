@@ -15,8 +15,8 @@ export type OrbBoats = {
   warlock: boolean;
   /** The flotilla's crafts that have a friend aboard: the craft's name and who sails it. */
   crafts: readonly { name: string; rider: string }[];
-  /** Caterman's swan paddle boat; the chemistry boat; the treasure submarine. */
-  swan: boolean;
+  /** Who pedals Caterman's swan paddle boat, once it is yours; the chemistry boat; the treasure submarine. */
+  swan: readonly string[] | null;
   chem: boolean;
   sub: boolean;
 };
@@ -33,7 +33,12 @@ export function orbBoats(b: OrbBoats): string[] {
   ];
   if (b.warlock) out.push("The warlock's boat. He sails it beside yours and nets fish for you.");
   for (const c of b.crafts) out.push(`${cap(c.name)}, sailed by ${c.rider}.`);
-  if (b.swan) out.push('The swan paddle boat. Caterman pedals it.');
+  if (b.swan)
+    out.push(
+      b.swan.length
+        ? `The swan paddle boat, pedalled by ${b.swan.join(' and ')}.`
+        : 'The swan paddle boat, with nobody aboard just now.',
+    );
   if (b.chem) out.push('The chemistry boat, won on your first mission. Only it can sail the tar.');
   if (b.sub)
     out.push(

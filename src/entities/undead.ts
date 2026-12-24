@@ -287,6 +287,13 @@ export type Undead = {
   summoned: boolean;
   /** Seconds left stuck with tar on its face: it stands there, doing nothing. */
   stun: number;
+  /** Where it stood when the figure came, and how long it has been going back there. */
+  hx: number;
+  hy: number;
+  homeT: number;
+  /** Stopped by something square on: which way round it is trying, and how much further it goes that way. */
+  side: 1 | -1;
+  sideLeft: number;
 };
 
 export type Shot = { kind: 'arrow' | 'wisp'; x: number; y: number; h: number; t: number };
@@ -306,6 +313,12 @@ export function intercept(dx: number, dy: number, vx: number, vy: number, s: num
   const disc = b * b - 4 * a * c;
   return disc < 0 ? near : (-b - Math.sqrt(disc)) / (2 * a);
 }
+
+/** How far one goes sideways to get round what stopped it. */
+const ROUND = 44;
+/** It feels its way round in steps of this, no further than that. */
+const FEEL = 6;
+const ROUND_MAX = 120;
 
 /** Seconds a raised skeleton takes to climb out of the floor. */
 export const RISE = 0.8;
@@ -361,6 +374,11 @@ export class Horde implements Entity {
       raised: [],
       summoned,
       stun: 0,
+      hx: x,
+      hy: y,
+      homeT: 0,
+      side: this.list.length % 2 ? 1 : -1,
+      sideLeft: 0,
     };
   }
 
@@ -504,7 +522,11 @@ export class Horde implements Entity {
         }
         continue;
       }
-      if (!inRoom || !f) continue;
+      if (!inRoom || !f) {
+        if (this.blocked) this.goHome(u, dt);
+        continue;
+      }
+      u.homeT = 0;
       if (u.stun > 0) {
         u.stun -= dt;
         continue;
@@ -622,17 +644,74 @@ export class Horde implements Entity {
     }
   }
 
+  /**
+   * Out of doors, led off as far as it will follow: back to where it stood, and whole again, as a gator or a gorilla is.
+   * Left standing at the end of its ground it was speared to nothing from just past it.
+   */
+  private goHome(u: Undead, dt: number): void {
+    if (u.summoned) return;
+    u.homeT += dt;
+    u.state = 'walk';
+    u.stun = 0;
+    const dx = u.hx - u.x;
+    const dy = u.hy - u.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 4 && u.homeT < 10) {
+      const go = Math.min(d, u.spec.speed * dt);
+      u.h = Math.atan2(dy, dx);
+      this.step(u, (dx / d) * go, (dy / d) * go);
+      return;
+    }
+    // Home, or caught on a corner on the way with nobody left to see it.
+    u.x = u.hx;
+    u.y = u.hy;
+    u.hp = u.spec.hp;
+    u.guard = u.spec.block;
+  }
+
   /** A step, kept inside the room; a ghost floats, so nothing else stops it. */
   private step(u: Undead, mx: number, my: number): void {
     const nx = u.x + mx;
     const ny = u.y + my;
     // Kept off the wall; but one knocked or shoved out there already may always come back in.
     const out = Math.hypot(nx - this.room.x, ny - this.room.y);
-    if (out > this.room.r - 16 && out >= Math.hypot(u.x - this.room.x, u.y - this.room.y)) return;
+    // Out of doors there is no wall there, and it follows as far as it can still see the figure to fight.
+    const edge = this.blocked ? this.room.r + 44 : this.room.r - 16;
+    if (out > edge && out >= Math.hypot(u.x - this.room.x, u.y - this.room.y)) return;
     if (u.kind === 'ghost') {
       u.x = nx;
       u.y = ny;
-    } else walkStep(u, mx, my, 99);
+      return;
+    }
+    // Square up against something with the figure straight behind it, it stood there pushing: round it, then, the
+    // shorter way.
+    const len = Math.hypot(mx, my);
+    if (u.sideLeft > 0) {
+      u.sideLeft -= len;
+      if (walkStep(u, -my * u.side, mx * u.side, 99) > len * 0.3) return;
+      u.sideLeft = 0;
+    }
+    if (walkStep(u, mx, my, 99) < len * 0.3)
+      [u.side, u.sideLeft] = this.wayRound(u, mx / len, my / len);
+  }
+
+  /**
+   * Which way round what stands in front of it, and how far along before the way on (ux, uy) is clear: both ways felt out
+   * a little at a time. With neither clear, the other way from the last, for a stretch. (It used to turn about each time it
+   * was stopped, and could pace to and fro behind Necromanda's tomb for ever.)
+   */
+  private wayRound(u: Undead, ux: number, uy: number): [1 | -1, number] {
+    const was = u.side;
+    const other = was === 1 ? -1 : 1;
+    const feelers = ([was, other] as const).map((side) => ({ side, x: u.x, y: u.y, on: true }));
+    for (let d = FEEL; d <= ROUND_MAX; d += FEEL)
+      for (const f of feelers) {
+        if (!f.on) continue;
+        f.on = walkStep(f, -uy * f.side * FEEL, ux * f.side * FEEL, 99) > FEEL / 2;
+        const ahead = { x: f.x, y: f.y };
+        if (f.on && walkStep(ahead, ux * FEEL, uy * FEEL, 99) > FEEL * 0.8) return [f.side, d + 2];
+      }
+    return [other, ROUND];
   }
 
   /** The shots, in the air over everyone. */

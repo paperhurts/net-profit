@@ -71,7 +71,7 @@ export const TRADER_MID = {
   y: (TRADER.y0 + TRADER.y1) / 2,
 } as const;
 /** Lamps on poles at the rafts' outer corners and halfway down the jetty. */
-export const LAMPS: readonly Point[] = [at3(-30, 152), at3(166, 166), at3(152, -30), at3(222, 150)];
+export const LAMPS: readonly Point[] = [at3(-30, 152), at3(166, 166), at3(155, 32), at3(222, 150)];
 
 /** Entering this ring sells the hold, as the dock at home does. */
 export const DOCK3 = { x: ISLE3.x + 292, y: ISLE3.y + 144, r: 125 } as const;

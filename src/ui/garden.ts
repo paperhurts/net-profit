@@ -28,7 +28,6 @@ import {
   gearInStock,
   gearOf,
   gearRoom,
-  growBed,
   inStock,
   journalOf,
   nextDig,
@@ -60,7 +59,6 @@ export function gardenAction(
   x: number,
   y: number,
   seed: CropId | null,
-  now: number,
   tool: Tool | null = null,
 ): string | null {
   const st = stallAt(x, y);
@@ -71,7 +69,6 @@ export function gardenAction(
   const open = bedsOpen(g);
   const i = bedUnder(x, y, open);
   const b = i >= 0 ? bedAt(g, i) : null;
-  if (b) growBed(b, now);
   if (b && b.ripe > 0) return `g-pick-${i}`;
   if (i >= 0 && !b && seed && seedsOf(g, seed) > 0)
     return CROPS[seed].legend && binOf(g, 'legend') <= 0 ? 'g-nolegend' : `g-plant-${i}`;

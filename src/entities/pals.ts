@@ -219,6 +219,8 @@ export class Pal implements Entity {
   private raiseCd = 0;
   /** Seconds it has wanted to follow and not moved. */
   private blockedT = 0;
+  /** How far the palace is built: what is not up yet does not stand in the way. */
+  private build = 99;
   /** Where it stops following: its place in the army's rings, when the game gives it one (spread.ts); else its heel. */
   heelAt: number | null = null;
   /** Standing in its place, not on the way: its trail is taken up afresh as it sets off (spread.ts pickUp). */
@@ -390,7 +392,7 @@ export class Pal implements Entity {
       [0, 18],
       [18, 0],
     ] as const) {
-      if (walkable(f.x + (dx as number), f.y + (dy as number), 99)) {
+      if (walkable(f.x + (dx as number), f.y + (dy as number), this.build)) {
         this.x = f.x + (dx as number);
         this.y = f.y + (dy as number);
         break;
@@ -400,6 +402,7 @@ export class Pal implements Entity {
   }
 
   update(dt: number, w: World): void {
+    this.build = w.build;
     this.invuln = Math.max(0, this.invuln - dt);
     this.love = Math.max(0, this.love - dt);
     this.raiseCd = Math.max(0, this.raiseCd - dt);
@@ -430,7 +433,7 @@ export class Pal implements Entity {
         const sp = Math.hypot(f.vx, f.vy);
         const bx = sp > 5 ? (-f.vx / sp) * 20 : 14;
         const by = sp > 5 ? (-f.vy / sp) * 20 : 14;
-        if (walkable(f.x + bx, f.y + by, 99)) {
+        if (walkable(f.x + bx, f.y + by, this.build)) {
           this.x = f.x + bx;
           this.y = f.y + by;
           this.trail.length = 0;
@@ -515,8 +518,10 @@ export class Pal implements Entity {
       const dy = t.y - this.y;
       const dl = Math.hypot(dx, dy);
       if (dl > 0.5) {
-        const moved = this.step(dx / dl, dy / dl, Math.min(PAL_SPEED, 30 + (d - heel) * 5), dt);
-        this.blockedT = moved > 0 ? 0 : this.blockedT + dt;
+        const sp = Math.min(PAL_SPEED, 30 + (d - heel) * 5);
+        const moved = this.step(dx / dl, dy / dl, sp, dt);
+        // (A hair's breadth along the wall it is square up against is no way at all.)
+        this.blockedT = moved > sp * dt * 0.25 ? 0 : this.blockedT + dt;
         if (this.blockedT >= STUCK_T) {
           this.blockedT = 0;
           this.arrive(f);
@@ -639,7 +644,7 @@ export class Pal implements Entity {
   }
 
   private step(ux: number, uy: number, sp: number, dt: number): number {
-    const moved = walkStep(this, ux * sp * dt, uy * sp * dt, 99);
+    const moved = walkStep(this, ux * sp * dt, uy * sp * dt, this.build);
     if (moved > 0) {
       this.h = Math.atan2(uy, ux);
       this.ph += moved * 0.3;

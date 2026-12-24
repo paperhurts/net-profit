@@ -207,9 +207,9 @@ describe('the gear: watering, sprinklers, the shovel', () => {
 describe('the gear: the action button', () => {
   const on = (i: number) => fromGarden(BEDS[i]?.u ?? 0, BEDS[i]?.v ?? 0);
   it('opens the shed at its door', () => {
-    expect(
-      gardenAction(shed(), ...fromGarden(GEAR_SHED.front.u, GEAR_SHED.front.v), null, T0),
-    ).toBe('g-gear');
+    expect(gardenAction(shed(), ...fromGarden(GEAR_SHED.front.u, GEAR_SHED.front.v), null)).toBe(
+      'g-gear',
+    );
     expect(gardenLabel(shed(), 'g-gear', null, T0)).toBe('Look at the gear');
   });
 
@@ -217,19 +217,19 @@ describe('the gear: the action button', () => {
     const g = shed();
     g.gear = { can: 3, shovel: 1, sprinkler: 1 };
     plant(g, 0, 'pineapple', T0);
-    expect(gardenAction(g, ...on(0), 'carrot', sec(10), 'can')).toBe('g-water-0');
+    expect(gardenAction(g, ...on(0), 'carrot', 'can')).toBe('g-water-0');
     expect(gardenLabel(g, 'g-water-0', 'carrot', sec(10), 'can')).toMatch(/^Water the pineapple/);
-    expect(gardenAction(g, ...on(0), 'carrot', sec(10), 'shovel')).toBe('g-dig-0');
+    expect(gardenAction(g, ...on(0), 'carrot', 'shovel')).toBe('g-dig-0');
     expect(gardenLabel(g, 'g-dig-0', 'carrot', sec(10), 'shovel')).toBe('Dig up the pineapple');
-    expect(gardenAction(g, ...on(0), 'carrot', sec(10), 'sprinkler')).toBe('g-spr');
-    expect(gardenAction(g, ...on(0), 'carrot', sec(10), null)).toBe('g-wait-0');
-    expect(gardenAction(g, ...on(0), 'carrot', sec(CROPS.pineapple.grow), 'shovel')).toBe(
-      'g-pick-0',
-    );
-    expect(gardenAction(g, ...on(1), 'carrot', sec(10), 'can')).toBe('g-plant-1');
+    expect(gardenAction(g, ...on(0), 'carrot', 'sprinkler')).toBe('g-spr');
+    expect(gardenAction(g, ...on(0), 'carrot', null)).toBe('g-wait-0');
+    // (The game brings the beds up to now before it asks what the button does.)
+    growAll(g, sec(CROPS.pineapple.grow));
+    expect(gardenAction(g, ...on(0), 'carrot', 'shovel')).toBe('g-pick-0');
+    expect(gardenAction(g, ...on(1), 'carrot', 'can')).toBe('g-plant-1');
     // Out of the beds but in the plot, a sprinkler can still go down; a staked-out bed offers to dig more.
-    expect(gardenAction(g, ...on(BEDS_START), null, sec(10), 'sprinkler')).toBe('g-spr');
-    expect(gardenAction(g, ...on(BEDS_START), null, sec(10), 'can')).toBe('g-dig-more');
+    expect(gardenAction(g, ...on(BEDS_START), null, 'sprinkler')).toBe('g-spr');
+    expect(gardenAction(g, ...on(BEDS_START), null, 'can')).toBe('g-dig-more');
     expect(gardenLabel(g, 'g-spr', null, T0, 'goldsprinkler')).toBe(
       'Set your gold sprinkler down here',
     );

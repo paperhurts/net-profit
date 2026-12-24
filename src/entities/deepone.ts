@@ -189,17 +189,23 @@ export class DeepOne implements Entity {
     return this.eye ? this.eyeAt() : null;
   }
 
-  /** A harpoon struck it where mark said. Returns whether that beat it. */
-  harpoon(power: number): boolean {
+  /**
+   * A harpoon struck it where mark said, at `at` if it was fired at something. Fired at the open eye, it counts when it
+   * lands, even if the eye has shut by then: it flies for up to most of a second. One fired at the tentacle never hurts
+   * the eye. Returns whether that beat it.
+   */
+  harpoon(power: number, at: { x: number; y: number } | null = null, fired = false): boolean {
     if (this.state !== 'fight') return false;
-    if (this.grab?.held) {
+    const arm = at !== null && 'held' in at;
+    if (arm && at !== this.grab) return false;
+    if (this.grab?.held && (arm || !at)) {
       // The grabbing tentacle lets go and sinks.
       this.grab = null;
       this.grabCd = GRAB_EVERY;
       this.flash = 0.6;
       return false;
     }
-    if (!this.eye) return false;
+    if (!this.eye && !fired) return false;
     this.resolve = Math.max(0, this.resolve - power);
     this.flash = 1;
     this.eye = false;

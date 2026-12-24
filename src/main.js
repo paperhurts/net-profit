@@ -42,7 +42,7 @@ import { FRIEND_KEYS, petStats, SPECIAL_COOL as PF_SPECIAL_COOL, trainerOpen, TR
 import { BITE_COOL as PF_BITE_COOL, OVER_T as PF_OVER_T, PetFight } from './entities/petfight';
 import { drawFighter, drawFightGround, drawRing as drawPetRing } from './render/petfight';
 import { ringHtml, ringReady } from './ui/petring';
-import { EGG_HATCH_MS, eggDue as petEggDue, eggLeft, HATCHLING_ART, HATCHLING_NAMES, layEgg, painted as petPainted } from './data/eggs';
+import { EGG_HATCH_MS, eggDue as petEggDue, eggLeft, HATCHLING_ART, HATCHLING_NAMES, layEgg, painted as petPainted, settleEggs } from './data/eggs';
 import { COLOUR_NAMES, COLOURS, decode as decodeDoodle, Pad, rig as rigDoodle, SHAPE_NAMES as PAD_SHAPE_NAMES, SHAPES as PAD_SHAPES } from './data/doodle';
 import { drawDoodle, drawEgg, drawNestCrate, drawPad, drawPetHouse, drawPetPortrait, drawWalking, PIC_ZOOM, PORTRAIT_ZOOM, portraitView } from './render/petsys';
 import { LOVE_T as PET_LOVE_T, WalkingPet } from './entities/petwalk';
@@ -89,7 +89,7 @@ import { drawTarOcean, metalBridgeSolids } from './render/metalbridge';
 import { arrive, BACK_A, BRIDGE_THINGS, bridgeAction, CHEM_BOAT_LOOK, bridgeLabel, doorStep, HUB_DOORS, MONKEY_SAYS, SCIENTIST_SAYS, TAR_NEWS } from './world/bridgein';
 import { bridgeSolids, drawBridgeBack } from './render/bridgein';
 import { INVIS_T, INVIS_WAIT, PORTAL_AT, ROOF_START, SORC_AT, Stealth, STEALTH_GOAL, STEALTH_START, TOWER_H } from './world/stealth';
-import { drawRoofBack, drawTunnelBack, roofSolids, tunnelSolids } from './render/stealth';
+import { drawRoofBack, drawTunnelBack, roofSolids, stealthDepth, tunnelSolids } from './render/stealth';
 import { fare as charterFare, newCharter, SHIRTS, SIGHTS, see as seeSight, wishList } from './fishing/charter';
 import { Anglerfish, seaWater as anglerRing } from './entities/anglerfish';
 import { Gulper, seaZone as gulperRing } from './entities/gulper';
@@ -144,8 +144,9 @@ import { almanacPagesHtml, kindsFound } from './ui/almanac';
 import { GoatCave } from './entities/goatcave';
 import { caveFrame, drawCave } from './render/goatcave';
 import { TOMB_FLOORS, TOMB_TOP } from './world/tower';
-import { FAKE_AT, FAKE_RISE, FAKE_WAIT, LAUGH_EVERY, NECROMANDA_AT, spikeAt, spikesUp, TOMB_SPAWNS, TRAP_FLOOR } from './world/tombcastle';
-import { drawTombRoom16 } from './render/tombcastle';
+import { FAKE_AT, FAKE_RISE, FAKE_WAIT, LAUGH_EVERY, NECROMANDA_AT, spikeAt, spikesUp, TOMB_SPAWNS, TOP_BOXES, TRAP_FLOOR } from './world/tombcastle';
+import { drawTombRoom16, tombTopSolids } from './render/tombcastle';
+import { amongBoxes } from './core/depth';
 import { ARENAS, BRIDGE_MISSIONS, BRIDGE_OBS, BRIDGE_ROOF, BRIDGE_TARDOCK, CAGE, CRYPT, DEMON, DOOR, entry, GATE, HALL, HALL_A, HALL_B, NEST9, ROOF, ROOF3, ROOF7, ROOF8, ROOF10, ROOMS, onFloor, RUINS, SKRILL_TOP, SKULL_FLOORS, STEP, stairs, TEMPLE6, THRONE, TOWERS } from './world/tower';
 import { skullBeastsAt, skullFloor, skullMenAt } from './world/skulltower';
 import { drawSkrillDoor, drawSkullRoom } from './render/skulltower';
@@ -2567,7 +2568,7 @@ function gardenWeather(ev){ if (ev === 'storm') gardenShockSpent = false;
   if (ev === 'flash' && storm.phase === 'storm' && !gardenShockSpent){ const i = shockGarden(gardenIsle); if (i < 0) return '';
     gardenShockSpent = true; gardenBolt = {i, t: .6}; save(); const b = gardenBed(gardenIsle, i);
     toasts.clear(); toast(`Lightning struck your ${b ? CROPS[b.crop].name : 'garden'} on the Garden Isle! One of its fruit is Shocked, and sells for ten times as much.`, 4200, 2); } }
-function updateGardenUi(){ if (started) growGarden(gardenIsle, gardenNow(), {phase}); if (gardenBolt && (gardenBolt.t -= 1/60) <= 0) gardenBolt = null; if (gardenSplash && (gardenSplash.t -= 1/50) <= 0) gardenSplash = null;
+function updateGardenUi(){ if (gardenBolt && (gardenBolt.t -= 1/60) <= 0) gardenBolt = null; if (gardenSplash && (gardenSplash.t -= 1/50) <= 0) gardenSplash = null;
   const on = walker.state === 'ashore' && walker.dock === GARDEN_DOCK && floor < 0 && !seedStallOpen, el = $('seedTray');
   if (el.hidden === on) el.hidden = !on;
   if (on){ gardenSeed = gardenChoice(); if (gardenTool && !(fishOfTool(gardenTool) ? binOf(gardenIsle, fishOfTool(gardenTool)) : gearOf(gardenIsle, gardenTool))) gardenTool = null; const h = seedTrayHtml(gardenIsle, gardenSeed, gardenTool); if (h !== trayHtml){ trayHtml = h; el.innerHTML = h; } }
@@ -2655,7 +2656,7 @@ function letCrowGo(){ audio(); if (!crowGoShown) return; const n = crowsAboard()
   if (!guide.letGo(crowSeat(boat, bk(), n - 1))) return; sfx.caw(); toasts.clear();
   toast('Off it goes, up and away! A crow flies for land: follow it.', 3200, 1); updateCrowGo(); }
 // Out in the far far sea with a crow on the rail and island 11 not yet found: Let a crow go.
-function updateCrowGo(){ const show = started && walker.aboard && !docked && !seaFight && !cine && !diving && !icing && !isle11Seen && !guide.away && crowsAboard() > 0 && pastFarFar(boat.x, boat.y) && !diveShown && !climbShown;
+function updateCrowGo(){ const show = started && walker.aboard && !docked && !seaFight && !cine && !diving && !icing && !isle11Seen && !guide.away && crowsAboard() > 0 && pastFarFar(boat.x, boat.y) && !inFogSea(boat.x, boat.y, 300) && !diveShown && !climbShown;
   if (show !== crowGoShown){ crowGoShown = show; $('crowGo').hidden = !show; } }
 $('crowGo').addEventListener('click', letCrowGo);
 // The day's sunken treasure, the kid's, shown by the old man's treasure finder on the radar and hauled up in the net
@@ -3530,7 +3531,7 @@ const bossToday = () => !!tombIsle.boss && tombIsle.bossDay === day;
 // not built yet: the chart is the promise of it. And what the element is, his word through the owner (2026-11-08):
 // "hearing that THE HERON IS alive", and tar island 2 "a tary area like 1", so a note in Necromanda's hand says so.
 const STORY_COINS = 1000;
-function winChart(){ if (tombIsle.chart) return; tombIsle = {...tombIsle, chart: true}; coins += STORY_COINS; earned += STORY_COINS; hud(); refreshShop(); save();
+function winChart(){ if (!tombIsle.boss || tombIsle.chart) return; tombIsle = {...tombIsle, chart: true}; coins += STORY_COINS; earned += STORY_COINS; hud(); refreshShop(); save();
   sfx.tierUp(); shake = Math.max(shake, .4); addText(walker.x, walker.y, 60, '+' + STORY_COINS.toLocaleString('en'), C.coin, 24, 2.4); toasts.clear();
   toast(`In Necromanda's fake tomb, under his crown: ${STORY_COINS.toLocaleString('en')} coins, a chart torn in half, and a note in his spidery hand: \u201cTHE HERON IS ALIVE.\u201d The chart shows an island black and sticky with tar, like island 4, but it is not island 4: a second tar island. Nobody has ever been there.`, 9000, 2); }
 const HORDES = Object.values(hordes);
@@ -3633,7 +3634,7 @@ function seaLand(x, y, pad = 0){ return !!seaFight && seaIn(seaFight.solid, x, y
 /** Where no boss goes: on an island, in the tar, or at a bridge, or within pad of one. */
 function seaWall(x, y, pad = 0){ return !!seaFight && seaIn(seaFight.walls, x, y, pad); }
 /** A bridge's dock the boat is at, all but stopped, if any: from there the figure can tie up and step onto it. */
-const SEA_DOCK_REACH = 70, SEA_DOCK_STOP = 45;
+const SEA_DOCK_REACH = 80, SEA_DOCK_STOP = 45;
 function seaDockNear(){ if (!seaFight || Math.abs(boat.v) > SEA_DOCK_STOP) return null; const k = bk();
   return seaFight.bridges.find(b => { const p = b.dock.berth(k); return Math.hypot(boat.x - p.x, boat.y - p.y) < SEA_DOCK_REACH; })?.dock ?? null; }
 /** One of the kid's islands the boat is up against, all but stopped, if any: a way ashore wherever it meets the sand,
@@ -3985,7 +3986,7 @@ function oldFight(){ oldScene = null; oldOne.boil = 0; oldOne.fight(); toasts.cl
 /** A friend's hull kept off every shore, pier and rock, as yours is. */
 function offLand(hull, wk){ pushOut(hull, IX, IY, IR+24*wk); for (const b of PIER_BUMPS) pushOut(hull, b[0], b[1], 20+20*wk);
     for (const b of BRIDGE_BUMPS) pushOut(hull, b[0], b[1], 18+20*wk); pushOut(hull, BEACH.x, BEACH.y, BEACH.r+24*wk);
-    pushOut(hull, ISLE2.x, ISLE2.y, ISLE2.r+24*wk); if (goatIsle.up) pushOut(hull, GOAT_ISLE.x, GOAT_ISLE.y, GOAT_ISLE.r+24*wk); pushOffIsle16(hull, 24*wk); for (const r of ROCKS) pushOut(hull, r.x, r.y, r.r+20*wk); pushOut(hull, ISLE5.x, ISLE5.y, ISLE5.r+24*wk); pushOffIsle6(hull, 24*wk); pushOffIsle7(hull, 24*wk); pushOffTwins(hull, 24*wk); pushOffIsle10(hull, 24*wk); pushOffIsle11(hull, 24*wk); pushOffIsle12(hull, 24*wk); pushOffEndless(hull, 24*wk); pushOffIsle14(hull, 24*wk); pushOffTown(hull, 4+20*wk); pushOut(hull, ISLE4.x, ISLE4.y, Math.max(ISLE4.r, TAR_R*isle4Look().spread) + 24*wk); }
+    pushOut(hull, ISLE2.x, ISLE2.y, ISLE2.r+24*wk); if (goatIsle.up) pushOut(hull, GOAT_ISLE.x, GOAT_ISLE.y, GOAT_ISLE.r+24*wk); pushOffIsle16(hull, 24*wk); for (const r of ROCKS) pushOut(hull, r.x, r.y, r.r+20*wk); pushOut(hull, ISLE5.x, ISLE5.y, ISLE5.r+24*wk); pushOffIsle6(hull, 24*wk); pushOffIsle7(hull, 24*wk); pushOffTwins(hull, 24*wk); pushOffIsle10(hull, 24*wk); pushOffIsle11(hull, 24*wk); pushOffIsle12(hull, 24*wk); pushOffEndless(hull, 24*wk); pushOffIsle14(hull, 24*wk); pushOffTown(hull, 4+20*wk); pushOut(hull, ICE_FLOE.x, ICE_FLOE.y, FLOE_MAX+24*wk); pushOffMetalBridge(hull, 24*wk); if (castleHQ && hq.dock) pushOut(hull, CASTLE_LANDING.x, CASTLE_LANDING.y, LANDING_R + 24*wk); pushOut(hull, ISLE4.x, ISLE4.y, Math.max(ISLE4.r, TAR_R*isle4Look().spread) + 24*wk); }
 function updateRuins(dt){ if (!inGigantis() || floor !== RUINS) return;
   // The skull door: without its key, what it is and where the key lies, now and then.
   skullToldT -= dt;
@@ -4216,7 +4217,7 @@ window.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (
 // small for the save. Done asks for a name, with the drawing walking over it; Keep it puts it in the book. Closed
 // before then, the drawing waits on the padModel for next time.
 const padModel = new Pad();
-let padDown = false; // a finger is down on the pad, rubbing out or moving a piece as well as drawing
+let padFinger = -1, padDown = false; // a finger is down on the pad, rubbing out or moving a piece as well as drawing
 let padOpen = false, padNaming = false;
 // The pen, the eraser and the shapes (data/doodle.ts), each a button with its picture.
 const PAD_TOOL_ICONS = {move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>', eraser: '<path d="M10 19L3.5 12.5 12 4l7 7-8 8z"/><path d="M10 19h10M7.5 8.5l7 7"/>', line: '<path d="M5 19L19 5"/>', circle: '<circle cx="12" cy="12" r="7.5"/>', square: '<rect x="5" y="5" width="14" height="14" rx="1"/>', triangle: '<path d="M12 4.5L20 19H4z"/>', heart: '<path d="M12 19.5S4 14.5 4 9.3A4 4 0 0 1 12 7.6a4 4 0 0 1 8 1.7c0 5.2-8 10.2-8 10.2z"/>', star: '<path d="M12 3.8l2.4 5.1 5.5.6-4.1 3.8 1.2 5.5L12 16l-5 2.8 1.2-5.5-4.1-3.8 5.5-.6z"/>'};
@@ -4235,12 +4236,13 @@ function drawPadNow(){ const [c2, w] = padCanvasFit($('padCanvas')); drawPad(c2,
 function openPad(){ padOpen = true; padNaming = false; $('padDraw').hidden = false; $('padName').hidden = true; $('petPad').hidden = false; sfx.click(); requestAnimationFrame(drawPadNow); }
 function closePad(){ padOpen = padNaming = false; $('petPad').hidden = true; sfx.click(); }
 function padAt(e){ const r = $('padCanvas').getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
-$('padCanvas').addEventListener('pointerdown', (e) => { e.preventDefault(); const [u, v] = padAt(e);
+// One finger draws: a second one down, or lifted, used to cut the line short or lose it.
+$('padCanvas').addEventListener('pointerdown', (e) => { e.preventDefault(); if (padDown && $('padCanvas').hasPointerCapture(padFinger)) return; const [u, v] = padAt(e);
   if (!padModel.begin(u, v)){ sfx.denied(); toast('The ink has run out. Undo or the eraser gives some back.', 2200); return; }
-  padDown = true;
+  padDown = true; padFinger = e.pointerId;
   $('padCanvas').setPointerCapture(e.pointerId); drawPadNow(); });
-$('padCanvas').addEventListener('pointermove', (e) => { if (!padDown) return; const [u, v] = padAt(e); padModel.move(u, v); drawPadNow(); });
-for (const ev of ['pointerup', 'pointercancel']) $('padCanvas').addEventListener(ev, () => { if (!padDown) return; padDown = false; padModel.end(); drawPadNow(); });
+$('padCanvas').addEventListener('pointermove', (e) => { if (!padDown || e.pointerId !== padFinger) return; const [u, v] = padAt(e); padModel.move(u, v); drawPadNow(); });
+for (const ev of ['pointerup', 'pointercancel']) $('padCanvas').addEventListener(ev, (e) => { if (!padDown || e.pointerId !== padFinger) return; padDown = false; padModel.end(); drawPadNow(); });
 $('padColours').addEventListener('click', (e) => { const b = e.target.closest('[data-colour]'); if (!b) return; padModel.colour = +b.dataset.colour; if (padModel.tool === 'move') padModel.recolour(padModel.colour); else if (padModel.tool === 'eraser') padModel.setTool('pen'); sfx.click(); drawPadNow(); });
 $('padUndo').addEventListener('click', () => { if (!padModel.canUndo){ sfx.denied(); return; } padModel.undo(); sfx.click(); drawPadNow(); });
 $('padClear').addEventListener('click', () => { padModel.clear(); sfx.click(); drawPadNow(); });
@@ -4273,12 +4275,12 @@ function petHatchCalm(){ return started && walker.state === 'aboard' && !cine &&
 function updatePetEggs(dt){ for (const [k, t] of yardLove){ if (t - dt <= 0) yardLove.delete(k); else yardLove.set(k, t - dt); }
   updatePetTraining(dt);
   if (hatching){ updateHatching(dt); return; }
-  if (updateCatGift(dt) || updateGoatGift(dt)) return;
+  if (updateCatGift(dt) || updateGoatGift(dt)) return; settleEggs(petSave.eggs, Date.now());
   if (!petSave.eggs.some(e => petEggDue(e, Date.now())) || !petHatchCalm()){ petHatchT = 0; return; }
   petHatchT += dt; if (petHatchT < 2) return; petHatchT = 0;
   const out = hatchEgg(petSave, Date.now()); if (!out) return; save();
   hatching = {t: 0, cue: 0, egg: out.egg, pet: out.pet, rig: doodleRig(HATCHLING_ART[out.pet.sp] ?? '')};
-  $('hatchWord').textContent = 'An egg is shaking...'; $('hatchName').hidden = true; $('hatchCard').hidden = false; sfx.click(); requestAnimationFrame(drawHatching); }
+  $('hatchWord').textContent = 'An egg is shaking...'; $('hatchName').hidden = true; $('hatchCard').hidden = false; joy.on = false; keys.clear(); sfx.click(); requestAnimationFrame(drawHatching); }
 // Training at the pet house (data/training.ts): counted every few seconds while playing, and what was done while the
 // game was shut told a moment after it opens. Only pets at the house train; the one walking with you does not.
 function updatePetTraining(dt){ petTrainT += dt; if (petTrainT < 5) return; petTrainT = 0;
@@ -4843,9 +4845,10 @@ function useBridge(a){
 // knowledge, of the boats and the past and more". It lights up while a hand is in it, and its card shows the boats that
 // are yours, every boss beaten as its trophy tells it, and the next one still to beat.
 let orbGlow = 0, orbOpen = false, roofTold = false;
+const riderSaid = (r) => r === 'caterman' ? 'Caterman' : 'the ' + RIDER_NAMES[r].toLowerCase();
 function orbBoatsNow(){ const crafts = [];
-  for (const k of CRAFTS){ const r = k === 'swan' ? null : crew[k]; if (r && flotilla.free(r)) crafts.push({name: 'the ' + CRAFT_NAMES[k][0].toLowerCase(), rider: r === 'caterman' ? 'Caterman' : 'the ' + RIDER_NAMES[r].toLowerCase()}); }
-  return orbBoats({tier: tierOf(lv), warlock: wboat.free, crafts, swan: catermanFree, chem: stealth1, sub}); }
+  for (const k of CRAFTS){ const r = k === 'swan' ? null : crew[k]; if (r && flotilla.free(r)) crafts.push({name: 'the ' + CRAFT_NAMES[k][0].toLowerCase(), rider: riderSaid(r)}); }
+  return orbBoats({tier: tierOf(lv), warlock: wboat.free, crafts, swan: catermanFree ? flotilla.ridersOf('swan').filter(Boolean).map(riderSaid) : null, chem: stealth1, sub}); }
 function openOrb(){ audio(); orbGlow = 1; orbOpen = true; sfx.portal(); toasts.clear();
   const li = (t) => `<li>${t}</li>`;
   $('orbBoats').innerHTML = orbBoatsNow().map(li).join(''); $('orbPast').innerHTML = orbPast(beaten()).map(li).join(''); $('orbNext').textContent = orbNext(beaten());
@@ -4896,7 +4899,7 @@ function updateTunnels(dt){ invisT = Math.max(0, invisT - dt); invisWait = Math.
   else if (r === 'won'){ stealth1 = true; save(); sfx.tierUp(); leaveTunnels('Tada! Back at the bridge, tied up at the tar dock: a chemistry boat, white with a green stripe and a flask on its side, made to sail on the tar. It is yours! You keep the invisibility potion too, for the missions to come.', true); }
   if (tunnels && tunnels.kickT >= 1.9 && !heronCalled){ heronCalled = true; toasts.clear(); toast('"Come on!" The Heron leans up out of the portal and waves him in. The sorcerer is gone, and the portal starts to close...', 3600, 2); } }
 function drawTunnels(){ const roof = tunnels.roof; if (roof) drawRoofBack(drawView, W, H, tunnels); else drawTunnelBack(drawView, W, H, tunnels);
-  const me = {d: walker.x + walker.y, f: () => drawMe(1)};
+  const me = {d: stealthDepth(walker.x, walker.y, !!roof), f: () => drawMe(1)};
   const actors = [me, ...(roof ? roofSolids(drawView, tunnels) : tunnelSolids(drawView, tunnels))];
   actors.sort((a, b) => a.d - b.d); for (const o of actors) o.f();
   // You, faintly, over any wall that stands in front of you.
@@ -5104,7 +5107,7 @@ function climbAction(){
     if (caveDoorNear()) return 'gcave';
     { const g = graveNear(); if (g >= 0) return 'grave-' + g; }
     if (walker.dock === GOAT_DOCK && goatHerds.near(walker.x, walker.y, BOO_R)) return 'boo';
-    if (walker.dock === GARDEN_DOCK){ const g = gardenAction(gardenIsle, walker.x, walker.y, gardenSeed, gardenNow(), gardenTool); if (g) return g; }
+    if (walker.dock === GARDEN_DOCK){ const g = gardenAction(gardenIsle, walker.x, walker.y, gardenSeed, gardenTool); if (g) return g; }
     return towerAtDoor() ? 'door' : null; }
   if (tower === BRIDGE_TOWER) return bridgeAction(floor, walker.x, walker.y, phase !== 'Dawn', stealth1, eelStage >= 2);
   if (tower === GOAT_CASTLE) return floor >= 0 ? castleAction(floor, walker.x, walker.y) : null;
@@ -6985,7 +6988,7 @@ elRst.addEventListener('click', () => {
   order = {sp:0, n:8, have:0, pay:15}; drawOrder(); market = NO_PICK; refreshMarket(); day = 1; first.fill(0);
   sharksEntity.reset();
   boat.x = DOCK.x+125; boat.y = IY+125; boat.h = .45; boat.v = 0; resetNet();
-  wood = 0; build = 0; carry = 0; hudWood(); levSeen = false; whaleSeen = false; mantaSeen = false; cthuluSeen = false; anglerSeen = false; petted = false; isle2Seen = false; isle3Seen = false; isle3Stage = 0; isle4Stage = 0; isle5Seen = false; isle5Stage = 0; isle6Seen = false; chests6 = 0; isle6Stage = 0; isle7Seen = false; soulArmour = false; isle7Stage = 0; portalOpen = 0; deep.state = 'sleep'; deep.reset(); cth.state = 'wait'; cth.reset(); king.state = 'wait'; king.reset(); anchorer.state = 'lurk'; anchorer.reset(); flag = null; gulperSeen = false; meteorSeen = false; reaperSeen = false; reaperLandSeen = false; reaperRematch = false; oldOwed = false; kingOwed = false; snacks = noSnacks(); bugSpray = 0; honey = 0; hiveDay = 0; pelicanBeaten = false; bread = 0; feederFull = false; crowsOwned = 0; crows.clear(); closeCrowCard(true); finder = false; sunkenDay = 0; sunkenFound = 0; sunkenListDay = -1; badges = noBadges(); wearBadges(); sub = false; subFound = noSubFound(); appleT = 0; carrotT = 0; reaperEgg = 0; eggDay = 0; Object.assign(crew, DEFAULT_CREW); junk = 0; muffins = []; leggy.count = 0; hudJunk(); hatchT = -1; baby.free = false; baby.state = 'away'; baby.swimming = false; landReaper.state = 'sleep'; landReaper.reset(); iceSeen = false; iceRuns = 0; iceDay = 0; iceHad = 0; icePoolDay = -1; if (icing) endIce(); reaper.state = 'roam'; reaper.reset(); lionSeen = false; lionCaught = 0; aquarium = false; bases = noBases(); pots = []; potHaul = 0; potTold = false; if (diving) endDive(true); trenchSeen = false; abyssSeen = false; bridgeSeen = false; bridgeIn = false; stealth1 = false; invis = false; stay = new Set(); if (rosterOpen) closeRoster(); if (tarAshore) setWalkLand(null); tarAshore = false; tarFolk.here = false; tarLeader.here = false; tarDragon.here = false; tarDragon.reset(); tarLeaderBeaten = false; tarLeader.beaten = false; eelStage = 0; tarEel.state = 'away'; tarEel.reset(); chemHp = HP_MAX; document.body.classList.remove('tarsail'); tarSail = null; tarDay = 0; tarTaken = 0; tarBucket = 0; tarCaught = 0; tarIsleSeen = false; tarRod.stop(); tarRodAt = null; hudTarCast(false); hudTar(); abyssDown = false; remoroDay = 0; hunterDay = 0; hq = noHq(); gardenDay = 0; sharp = false; trenchDeep = 0; trenchLoot = 0; iceLoot = 0; pearlDay = 0; wreckChest = false; stormSeen = false; Object.assign(storm, new Storm()); stormE = 0; lurkerSeen = false; lurkerStung = 0; charter = null; charterOffer = null; chartersRun = 0; hudCharter(); if (tankOpen) closeTank(); nagaFree = false; nagaCage = 0; isle8Seen = false; isle10Seen = false; isle11Seen = false; isle12Seen = false; catermanFree = false; catermanT = -1; skullKey = false; cryptWon = false; skrillBeaten = false; krakenBeaten = false; krakenFoot = false; castleHQ = false; scanner = 0; scanned = []; saveCode = newCode(); codeTold = 0; cloudSent = ''; cloudOffered = false; barge = defaultBarge(); bargeWins = 0; caterman.free = false; caterman.state = 'away'; brother.reset(); guide.reset(); heronStage = 0; heronFled = false; charLook = {...SKIPPER}; otter.set(0); neil.set(0); radioDay = 0; coastGuard.reset(); neilTold = false; naga.free = false; naga.state = 'away'; necroPal.free = false; necroPal.state = 'away'; lionfish.reset(); stowSeine(); seineTold = false; mendT = 0; rod.stop(); rodAt = null; serpent.state = 'haunt'; serpent.reset(); spear = 0; armour = 0; sailed.fill(0); masks = 0; towerTaken = false; turtleSeen = false; turtleSwims = 0; if (droneFly) endDrone(true); if (droneFish) endDroneFish(true); if (droneOpen) closeDroneCard(true); drone = {owned: false, colour: 0, flights: 0, bestRings: 0, traps: noTraps(), beetles: 0, up: noUpgrades()}; mer = {seen: false, pearls: 0, given: 0, night: -1, charm: false, sirens: false}; endless = {seen: false, pirate: false, ninja: false}; gardenIsle = {seen: false}; goatIsle = {up: false, seen: false}; goatLift = 0; tombIsle = {seen: false}; dims = noDims(); dim = null; tombFogK = 1; leverK = 0; closeStore16(); gardenSeed = null; gardenTool = null; endMerSong(); mermaids.reset(); sirens.reset(); rockBumpT = 0; sirenPullT = -99; merSpookTold = false; merSeenT = -99; merToldNight = -1; Object.assign(driven, noDriven()); harpoonAt = 0; leaveTower(false); monkeys.reset(); monkeys7.reset(); hired8.reset(); hired9.reset(); hiredBoats.reset(); hearts = maxHearts(); shallows.reset(); hp = HP_MAX; swallowT = 0; pets.hint = true; Object.assign(gear, noGear()); Object.assign(snook, {casts:0, landed:0, kept:0, giant:0, best:0, firstDay:0}); fight = null; rareEntity.reset(); jellies.reset(); pets.reset(); clock = .13;
+  wood = 0; build = 0; carry = 0; hudWood(); levSeen = false; whaleSeen = false; mantaSeen = false; cthuluSeen = false; anglerSeen = false; petted = false; isle2Seen = false; isle3Seen = false; isle3Stage = 0; isle4Stage = 0; isle5Seen = false; isle5Stage = 0; isle6Seen = false; chests6 = 0; isle6Stage = 0; isle7Seen = false; soulArmour = false; isle7Stage = 0; portalOpen = 0; deep.state = 'sleep'; deep.reset(); cth.state = 'wait'; cth.reset(); king.state = 'wait'; king.reset(); anchorer.state = 'lurk'; anchorer.reset(); flag = null; gulperSeen = false; meteorSeen = false; reaperSeen = false; reaperLandSeen = false; reaperRematch = false; oldOwed = false; kingOwed = false; snacks = noSnacks(); bugSpray = 0; honey = 0; hiveDay = 0; pelicanBeaten = false; bread = 0; feederFull = false; crowsOwned = 0; crows.clear(); closeCrowCard(true); finder = false; sunkenDay = 0; sunkenFound = 0; sunkenListDay = -1; badges = noBadges(); wearBadges(); sub = false; subFound = noSubFound(); appleT = 0; carrotT = 0; reaperEgg = 0; eggDay = 0; Object.assign(crew, DEFAULT_CREW); junk = 0; muffins = []; leggy.count = 0; hudJunk(); hatchT = -1; baby.free = false; baby.state = 'away'; baby.swimming = false; landReaper.state = 'sleep'; landReaper.reset(); iceSeen = false; iceRuns = 0; iceDay = 0; iceHad = 0; icePoolDay = -1; if (icing) endIce(); reaper.state = 'roam'; reaper.reset(); lionSeen = false; lionCaught = 0; aquarium = false; bases = noBases(); pots = []; potHaul = 0; potTold = false; if (diving) endDive(true); trenchSeen = false; abyssSeen = false; bridgeSeen = false; bridgeIn = false; stealth1 = false; invis = false; stay = new Set(); if (rosterOpen) closeRoster(); if (tarAshore) setWalkLand(null); tarAshore = false; tarFolk.here = false; tarLeader.here = false; tarDragon.here = false; tarDragon.reset(); tarLeaderBeaten = false; tarLeader.beaten = false; eelStage = 0; tarEel.state = 'away'; tarEel.reset(); kraken.state = 'sleep'; kraken.reset(); krakenAshore.state = 'sleep'; krakenAshore.reset(); chemHp = HP_MAX; document.body.classList.remove('tarsail'); tarSail = null; tarDay = 0; tarTaken = 0; tarBucket = 0; tarCaught = 0; tarIsleSeen = false; tarRod.stop(); tarRodAt = null; hudTarCast(false); hudTar(); abyssDown = false; remoroDay = 0; hunterDay = 0; hq = noHq(); gardenDay = 0; sharp = false; trenchDeep = 0; trenchLoot = 0; iceLoot = 0; pearlDay = 0; wreckChest = false; stormSeen = false; Object.assign(storm, new Storm()); stormE = 0; lurkerSeen = false; lurkerStung = 0; charter = null; charterOffer = null; chartersRun = 0; hudCharter(); if (tankOpen) closeTank(); nagaFree = false; nagaCage = 0; isle8Seen = false; isle10Seen = false; isle11Seen = false; isle12Seen = false; catermanFree = false; catermanT = -1; skullKey = false; cryptWon = false; skrillBeaten = false; krakenBeaten = false; krakenFoot = false; castleHQ = false; scanner = 0; scanned = []; saveCode = newCode(); codeTold = 0; cloudSent = ''; cloudOffered = false; barge = defaultBarge(); bargeWins = 0; caterman.free = false; caterman.state = 'away'; brother.reset(); guide.reset(); heronStage = 0; heronFled = false; charLook = {...SKIPPER}; otter.set(0); neil.set(0); radioDay = 0; coastGuard.reset(); neilTold = false; naga.free = false; naga.state = 'away'; necroPal.free = false; necroPal.state = 'away'; lionfish.reset(); stowSeine(); seineTold = false; mendT = 0; rod.stop(); rodAt = null; serpent.state = 'haunt'; serpent.reset(); spear = 0; armour = 0; sailed.fill(0); masks = 0; towerTaken = false; turtleSeen = false; turtleSwims = 0; if (droneFly) endDrone(true); if (droneFish) endDroneFish(true); if (droneOpen) closeDroneCard(true); drone = {owned: false, colour: 0, flights: 0, bestRings: 0, traps: noTraps(), beetles: 0, up: noUpgrades()}; mer = {seen: false, pearls: 0, given: 0, night: -1, charm: false, sirens: false}; endless = {seen: false, pirate: false, ninja: false}; gardenIsle = {seen: false}; goatIsle = {up: false, seen: false}; goatLift = 0; tombIsle = {seen: false}; dims = noDims(); dim = null; tombFogK = 1; leverK = 0; closeStore16(); gardenSeed = null; gardenTool = null; endMerSong(); mermaids.reset(); sirens.reset(); rockBumpT = 0; sirenPullT = -99; merSpookTold = false; merSeenT = -99; merToldNight = -1; Object.assign(driven, noDriven()); harpoonAt = 0; leaveTower(false); monkeys.reset(); monkeys7.reset(); hired8.reset(); hired9.reset(); hiredBoats.reset(); hearts = maxHearts(); shallows.reset(); hp = HP_MAX; swallowT = 0; pets.hint = true; Object.assign(gear, noGear()); Object.assign(snook, {casts:0, landed:0, kept:0, giant:0, best:0, firstDay:0}); fight = null; rareEntity.reset(); jellies.reset(); pets.reset(); clock = .13;
   if (petFight) endPetFight(false, true); closeRing(); toasts.clear(); petSave = noPets(); petAwayUps = []; petWalk.on = false; hatching = null; $('hatchCard').hidden = true; padModel.reset(); if (padOpen) closePad(); if (petBookOpen) closePetBook();
   endCtf(); pirateEntity.reset(); walker.reset();
   resetSchools(schools);
@@ -7552,7 +7555,7 @@ function drawTrophies(){
 }
 function update(dt){
   T += dt; updateClock(dt);
-  world.T = T; world.started = started && tower !== BARGE && !seaFight; world.docked = docked || !walker.aboard; // tied up at the tar's edge too, with nobody aboard
+  world.T = T; world.started = started && tower !== BARGE && !seaFight && cine?.kind !== 'egg'; world.docked = docked || !walker.aboard; // tied up at the tar's edge too, with nobody aboard
   /* input and boat: the stick points; the keys drive or point, by setting */
   updateCine(dt);
   if (fight || swallowT > 0 || cine || kingDying() || (walker.aboard && (deep.holding || seaBoss.deep.some(d => d.holding) || fogBones.some(d => d.holding)))){ steerBoat(boat, 0, 0, SPEED[lv.engine], dt); }
@@ -7721,6 +7724,9 @@ function update(dt){
     const wait = !!show && T < (show === 'harpoon' ? harpoonAt : reloadAt);
     if (wait !== throwWait){ throwWait = wait; elThrow.classList.toggle('wait', wait); } }
   { const show = !!scanning || !!scanTarget(); if (show !== scanShown){ scanShown = show; elScan.hidden = !show; } elScan.classList.toggle('busy', !!scanning); }
+  // The garden first, with the time of day: the bed underfoot was ripened by the button asking after it, with none, and
+  // so never came up Moonlit.
+  if (started) growGarden(gardenIsle, gardenNow(), {phase});
   { const a = climbAction(); if (a !== climbShown){ climbShown = a; elClimb.hidden = !a; if (a) elClimb.textContent = a.startsWith('g-') ? gardenLabel(gardenIsle, a, gardenSeed, gardenNow(), gardenTool) : tarSail ? tarLabel(a) : tunnels ? (a === 'kick' ? 'Kick him off!' : 'Backstab!') : tower === BRIDGE_TOWER ? (a === 'bmission' && stealth1 ? (eelStage < 2 ? 'Mission 2: the tar eel' : 'Mission 1 again') : bridgeLabel(a)) : a === 'pethouse' ? 'Visit your pets' : a === 'boo' ? 'Boo!' : a === 'gcastle' ? 'Into the castle' : a === 'gcave' ? 'Into the cave' : a === 'tlever' ? 'Pull the lever' : a === 'tpassage' ? 'Take the secret passage' : a === 'tsealed' ? 'A sealed stone door' : a === 'tmerchant' ? 'Talk to the man in the cloak' : a.startsWith('grave-') ? 'Read the headstone' : a === 'gthrone' ? 'Into the throne room' : a.startsWith('gplaque-') ? 'Read the plaque' : a === 'gjoke' ? 'Ask for a joke' : a === 'petring' ? 'Pet battle' : a === 'aquarium' ? 'Look in the aquarium' : a === 'tar' ? 'Into the tar' : a === 'bridge' ? 'Onto the bridge' : a === 'isle' ? 'Step ashore' : a === 'temple' ? 'Into the temple' : a === 'door' ? (towerAtDoor() === TOMB_CASTLE ? 'Into the castle' : 'Climb the tower') : a === 'dive' ? 'Dive' : a === 'portal' || a === 'castle' || a === 'oldplace' ? 'Into the portal' : a === 'workshop' ? 'Caterman\'s workshop' : a === 'onward' ? 'Through the door' : a === 'skull' ? 'Open the skull door' : a === 'fgtour' ? 'Go with him' : a === 'scope' ? 'Look through the telescope' : a === 'bed' ? 'Sleep till morning' : a === 'plans' ? 'Look at the castle plans' : a === 'roster' ? 'Choose who comes with you' : a === 'captain' ? `Talk to ${LEADER_NAME.pirate}` : a === 'master' ? `Bow to ${LEADER_NAME.ninja}` : a === 'lift' ? 'Ride the chairlift' : a === 'tree' ? 'Climb the great tree' : a.startsWith('trophy-') ? trophyLabel(+a.slice(7)) : a.startsWith('hall-') ? (hallWon(a.slice(5), endless) ? `Look at ${HALL_PIECES[a.slice(5)].name}` : 'Look at the empty stand') : a === 'fishwall' ? `Look at your fish (${fishCaught()} of ${SPECIES.length})` : a.startsWith('armoury-') ? armouryLabel(a.slice(8)) : a === 'heap' ? heapLabel() : a === 'forge' ? 'Sharpen your weapons' : a === 'tower' ? 'Climb the tower' : a === 'landing' ? 'Through the castle gate' : a === 'bridgein' ? 'In through the door' : a === 'pick-apple' ? 'Pick an apple' : a === 'pick-carrot' ? 'Pull up a carrot' : a === 'pick-banana' ? 'Pick a banana' : a === 'skrill' ? 'Through Skrill\'s door' : tower && floor + 1 === tower.roof && ROOMS[tower.roof].roof ? 'Up to the roof' : 'Climb the stairs'; } }
   { const l = ctf ? null : tarSail ? (tarAshore ? 'tarboat' : 'tarsea') : seaFight && walker.state === 'aboard' ? 'sea' : tunnels && walker.state === 'ashore' ? (tunnels.kickT >= 0 ? null : 'tunnels') : floor >= 0 && walker.state === 'ashore' && !fgScene ? (tower === BARGE ? (dim ? 'dim' : 'barge') : tower === BRIDGE_TOWER ? 'gate' : tower === GOAT_CASTLE ? 'castle15' : inGigantis() ? (tower === CASTLE && viaLanding ? 'gate' : 'home') : towerWon ? (tower && tower.boss === boss7 ? 'down' : 'jump') : tower === DEPTHS || tower === TEMPLE_DEEP ? 'swim' : 'leave') : null;
     if (l !== leaveShown){ leaveShown = l; elLeave.hidden = !l; if (l) elLeave.textContent = l === 'jump' ? 'Back to the boat' : l === 'down' ? 'Down to the portal' : l === 'home' ? 'Back through the portal' : l === 'gate' ? 'Back to your boat' : l === 'barge' ? 'Leave the barge' : l === 'dim' ? 'Leave the dimension' : l === 'sea' ? 'Leave the Battle Barge' : l === 'swim' ? 'Swim up' : l === 'tunnels' ? 'Leave the tunnels' : l === 'tarboat' ? 'Back to the chemistry boat' : l === 'tarsea' ? 'Back to the bridge' : l === 'castle15' ? 'Leave the castle' : 'Leave the tower'; } }
@@ -8558,7 +8564,7 @@ function drawNight(){
   light(boat.x, boat.y, 10, 240 + 40*bk(), 1);
   for (const sc of schools) if (SPECIES[sc.sp].glow && sc.vis) light(sc.cx, sc.cy, 0, sc.r+80, .55);
   scene.draw(drawView, 'mask');
-  gardenLights(drawView, gardenIsle, gardenNow());
+  gardenLights(drawView, gardenIsle);
   light(net.x, net.y, 0, 150, .8);
   light(IX+50, IY-90, 20, 280, .95);
   if (build >= 2) light(TX, TY, 60, 230, .95);
@@ -8803,7 +8809,7 @@ function drawRoom(){
       ctx.strokeStyle = '#3F5A2A'; ctx.lineWidth = 2.4*Z; ctx.beginPath(); ctx.moveTo(px(x,y), py(x,y,70)); ctx.quadraticCurveTo(px(x,y)+Math.sin(T*1.5+i)*3*Z, py(x,y,52), px(x,y), py(x,y,38 + (i*7)%14)); ctx.stroke(); }
   // The floor.
   isoEllipse(R.x, R.y, R.r); ctx.fillStyle = perch ? '#C9B48C' : roof ? (sunk ? '#A49C86' : '#7C848C') : sunk ? '#50605B' : skull ? '#3A3442' : tombR ? '#343A33' : '#59616B'; ctx.fill();
-  if (skull) drawSkullRoom(drawView, R); if (tombR) drawTombRoom16(drawView, R, floor, tombLidOff);
+  if (skull) drawSkullRoom(drawView, R); if (tombR) drawTombRoom16(drawView, R, floor);
   if (sunk && !roof) for (const [dx, dy, r] of [[-40, 20, 18], [30, -35, 12], [50, 40, 15]]){ isoEllipse(R.x+dx, R.y+dy, r); ctx.fillStyle = 'rgba(150,200,210,.18)'; ctx.fill(); }
   for (const k of [.75, .5, .25]){ isoEllipse(R.x, R.y, R.r*k); ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 2*Z; ctx.stroke(); }
   if (roof){ for (let i=0;i<16;i++){ const a = i/16*Math.PI*2, x = R.x + Math.cos(a)*(R.r+4), y = R.y + Math.sin(a)*(R.r+4); if (Math.sin(a) + Math.cos(a) > .3) continue; box(x-6, y-6, 12, 12, 0, 12, sunk || perch ? '#B9AF95' : '#8F9893', sunk || perch ? '#D8D0BA' : '#B9C1BC'); }
@@ -8816,8 +8822,11 @@ function drawRoom(){
     for (let k=0;k<4;k++) box(st.x-16+k*5, st.y-16+k*5, 26-k*5, 26-k*5, 0, 6+k*6, '#8F9893', '#C3CAC5');
     isoEllipse(st.x, st.y, 24 + Math.sin(T*4)*2); ctx.strokeStyle = 'rgba(156,240,192,.7)'; ctx.lineWidth = 2.5*Z; ctx.stroke(); }
   // Who is in the room, back to front.
-  const actors = [{d: walker.x + walker.y, f: () => { drawWalkerSeen(); if (wrapped()) drawCocoon(drawView, walker.x, walker.y, walker.z, T); }}];
-  if (hordes[floor]) for (const u of hordes[floor].list) if (u.state !== 'gone') actors.push({d: u.x + u.y, f: () => hordes[floor].drawUnit(drawView, u)});
+  // At the top of the tomb castle there is a throne and a great tomb to go round: sorted by their sides.
+  const dAt = floor === TOMB_TOP ? (x, y) => amongBoxes(x, y, TOP_BOXES) : (x, y) => x + y;
+  const actors = [{d: dAt(walker.x, walker.y), f: () => { drawWalkerSeen(); if (wrapped()) drawCocoon(drawView, walker.x, walker.y, walker.z, T); }}];
+  if (floor === TOMB_TOP) actors.push(...tombTopSolids(drawView, tombLidOff));
+  if (hordes[floor]) for (const u of hordes[floor].list) if (u.state !== 'gone') actors.push({d: dAt(u.x, u.y), f: () => hordes[floor].drawUnit(drawView, u)});
   if (floor === RUINS){ actors.push({d: POOL.x + POOL.y, f: () => oldOne.drawBody(drawView)});
     for (const c of COLUMNS) actors.push({d: c.x + c.y + c.r, f: () => drawColumn(drawView, c.x, c.y, c.r, c.h)});
     for (const l of lancers.list) if (l.state !== 'gone') actors.push({d: l.x + l.y, f: () => lancers.drawBody(drawView, l)}); }
@@ -8845,7 +8854,7 @@ function drawRoom(){
     actors.push({d: x + y, f: () => drawHallPiece(drawView, x, y, k, won)}); }
   if (floor === GOAT_THRONE) actors.push(...throneSolids(drawView, kingFaintK(), kingTalk));
   if (R.kind === 'bridge') actors.push(...bridgeSolids(drawView, floor, {talk: bridgeTalk, slap: bridgeSlap, news: bridgeNews, boat: stealth1, caged: eelStage >= 2, rattle: cageRattle, orb: orbGlow}));
-  for (const a of allies.list) actors.push({d: a.x + a.y, f: () => allies.drawBody(drawView, a)});
+  for (const a of allies.list) actors.push({d: dAt(a.x, a.y), f: () => allies.drawBody(drawView, a)});
   if (floor === ROOF10){ drawScoopRing(drawView, pelican); actors.push({d: pelican.nest.x + pelican.nest.y - 30, f: () => drawPerchNest(drawView, pelican)});
     // Up in the air it is over everything on the roof.
     if (pelican.state !== 'gone') actors.push({d: pelican.x + pelican.y + (pelican.z > 12 ? 1e6 : 0), f: () => drawPelican(drawView, pelican)}); }
@@ -8906,9 +8915,9 @@ function drawRoom(){
     for (const d of demons) if (d.state !== 'gone') actors.push({d: d.x + d.y, f: () => d.drawBody(drawView)});
     for (const m of demonMonkeys.list) if (m.state !== 'gone') actors.push({d: m.x + m.y, f: () => demonMonkeys.drawMonkey(drawView, m, 0)});
     actors.push({d: CAGE.x + CAGE.y + CAGE.r, f: () => drawCage(drawView, cageOpen, !HAS_FRIEND.warlock())}); }
-  if (warlock.shown) actors.push({d: warlock.x + warlock.y, f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn); }});
-  if (tarling.with) actors.push({d: tarling.x + tarling.y, f: () => tarling.drawBody(drawView)});
-  for (const p of PALS) if (p.shown) actors.push({d: p.x + p.y + perch(p), f: () => drawPal(p)});
+  if (warlock.shown) actors.push({d: dAt(warlock.x, warlock.y), f: () => { warlock.drawBody(drawView); drawWorn(drawView, warlock.x, warlock.y, WEAR_TALL.warlock, warlock.worn); }});
+  if (tarling.with) actors.push({d: dAt(tarling.x, tarling.y), f: () => tarling.drawBody(drawView)});
+  for (const p of PALS) if (p.shown) actors.push({d: dAt(p.x, p.y) + perch(p), f: () => drawPal(p)});
   pushTail(actors);
   actors.sort((a,b) => a.d-b.d); for (const o of actors) o.f();
   if (floor === ROOF10) drawSpatFish(drawView, pelican);
@@ -8933,7 +8942,7 @@ let last = performance.now(), saveT = 0;
 // The next frame is asked for first, so that if anything in this one throws, one frame is lost and not the game.
 function frame(now){ requestAnimationFrame(frame);
   const dt = Math.min(.05, Math.max(.001, (now-last)/1000)); last = now;
-  if (tarSail && !tarAshore){ if (!mapOpen && elHelp.hidden) updateTarSail(dt); } else if (icing) updateIce(dt); else if (droneFly) updateDrone(dt); else if (droneFish) updateDroneFish(dt); else if (ski) updateSlalom(dt); else if (th) updateTreehouse(dt); else if (gc) updateCave(dt); else if (diving) updateDive(dt); else if (!mapOpen && !tankOpen && elHelp.hidden) update(dt); updateAmbience(dt); draw(); drawMap(); drawTank(dt);
+  if (tarSail && !tarAshore){ if (!mapOpen && elHelp.hidden) updateTarSail(dt); } else if (icing) updateIce(dt); else if (droneFly) updateDrone(dt); else if (droneFish) updateDroneFish(dt); else if (ski) updateSlalom(dt); else if (th) updateTreehouse(dt); else if (gc) updateCave(dt); else if (diving) updateDive(dt); else if (!mapOpen && !tankOpen && elHelp.hidden){ if (hatching) updatePetEggs(dt); else update(dt); } updateAmbience(dt); draw(); drawMap(); drawTank(dt);
   elShop.classList.toggle('steer', joy.on && joy.through);
   renderToast();
   if (started){ saveT += dt; if (saveT >= 5){ saveT = 0; save(); } }

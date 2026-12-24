@@ -67,6 +67,8 @@ export class Warlock implements Entity {
   private readonly trail: { x: number; y: number }[] = [];
   /** Seconds it has wanted to follow and not moved. */
   private blockedT = 0;
+  /** How far the palace is built: what is not up yet does not stand in the way. */
+  private build = 99;
   /** Where it stops following: its place in the army's rings, when the game gives it one (spread.ts); else its heel. */
   heelAt: number | null = null;
   /** Standing in its place, not on the way: its trail is taken up afresh as it sets off (spread.ts pickUp). */
@@ -103,7 +105,7 @@ export class Warlock implements Entity {
       const y = f.y + Math.sin(h + a) * r;
       this.x = f.x;
       this.y = f.y;
-      if (walkable(x, y, 99)) {
+      if (walkable(x, y, this.build)) {
         this.x = x;
         this.y = y;
         break;
@@ -154,6 +156,7 @@ export class Warlock implements Entity {
   }
 
   update(dt: number, w: World): void {
+    this.build = w.build;
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const p = this.puffs[i] as Puff;
       p.t += dt;
@@ -224,9 +227,9 @@ export class Warlock implements Entity {
       const dl = Math.hypot(dx, dy);
       if (dl > 0.5) {
         const sp = Math.min(WARLOCK_SPEED, 30 + (d - heel) * 4);
-        const moved = walkStep(this, (dx / dl) * sp * dt, (dy / dl) * sp * dt, 99);
+        const moved = walkStep(this, (dx / dl) * sp * dt, (dy / dl) * sp * dt, w.build);
         // No way along the steps at all for a while: pop over beside the figure.
-        this.blockedT = moved > 0 ? 0 : this.blockedT + dt;
+        this.blockedT = moved > sp * dt * 0.25 ? 0 : this.blockedT + dt;
         if (this.blockedT >= STUCK_T) {
           this.blockedT = 0;
           this.arrive(f);

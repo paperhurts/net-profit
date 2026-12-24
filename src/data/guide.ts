@@ -164,7 +164,7 @@ export function whenText(sp: number): string {
   const h = HABITAT[sp];
   if (h?.night) return 'At night. Glows.';
   if (h) return SPECIES[sp]?.glow ? 'By day; glows after dark.' : 'By day.';
-  if (sp === SHARK_SP) return 'Day and night. A net of level 3 holds one.';
+  if (sp === SHARK_SP) return 'Day and night. A net of level 4 or better holds one.';
   if (sp === DAWN_SP) return 'Dawn, for eighty seconds.';
   if (sp === DUSK_SP) return 'Dusk, for eighty seconds.';
   if (sp === CRAB_SP) return 'Day and night. Pots further out fill faster.';

@@ -87,6 +87,18 @@ export type Shape =
 const col = (i: number): string => FLAG_COLORS[i] ?? FLAG_COLORS[0];
 /** A light field wants a dark emblem, and the rest a cream one, when the emblem sits on a pattern. */
 const LIGHT = new Set([1, 2, 9]);
+const rgb = (c: string) => [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16));
+const apart = (a: string, b: string) => {
+  const [p, q] = [rgb(a), rgb(b)];
+  return Math.hypot(...p.map((v, i) => v - (q[i] ?? 0)));
+};
+/** The flag colour that stands out most from two others: the furthest from whichever it is nearer to. */
+function standsOut(a: string, b: string): string {
+  let best: string = FLAG_COLORS[0];
+  for (const c of FLAG_COLORS)
+    if (Math.min(apart(c, a), apart(c, b)) > Math.min(apart(best, a), apart(best, b))) best = c;
+  return best;
+}
 
 /** The shapes of a flag w by h, back to front. */
 export function flagShapes(f: Flag, w: number, h: number): Shape[] {
@@ -109,7 +121,10 @@ export function flagShapes(f: Flag, w: number, h: number): Shape[] {
     out.push({ t: 'rect', x: w - b, y: 0, w: b, h, c: accent });
   }
   const plain = pattern === 'plain' || pattern === 'border';
-  const ink = plain ? accent : LIGHT.has(f.field) ? '#1E2227' : '#FFF6E5';
+  let ink = plain ? accent : LIGHT.has(f.field) ? '#1E2227' : '#FFF6E5';
+  // An emblem in the pattern's own colour was not there to see where it crossed it: in whichever flag colour stands
+  // out most from both.
+  if (!plain && ink === accent) ink = standsOut(field, accent);
   out.push(...emblemShapes(EMBLEMS[f.emblem] ?? 'none', w / 2, h / 2, h * 0.32, ink, field));
   return out;
 }

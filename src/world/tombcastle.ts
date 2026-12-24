@@ -66,6 +66,24 @@ export function spikeAt(x: number, y: number): { x: number; y: number; set: numb
 export const TOP_THRONE = at(TOMB_TOP, -95, -95);
 export const TOP_TOMB = at(TOMB_TOP, -30, -30);
 
+/** What stands in the hall, in the way and to be sorted among: his throne, the tomb, and the two braziers. */
+export const TOP_BRAZIERS = [
+  { x: TOP_THRONE.x - 60, y: TOP_THRONE.y + 30 },
+  { x: TOP_THRONE.x + 30, y: TOP_THRONE.y - 60 },
+] as const;
+const topBox = (x: number, y: number, hx: number, hy: number) => ({
+  x0: x - hx,
+  y0: y - hy,
+  x1: x + hx,
+  y1: y + hy,
+  d: x + hx + y + hy,
+});
+export const TOP_BOXES = [
+  topBox(TOP_THRONE.x, TOP_THRONE.y, 16, 16),
+  topBox(TOP_TOMB.x, TOP_TOMB.y, 30, 16),
+  ...TOP_BRAZIERS.map((b) => topBox(b.x, b.y, 5, 5)),
+] as const;
+
 /** Necromanda (part seven): where he waits, before his throne; and where he climbs out of his fake tomb, at its foot. */
 export const NECROMANDA_AT = at(TOMB_TOP, -62, -62);
 export const FAKE_RISE = at(TOMB_TOP, -6, -6);

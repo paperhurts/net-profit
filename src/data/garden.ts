@@ -775,23 +775,39 @@ export function mutationsOn(b: Bed): Mutation[][] {
 export function growAll(g: Garden, now: number, sky?: Sky): void {
   const from = Math.min(g.at ?? now, now);
   const spr = g.spr ?? [];
+  // Set down while the phone's clock was ahead, and the clock put right since: it runs from now, or it never would.
+  for (const s of spr)
+    if (s.from > now) {
+      s.to -= s.from - now;
+      s.from = now;
+    }
   (g.beds ?? []).forEach((b, i) => {
     if (!b) return;
     const over = spr.filter((s) => s.beds.includes(i));
-    if (b.next > 0) {
+    /** The extra growing the sprinklers have given it between then and t. */
+    const given = (t: number) => {
       let extra = 0;
       for (const s of over)
         extra +=
-          Math.max(0, Math.min(now, s.to) - Math.max(from, s.from)) * (SPRINKLERS[s.k].speed - 1);
-      b.next -= extra;
-    }
+          Math.max(0, Math.min(t, s.to) - Math.max(from, s.from)) * (SPRINKLERS[s.k].speed - 1);
+      return extra;
+    };
+    const extra = given(now);
+    if (b.next > 0) b.next -= extra;
     const gold = over.filter((s) => s.k === 'goldsprinkler');
-    growBed(
-      b,
-      now,
-      sky,
-      gold.length ? (t) => gold.some((s) => t >= s.from && t <= s.to) : undefined,
-    );
+    // Whether it was in the spray at the moment it really ripened, not at the one the growing above was taken off.
+    const inSpray = (next: number) => {
+      const due = next + extra;
+      let a = Math.min(from, due);
+      let z = Math.min(now, due);
+      for (let k = 0; k < 40 && z - a > 1; k++) {
+        const m = (a + z) / 2;
+        if (m + given(m) >= due) z = m;
+        else a = m;
+      }
+      return gold.some((s) => z >= s.from && z <= s.to);
+    };
+    growBed(b, now, sky, gold.length ? inSpray : undefined);
   });
   // Only while a sprinkler runs is it worth keeping when they were last grown.
   const left = spr.filter((s) => s.to > now);

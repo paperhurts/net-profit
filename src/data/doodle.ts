@@ -178,8 +178,13 @@ export function resized(p: readonly Pt[], x: number, y: number): Pt[] {
   const b = boxOf(p);
   const w = b.x1 - b.x0;
   const h = b.y1 - b.y0;
-  const nw = w ? Math.max(SMALLEST, Math.min(GRID - 1, Math.round(x)) - b.x0) : 0;
-  const nh = h ? Math.max(SMALLEST, Math.min(GRID - 1, Math.round(y)) - b.y0) : 0;
+  // (Against the edge there may be less room than the smallest: never past it, or it came back at the other side.)
+  const nw = w
+    ? Math.min(GRID - 1 - b.x0, Math.max(SMALLEST, Math.min(GRID - 1, Math.round(x)) - b.x0))
+    : 0;
+  const nh = h
+    ? Math.min(GRID - 1 - b.y0, Math.max(SMALLEST, Math.min(GRID - 1, Math.round(y)) - b.y0))
+    : 0;
   const out: Pt[] = [];
   for (const [px, py] of p) {
     const q: Pt = [
@@ -315,6 +320,29 @@ export function erase(strokes: readonly Stroke[], a: Pt, b: Pt, r = ERASER): Str
   return out;
 }
 
+/** Take out the one point the drawing would miss least (the flattest corner of any stroke); false if there is none. */
+function dropLeast(strokes: Stroke[]): boolean {
+  let least = Number.POSITIVE_INFINITY;
+  let at: [number, number] | null = null;
+  strokes.forEach((s, i) => {
+    for (let j = 1; j < s.p.length - 1; j++) {
+      const [ax, ay] = s.p[j - 1] as Pt;
+      const [bx, by] = s.p[j] as Pt;
+      const [cx, cy] = s.p[j + 1] as Pt;
+      const area = Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay));
+      if (area < least) {
+        least = area;
+        at = [i, j];
+      }
+    }
+  });
+  if (!at) return false;
+  const [i, j] = at as [number, number];
+  const s = strokes[i] as Stroke;
+  strokes[i] = { ...s, p: s.p.filter((_, k) => k !== j) };
+  return true;
+}
+
 export class Pad {
   strokes: Stroke[] = [];
   /** The stroke the finger is drawing, unthinned, or the shape being dragged out. */
@@ -355,11 +383,26 @@ export class Pad {
   /** Rubbed out from a to b; never left needing more ink than the pot holds, which the save could not keep. */
   private rub(a: Pt, b: Pt): void {
     const left = erase(this.strokes, a, b);
-    if (inkUsed(left) <= INK) this.strokes = left;
+    // A line cut in two needs more ink than it did: with the pot all but dry, the points that matter least anywhere in the
+    // drawing make room, so the eraser still works when it is wanted most.
+    while (inkUsed(left) > INK) {
+      if (dropLeast(left)) continue;
+      // Nothing but straight lines: the smaller piece goes.
+      let small = -1;
+      left.forEach((s, i) => {
+        if (this.strokes.includes(s)) return;
+        if (small < 0 || s.p.length < (left[small] as Stroke).p.length) small = i;
+      });
+      if (small < 0) return;
+      left.splice(small, 1);
+    }
+    this.strokes = left;
   }
 
   /** Pick a tool; leaving Move puts down whatever was picked up. */
   setTool(t: Tool): void {
+    // A line, a shape or a piece still under the finger is finished first, with the tool it was begun with.
+    if (this.cur || this.grab || this.anchor) this.end();
     this.tool = t;
     if (t !== 'move') this.sel = null;
   }

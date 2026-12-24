@@ -193,8 +193,10 @@ function landingOf(side: Side) {
 }
 /** Where the figure lands, at a pier's end. */
 export const LANDING13 = { pirate: landingOf('pirate'), ninja: landingOf('ninja') } as const;
+const CRATES13_AT = { u: PIER13.u0 + 5, w: PIER13.w + 42 } as const;
+const CRATES13_R = 14;
 function cratesOf(side: Side) {
-  const [x, y] = atHalf(side, PIER13.u0 + 5, PIER13.w + 42);
+  const [x, y] = atHalf(side, CRATES13_AT.u, CRATES13_AT.w);
   return { x, y } as const;
 }
 /** The crates at a pier's root, where the catch goes. */
@@ -343,6 +345,7 @@ export function blockedHalf(u: number, w: number): boolean {
   if (Math.hypot(u - BASE.u, w - BASE.w) <= BASE.core) return true;
   if (Math.hypot(u - PEAK.u, w - PEAK.w) <= PEAK.r) return true;
   if (Math.hypot(u - LEADER13_AT.u, w - LEADER13_AT.w) <= LEADER13_R) return true;
+  if (Math.hypot(u - CRATES13_AT.u, w - CRATES13_AT.w) <= CRATES13_R) return true;
   return TREES13.some(([tu, tw]) => Math.hypot(u - tu, w - tw) <= TRUNK);
 }
 
@@ -397,7 +400,7 @@ export function groundZ13(x: number, y: number): number {
     const fromEnd = BRIDGE13.w - Math.abs(v);
     return BRIDGE13.z * Math.min(1, Math.max(0, fromEnd / BRIDGE13.ramp));
   }
-  if (pierAt(u, v) && !halfGround(u, v)) return PIER13_Z;
+  if (pierAt(u, v)) return PIER13_Z * Math.min(1, Math.max(0, (u - PIER13.u0) / 6));
   return 0;
 }
 

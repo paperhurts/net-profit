@@ -157,7 +157,7 @@ describe('the compost bin: the card, the tray, the action button and the save', 
   it('opens at its front, and plants over a fish in hand', () => {
     const g: Garden = { seen: true, seeds: { carrot: 1 }, bin: { deep: 2 } };
     const [fx, fy] = fromGarden(COMPOST_BIN.front.u, COMPOST_BIN.front.v);
-    expect(gardenAction(g, fx, fy, null, T0)).toBe('g-bin');
+    expect(gardenAction(g, fx, fy, null)).toBe('g-bin');
     expect(gardenLabel(g, 'g-bin', null, T0)).toBe('Look in the compost bin');
     expect(gardenLabel(g, 'g-plant-0', 'carrot', T0, 'fish-deep')).toBe(
       'Plant a carrot over a deep fish',

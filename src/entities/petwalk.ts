@@ -11,6 +11,8 @@ import type { DrawView, Entity, Layer, World } from './entity';
 /** The trail is kept a point every STEP; the pet trots HEEL behind the figure along it, a step behind where the dog sits. */
 export const STEP = 3;
 export const HEEL = 34;
+/** Strolling back to the figure, this far off it has been left behind. */
+const LOST = 260;
 /** Further than this from where it should be, it is simply there (the figure went through a door). */
 export const JUMP = 60;
 /** How fast it closes on its place, as a share of the gap a second. */
@@ -86,6 +88,11 @@ export class WalkingPet implements Entity {
       this.trail.length = 0;
       this.walk = Math.max(0, this.walk - dt * 4);
       return;
+    }
+    // Gone off without it, through a door or over the sea: it is simply there, not strolling after the figure for ever.
+    if (!this.lead && this.returning && Math.hypot(f.x - this.x, f.y - this.y) > LOST) {
+      this.returning = false;
+      this.ashore = false;
     }
     // Off to wait at its lead, or walking back from it: at a stroll, not a hop.
     const to = this.lead ?? (this.returning && this.ashore ? f : null);

@@ -102,6 +102,15 @@ export function layEgg(
   return egg;
 }
 
+/** Eggs laid while the phone's clock was ahead, once it has been put right: laid now, or they would wait for years. */
+export function settleEggs(eggs: Egg[], now: number): void {
+  for (const e of eggs)
+    if (e.at > now) {
+      e.due -= e.at - now;
+      e.at = now;
+    }
+}
+
 /** Whether an egg has hatched by now. A clock gone back before it was laid counts as no time passed. */
 export function eggDue(e: Egg, now: number): boolean {
   return now >= e.due && now >= e.at;

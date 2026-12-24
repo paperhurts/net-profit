@@ -48,6 +48,8 @@ export const OPEN_SQUARE = 0.5;
 /** Seconds for the jaws to open wide; the longest they wait open; their reach from the light. */
 export const OPEN_TIME = 0.6;
 export const SNAP_MAX = 3;
+/** And stand open at least this long before they can shut on a boat. */
+export const JAWS_SEEN = 1.1;
 export const JAW_R = 140;
 /** A boat this much further off than where they opened, turned away, and the jaws shut on nothing. */
 export const GIVE_UP = 250;
@@ -223,7 +225,8 @@ export class Anglerfish implements Entity {
     }
     if (this.state === 'opening') {
       const d = Math.hypot(b.x - this.x, b.y - this.y);
-      const caught = d < JAW_R + 24 * w.hullScale;
+      // Open long enough to be seen and steered from, however close the boat was when they opened.
+      const caught = this.t >= JAWS_SEEN && d < JAW_R + 24 * w.hullScale;
       if (caught || this.t >= SNAP_MAX || d > this.openD + GIVE_UP) {
         this.state = 'diving';
         this.t = 0;

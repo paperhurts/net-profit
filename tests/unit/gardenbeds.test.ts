@@ -55,13 +55,13 @@ describe('more beds: dug six at a time', () => {
     const g: Garden = { seen: true, seeds: { carrot: 1 } };
     expect(bedSpot(...on(9))).toBe(9);
     expect(bedUnder(...on(9))).toBe(-1);
-    expect(gardenAction(g, ...on(9), 'carrot', T0)).toBe('g-dig-more');
+    expect(gardenAction(g, ...on(9), 'carrot')).toBe('g-dig-more');
     expect(gardenLabel(g, 'g-dig-more', 'carrot', T0)).toBe('Dig 6 more beds for 2,000');
     digBeds(g, 1e6);
-    expect(gardenAction(g, ...on(9), 'carrot', T0)).toBe('g-plant-9');
+    expect(gardenAction(g, ...on(9), 'carrot')).toBe('g-plant-9');
     expect(gardenLabel(g, 'g-dig-more', 'carrot', T0)).toBe('Dig 6 more beds for 5,000');
     g.dug = BEDS_ALL;
-    expect(gardenAction(g, ...on(23), 'carrot', T0)).toBe('g-plant-23');
+    expect(gardenAction(g, ...on(23), 'carrot')).toBe('g-plant-23');
   });
 
   it('draws the dug beds as soil, the rest staked out', () => {
