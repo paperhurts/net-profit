@@ -2197,14 +2197,14 @@ let warlockTold = false;
 // What the warlock, the cat, the warrior, the bones, the allies and the tarling fight: where it is, how it is hurt, and for the
 // tarling's tar, how it is stuck and how high its face is.
 function campTarget(camp, m){ return {get x(){ return m.x; }, get y(){ return m.y; }, hit: (p) => camp.hit(m, p, warlock.x, warlock.y), stun: (s) => camp.stun(m, s), head: 18, ref: m}; }
-function fighterTarget(f, head = 24){ return {get x(){ return f.x; }, get y(){ return f.y; }, hit: (p) => f.hit(p), stun: (s) => f.stun(s), head}; }
+function fighterTarget(f, head = 24){ return {get x(){ return f.x; }, get y(){ return f.y; }, hit: (p) => f.hit(p), stun: (s, slow) => f.stun(s, slow), head}; }
 function bossHead(b){ return b instanceof Anchorer ? 70 : b instanceof Cthulhu ? 80 : b instanceof Forgotten ? 50 : 52; }
 // Everything the companions (and the Warrior's blows in New Dimensions) can hit, each with how far it is from (x, y);
 // a boss's is marked, so a stun can go easier on it.
 function eachTarget(x, y, consider){ const considerBoss = (t, d) => { t.boss = true; consider(t, d); };
   for (const camp of [monkeys, monkeys7, hired8, hired9, ...camps, demonMonkeys, roofMonkeys]) for (const m of camp.list) if (m.state === 'chase') consider(campTarget(camp, m), Math.hypot(m.x - x, m.y - y));
   for (const f of [swordsman, ...demons, ...bargeFighters]) if (f.up) consider(fighterTarget(f, 24*f.spec.scale), Math.hypot(f.x - x, f.y - y));
-  for (const h of HORDES) for (const u of h.list) if (Horde.up(u)) consider({get x(){ return u.x; }, get y(){ return u.y; }, hit: (p) => h.hit(u, p, warlock.x, warlock.y), stun: (s) => h.stun(u, s), head: (u.kind === 'ghost' ? 34 : 25)*u.spec.scale, ref: u, dead: u.kind !== 'lagoon', sunshy: u.kind === 'vampire' || u.kind === 'lagoon'}, Math.hypot(u.x - x, u.y - y));
+  for (const h of HORDES) for (const u of h.list) if (Horde.up(u)) consider({get x(){ return u.x; }, get y(){ return u.y; }, hit: (p) => h.hit(u, p, warlock.x, warlock.y), stun: (s, slow) => h.stun(u, s, slow), head: (u.kind === 'ghost' ? 34 : 25)*u.spec.scale, ref: u, dead: u.kind !== 'lagoon', sunshy: u.kind === 'vampire' || u.kind === 'lagoon'}, Math.hypot(u.x - x, u.y - y));
   for (const b of [boss, boss3, boss7, anchorer, cth, forgotten, forgotten2, ...bargeBoss.sorcerer, ...bargeBoss.forgotten, ...bargeBoss.cthulhu, ...bargeBoss.anchorer]) if (b.up){ const t = fighterTarget(b, bossHead(b)); if (b instanceof Forgotten) t.dead = true; considerBoss(t, Math.hypot(b.x - x, b.y - y)); }
   for (const o of [oldOne, ...bargeBoss.oldone]) if (o.up) considerBoss(fighterTarget(o, 120), Math.hypot(o.x - x, o.y - y));
   // The Reaper on land only reared up, when anything gets past his scales; tar then holds him up a little longer.
@@ -2214,15 +2214,15 @@ function eachTarget(x, y, consider){ const considerBoss = (t, d) => { t.boss = t
   if (nest.up) considerBoss(fighterTarget(nest, 30), Math.hypot(nest.x - x, nest.y - y));
   for (const p of [pelican, ...bargeBoss.pelican]) if (p.low) considerBoss(fighterTarget(p, 18), Math.hypot(p.x - x, p.y - y));
   for (const td of [tarDragon, ...bargeBoss.tardragon]) if (td.low) considerBoss({get x(){ return td.x; }, get y(){ return td.y; }, hit: (p) => td.hit(p), stun: (s) => td.stun(s), head: 26}, Math.hypot(td.x - x, td.y - y));
-  for (const sk of [...(floor === SKRILL_TOP ? [skrill] : []), ...bargeBoss.skrill]) if (sk.low) considerBoss({get x(){ return sk.x; }, get y(){ return sk.y; }, hit: (p) => sk.hit(p), stun: (s) => sk.stun(s), head: 70}, Math.hypot(sk.x - x, sk.y - y));
-  for (const tl of [tarLeader, ...bargeBoss.tarleader]) if (tl.up) considerBoss({get x(){ return tl.x; }, get y(){ return tl.y; }, hit: (p) => tl.hit(p), stun: (s) => tl.stun(s), head: 60}, Math.hypot(tl.x - x, tl.y - y));
-  for (const tf of TARS) if (tf.here) for (const g of tf.list) if (TarFolks.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => tf.hit(g, p), stun: (s) => tf.stun(g, s), head: g.kind === 'human' ? 40 : 18}, Math.hypot(g.x - x, g.y - y));
-  for (const gs of MEN) if (gs.here) for (const g of gs.list) if (BoneMen.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 40, dead: true}, Math.hypot(g.x - x, g.y - y));
+  for (const sk of [...(floor === SKRILL_TOP ? [skrill] : []), ...bargeBoss.skrill]) if (sk.low) considerBoss({get x(){ return sk.x; }, get y(){ return sk.y; }, hit: (p) => sk.hit(p), stun: (s, slow) => sk.stun(s, slow), head: 70}, Math.hypot(sk.x - x, sk.y - y));
+  for (const tl of [tarLeader, ...bargeBoss.tarleader]) if (tl.up) considerBoss({get x(){ return tl.x; }, get y(){ return tl.y; }, hit: (p) => tl.hit(p), stun: (s, slow) => tl.stun(s, slow), head: 60}, Math.hypot(tl.x - x, tl.y - y));
+  for (const tf of TARS) if (tf.here) for (const g of tf.list) if (TarFolks.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => tf.hit(g, p), stun: (s, slow) => tf.stun(g, s, slow), head: g.kind === 'human' ? 40 : 18}, Math.hypot(g.x - x, g.y - y));
+  for (const gs of MEN) if (gs.here) for (const g of gs.list) if (BoneMen.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s, slow) => gs.stun(g, s, slow), head: 40, dead: true}, Math.hypot(g.x - x, g.y - y));
   // A displacer beast only while it shows where it really is: the rest of the time there is nothing there to hit.
-  for (const gs of BEASTS) if (gs.here) for (const g of gs.list) if (DisplacerBeasts.up(g) && DisplacerBeasts.shown(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 22}, Math.hypot(g.x - x, g.y - y));
-  for (const gs of [gorillas, bargeGorillas]) for (const g of gs.list) if (Gorillas.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 26}, Math.hypot(g.x - x, g.y - y));
-  for (const gs of [gators, bargeGators]) for (const g of gs.list) if (Gators.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s) => gs.stun(g, s), head: 8}, Math.hypot(g.x - x, g.y - y));
-  for (const ls of [lancers, bargeLancers]) for (const l of ls.list) if (Lancers.up(l)) consider({get x(){ return l.x; }, get y(){ return l.y; }, hit: (p) => ls.hit(l, p), stun: (s) => ls.stun(l, s), head: 40}, Math.hypot(l.x - x, l.y - y));
+  for (const gs of BEASTS) if (gs.here) for (const g of gs.list) if (DisplacerBeasts.up(g) && DisplacerBeasts.shown(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s, slow) => gs.stun(g, s, slow), head: 22}, Math.hypot(g.x - x, g.y - y));
+  for (const gs of [gorillas, bargeGorillas]) for (const g of gs.list) if (Gorillas.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s, slow) => gs.stun(g, s, slow), head: 26}, Math.hypot(g.x - x, g.y - y));
+  for (const gs of [gators, bargeGators]) for (const g of gs.list) if (Gators.up(g)) consider({get x(){ return g.x; }, get y(){ return g.y; }, hit: (p) => gs.hit(g, p), stun: (s, slow) => gs.stun(g, s, slow), head: 8}, Math.hypot(g.x - x, g.y - y));
+  for (const ls of [lancers, bargeLancers]) for (const l of ls.list) if (Lancers.up(l)) consider({get x(){ return l.x; }, get y(){ return l.y; }, hit: (p) => ls.hit(l, p), stun: (s, slow) => ls.stun(l, s, slow), head: 40}, Math.hypot(l.x - x, l.y - y));
   for (const c of [cth, ...bargeBoss.cthulhu]) for (const k of c.tents) if (k.state === 'chase') consider({get x(){ return k.x; }, get y(){ return k.y; }, hit: (p) => c.hitTent(k, p), stun: (s) => c.stunTent(k, s), head: 22}, Math.hypot(k.x - x, k.y - y));
   // In a battle on the Endless Isle, the other side's fighters still up.
   if (ctf?.phase === 'fight') for (const f of ctf.fighters) if (f.side !== ctf.yours && f.state === 'live'){ const [fx, fy] = fromEndless(f.u, f.v); consider(ctfAim(f), Math.hypot(fx - x, fy - y)); }
@@ -3917,7 +3917,7 @@ let skullToldT = 0;
 // The warlock's merlocks, and the ghost and skeleton the bones raise: allies called up to fight beside the figure.
 const allies = new Allies();
 allies.findTarget = (x, y, r) => warlock.findTarget(x, y, r);
-allies.onHit = (a, t) => { sfx.spearHit(); if (dim && a.kind === 'frostspider' && t){ const s = t.boss ? bossStun(fury, SPIDER_SLOW) : SPIDER_SLOW; if (s > 0) t.stun(s); } if (dim && a.kind === 'golem' && t){ const s = t.boss ? bossStun(fury, GOLEM_DAZE) : GOLEM_DAZE; if (s > 0) t.stun(s); shake = Math.max(shake, .15); } if (dim && a.kind === 'gorebeast'){ goreHits++; if (goreHits % GORE_HEAL_EVERY === 0) heartsBack(1); } };
+allies.onHit = (a, t) => { sfx.spearHit(); if (dim && a.kind === 'frostspider' && t){ const s = t.boss ? bossStun(fury, SPIDER_SLOW) : SPIDER_SLOW; if (s > 0) t.stun(s, true); } if (dim && a.kind === 'golem' && t){ const s = t.boss ? bossStun(fury, GOLEM_DAZE) : GOLEM_DAZE; if (s > 0) t.stun(s); shake = Math.max(shake, .15); } if (dim && a.kind === 'gorebeast'){ goreHits++; if (goreHits % GORE_HEAL_EVERY === 0) heartsBack(1); } };
 allies.onHurt = (a, out) => addText(a.x, a.y, 30, out ? (a.kind === 'merlock' ? 'Splash!' : 'Crumble!') : a.kind === 'hamster' ? 'Squeak!' : a.kind === 'golem' ? 'Clonk!' : 'Ow!', '#B8F0E0', 16, 1.1);
 let throneToldT = 0, merlockT = 0, merlocksTold = false;
 // Won once only: after it his throne room is empty.
@@ -6246,7 +6246,7 @@ function updateWitchDoctor(dt){ for (const z of zaps) z.t += dt/.18; zaps = zaps
     for (const a of allies.list){ if (a.state !== 'fight' || (a.kind !== 'patches' && a.kind !== 'terrier')) continue;
       for (const t of foesNear(a.x, a.y, a.kind === 'patches' ? PATCHES_PULL : TERRIER_PULL)){ const s = t.boss ? bossStun(fury, DISTRACT_HOLD) : DISTRACT_HOLD; if (s > 0) t.stun(s); }
       if (a.kind === 'patches') addText(a.x, a.y, 70, '♥', '#FF9FC8', 14, .8); } }
-  for (const m of muds) if (tickMud(m, dt)) for (const t of foesNear(m.x, m.y, TOAD_R)){ const s = t.boss ? bossStun(fury, MUD_HOLD) : MUD_HOLD; if (s > 0) t.stun(s); }
+  for (const m of muds) if (tickMud(m, dt)) for (const t of foesNear(m.x, m.y, TOAD_R)){ const s = t.boss ? bossStun(fury, MUD_HOLD) : MUD_HOLD; if (s > 0) t.stun(s, true); }
   muds = keepMuds(muds); }
 function drawMuds(){ for (const m of muds){ drawView.isoEllipse(m.x, m.y, TOAD_R, 0); ctx.fillStyle = `rgba(92,64,34,${Math.min(.55, m.t*.2).toFixed(2)})`; ctx.fill(); } }
 /** The glitter lightning, zig-zagging neon purple, and the little skull itself while she is the Witch Doctor. */
@@ -6420,7 +6420,7 @@ function updateMage(dt){ for (const s of sheep){ s.life -= dt; if (s.life > 0) s
       if (!i){ sfx.gong(); addText(gclock.x, gclock.y, 110, 'GONG!', '#E8DCFF', 26, 1.4); slowT = SLOW_TIME; slowPulse = 0; } });
     if (gclock.t > CLOCK_HITS[0] + SLOW_TIME + .4) gclock = null; }
   if (slowT > 0){ slowT = Math.max(0, slowT - dt); slowPulse -= dt; if (slowPulse <= 0){ slowPulse = SLOW_PULSE;
-    for (const t of foesNear(walker.x, walker.y, 4000)){ const s = t.boss ? bossStun(fury, SLOW_HOLD) : SLOW_HOLD; if (s > 0) t.stun(s); } } } }
+    for (const t of foesNear(walker.x, walker.y, 4000)){ const s = t.boss ? bossStun(fury, SLOW_HOLD) : SLOW_HOLD; if (s > 0) t.stun(s, true); } } } }
 /** A sheep where a foe stood: a fluffy white cloud on four little legs, a dark face, big enough to hide it. */
 function drawSheep(){ for (const s of sheep){ const x = px(s.x, s.y), y = py(s.x, s.y, 0), k = s.size*Z, bob = Math.sin(T*5 + s.x)*1.2*k;
     ctx.fillStyle = '#2A2238'; for (const lx of [-9, -4, 4, 9]) ctx.fillRect(x + lx*k - 1.5*k, y - 8*k, 3*k, 8*k);
@@ -6489,7 +6489,7 @@ function assassinTrick(slot){ audio(); const a = TRICKS[slot]; if (!a || !dim ||
   if (a === 'vanish' && vanishT > 0){ no('Already unseen'); return; } if (noTrick(fury, a)){ no('Not yet!'); return; } const lv = dimLv();
   if (a === 'vanish'){ trick(fury, a); vanishT = VANISH_TIME; mistPuff(walker.x, walker.y); sfx.portal(); addText(walker.x, walker.y, 50, 'Vanished!', '#C8C0E8', 14, 1); }
   else if (a === 'knives'){ const foes = foesNear(walker.x, walker.y, KNIFE_RANGE).sort((p, q) => Math.hypot(p.x - walker.x, p.y - walker.y) - Math.hypot(q.x - walker.x, q.y - walker.y));
-    if (!foes.length){ no('Nothing in reach'); return; } trick(fury, a); walker.throwAt(foes[0].x, foes[0].y); sfx.spearThrow();
+    if (!foes.length){ no('Nothing in reach'); return; } trick(fury, a); vanishT = 0; walker.throwAt(foes[0].x, foes[0].y); sfx.spearThrow(); // a strike: thrown unseen, he is seen again
     for (let i = 0; i < KNIVES; i++) bolts.push({kind: 'knife', x: walker.x, y: walker.y, z: walker.z + 24, t: foes[i % foes.length], p: knifePower(lv), age: 0}); }
   else if (a === 'smoke'){ trick(fury, a); for (const t of foesNear(walker.x, walker.y, SMOKE_R)){ const s = t.boss ? bossStun(fury, SMOKE_DAZE) : SMOKE_DAZE; if (s > 0){ t.stun(s); addText(t.x, t.y, (t.head ?? 20) + 14, '?!', '#E0E0E8', 14, 1); } }
     for (let k = 0; k < 3; k++) mistPuff(walker.x + (k - 1)*24, walker.y + (k % 2)*20); furyRing(walker.x, walker.y, SMOKE_R, '200,200,215'); sfx.whump(); }
@@ -6547,8 +6547,9 @@ $('dimDiff').addEventListener('click', e => { const b = e.target.closest('[data-
 $('dimClose').addEventListener('click', () => { sfx.click(); closeDim(); if (dim && dims.cls !== dimWas) classIn(); });
 $('dimClass').addEventListener('click', e => { const b = e.target.closest('[data-cls]'); if (!b) return; dims = {...dims, cls: b.dataset.cls}; sfx.click(); renderDim(); save(); });
 $('dimGo').addEventListener('click', () => { if (dim){ sfx.click(); closeDim(); if (dims.cls !== dimWas) classIn(); return; } enterDim(); });
-/** Into the fight as the class picked: its waits, rage and armor fresh, the pepper's skips gone. */
-function classIn(){ fury = freshFury(); furyMove = null; walker.held = false; walker.lift = 0; ward = 0; wardT = 0; bolts = []; blessings = noBlessings(); vanishT = 0; souls = 0; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; druidOwed = 0; if (hearts > maxHearts()) hearts = maxHearts(); hudHearts(); hudWarrior();
+/** Into the fight as the class picked: its waits, rage and armor fresh, the pepper's skips gone, and the last class's
+ * minions, grease and mud off the floor. */
+function classIn(){ allies.clearClass(); puddles = []; muds = []; zaps = []; goreHits = 0; fury = freshFury(); furyMove = null; walker.held = false; walker.lift = 0; ward = 0; wardT = 0; bolts = []; blessings = noBlessings(); vanishT = 0; souls = 0; packCalled = false; sheep = []; slowT = 0; gclock = null; stars = 0; sunUsed = false; sunT = 0; vines = []; druidForm = null; owlDodges = 0; druidOwed = 0; if (hearts > maxHearts()) hearts = maxHearts(); hudHearts(); hudWarrior();
   toasts.clear(); toast(`You are the ${CLASS_NAMES[dims.cls]}. ${CLASS_BLURBS[dims.cls]}`, 2600, 1); }
 /** Through the portal into the dimension's arena, round 1 coming. The Battle Barge's fight, rounds of it. */
 function enterDim(){ audio(); closeDim(); if (!dimCan()){ sfx.denied(); toasts.clear(); toast('Not now: finish what you are doing first.', 2400, 2); return; }

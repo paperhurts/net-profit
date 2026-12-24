@@ -172,10 +172,10 @@ export class TarLeader implements Entity {
   }
 
   /** A stun stops a blow being wound up, not one already coming or a leap in the air. */
-  stun(s: number): void {
+  stun(s: number, slow = false): void {
     if (!this.up || this.state === 'sweep' || this.state === 'leap') return;
     this.stunT = Math.max(this.stunT, s);
-    if (this.state === 'windup' || this.state === 'crouch') {
+    if (!slow && (this.state === 'windup' || this.state === 'crouch')) {
       this.fan = null;
       this.set('chase');
     }
@@ -223,6 +223,8 @@ export class TarLeader implements Entity {
     }
     if (this.stunT > 0) {
       this.stunT -= dt;
+      // Only slowed, a blow he is winding up waits.
+      if (this.state === 'windup' || this.state === 'crouch') this.t -= dt;
       return;
     }
     if (this.state === 'windup') {

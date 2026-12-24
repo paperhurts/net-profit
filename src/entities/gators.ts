@@ -199,10 +199,10 @@ export class Gators implements Entity {
   }
 
   /** Tar on its snout: it lies still this many seconds, and jaws it was opening shut again on nothing. */
-  stun(g: Gator, s: number): void {
+  stun(g: Gator, s: number, slow = false): void {
     if (!Gators.up(g) || g.state === 'snap' || g.state === 'rise') return;
     g.stunT = Math.max(g.stunT, s);
-    if (g.state === 'gape') {
+    if (g.state === 'gape' && !slow) {
       g.state = 'chase';
       g.t = 0;
     }
@@ -239,6 +239,8 @@ export class Gators implements Entity {
       }
       if (g.stunT > 0) {
         g.stunT -= dt;
+        // Only slowed, its jaws wait where they are.
+        if (g.state === 'gape') g.t -= dt;
         continue;
       }
       // Too far from home, or nobody ashore to chase: back to the water.
