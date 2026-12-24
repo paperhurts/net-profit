@@ -33,7 +33,14 @@ export function keyVector(keys: Keys): [number, number] {
 }
 
 /** What the binding needs from a keyboard event: its key, and where it was typed. */
-export type KeyLike = { key: string; preventDefault(): void; target?: unknown };
+export type KeyLike = {
+  key: string;
+  preventDefault(): void;
+  target?: unknown;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  altKey?: boolean;
+};
 
 /**
  * Whether a key went into a box for text (a save code pasted in, a pet's name), where W, A, S and D are letters, not
@@ -61,6 +68,8 @@ export type KeyTarget = {
 export function bindKeys(target: KeyTarget, keys: Keys, onInput: () => void): void {
   target.addEventListener('keydown', (e) => {
     if (typing(e.target)) return;
+    // Cmd+A and the like are the browser's: a Mac never says the A of one was let go, and the boat went round and round.
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if ((STEER_KEYS as readonly string[]).includes(k)) {
       keys.add(k);
@@ -69,6 +78,8 @@ export function bindKeys(target: KeyTarget, keys: Keys, onInput: () => void): vo
     }
   });
   target.addEventListener('keyup', (e) => {
+    // Keys let go while Cmd is down are never told of either.
+    if (e.key === 'Meta') keys.clear();
     keys.delete(e.key.toLowerCase());
   });
 }

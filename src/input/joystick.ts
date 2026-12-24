@@ -63,6 +63,7 @@ export type PointerLike = {
 export type JoystickSurface = {
   addEventListener(type: string, listener: (e: PointerLike) => void): void;
   setPointerCapture?(pointerId: number): void;
+  hasPointerCapture?(pointerId: number): boolean;
 };
 
 /** Anchor the ring under a fresh press and route the rest of that pointer to the canvas. */
@@ -83,6 +84,10 @@ function begin(joy: Joystick, e: PointerLike, surface: JoystickSurface): void {
 export function bindJoystick(surface: JoystickSurface, joy: Joystick, onInput: () => void): void {
   surface.addEventListener('pointerdown', (e) => {
     onInput();
+    // A second finger on the water leaves the first one steering: it used to take the stick, and let go of it for both.
+    if (joy.on && joy.id !== null && joy.id !== e.pointerId) {
+      if (surface.hasPointerCapture?.(joy.id)) return;
+    }
     joy.through = false;
     begin(joy, e, surface);
   });
