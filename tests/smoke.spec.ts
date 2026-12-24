@@ -16399,6 +16399,42 @@ test('your walking pet: taken along from the book, it rides the boat, follows yo
   expect(errors).toEqual([]);
 });
 
+test('storms: with the gulper hunting it, the boat runs as it would with ballast', async ({
+  context,
+  page,
+}) => {
+  const errors = await boot(context, page, {
+    muted: true,
+    isle2Seen: true,
+    lv: { net: 5, hold: 5, engine: 5 },
+    trip: { x: 5700, y: 1500, h: Math.PI / 2, clock: 0.3, hold: [] },
+  });
+  await page.evaluate(() => {
+    const n = window.__np as unknown as {
+      storm: { bring(): void; phase: string; t: number };
+      gulper: { x: number; y: number };
+      keys: string;
+    };
+    n.storm.bring();
+    n.storm.phase = 'storm';
+    n.storm.t = 60;
+    Object.assign(n.gulper, { x: 5700, y: 900 });
+    n.keys = 'drive';
+  });
+  await page.waitForFunction(
+    () => {
+      const n = window.__np as unknown as { stormE: number; gulper: { state: string } };
+      return n.stormE > 0.9 && n.gulper.state === 'hunt';
+    },
+    null,
+    { timeout: 5000 },
+  );
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => window.__np.boat.v > 290, null, { timeout: 5000 });
+  await page.keyboard.up('ArrowUp');
+  expect(errors).toEqual([]);
+});
+
 test('the Garden Isle in a storm: out near it, the rain makes ripe fruit Wet and a bolt makes one Shocked', async ({
   context,
   page,
@@ -17091,6 +17127,29 @@ test("the Garden Isle's Moonkoi: after dark, a Moonlit dragon fruit on the hook,
   // At night, with a Moonlit dragon fruit in the basket, the cast is for the Moonkoi; the strawberry stays.
   const cast = page.locator('#lilycast');
   await expect(cast).toHaveText('Cast a Moonlit dragon fruit', { timeout: 4000 });
+  // It asks first: the fruit is not cheap, and the button turned to this by itself.
+  await cast.dispatchEvent('click');
+  await expect(page.locator('#toast')).toContainText('Win or lose, the fruit is gone');
+  await expect(cast).toHaveText('Cast it? Tap again');
+  expect(await page.evaluate(() => window.__np.gardenIsle.bag)).toHaveLength(2);
+  // Not tapped again, it goes back to carp; walked off and come back to, it asks again.
+  await expect(cast).toHaveText('Cast with a strawberry', { timeout: 7000 });
+  await page.evaluate(() => {
+    const n = window.__np;
+    Object.assign(window, { at: [n.walker.x, n.walker.y] });
+    const p = n.LILY_POND;
+    n.walker.x = p.x + (n.walker.x - p.x) * 3;
+    n.walker.y = p.y + (n.walker.y - p.y) * 3;
+  });
+  await expect(cast).toBeHidden();
+  await page.evaluate(() => {
+    const [x, y] = (window as unknown as { at: [number, number] }).at;
+    window.__np.walker.x = x;
+    window.__np.walker.y = y;
+  });
+  await expect(cast).toHaveText('Cast a Moonlit dragon fruit');
+  await cast.dispatchEvent('click');
+  await expect(cast).toHaveText('Cast it? Tap again');
   await cast.dispatchEvent('click');
   expect(await page.evaluate(() => window.__np.gardenIsle.bag)).toEqual([
     { c: 'strawberry', m: 1 },
