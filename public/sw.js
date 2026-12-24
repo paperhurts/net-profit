@@ -4,7 +4,7 @@
  * open, and from the cache when there is none. Each time the page is fetched, the cache keeps
  * the scripts and styles that page uses and drops the ones an older page used: their names
  * carry a hash of what is in them, so a name never changes what it holds, and they come from
- * the cache first. Icons and the fonts come from the cache and are refreshed behind it.
+ * the cache first. The font and the icons come from the cache and are refreshed behind it.
  * Saves are not here: they stay in localStorage, which this never touches.
  */
 const CACHE = 'netprofit';
@@ -14,8 +14,13 @@ const ANY = { ignoreVary: true };
 const PAGE = new URL('./', self.registration.scope).href;
 /** The player's guide, a page of its own beside the game, kept for when there is no signal too. */
 const GUIDE = new URL('guide.html', self.registration.scope).href;
+/** The font the game and its guide are lettered in; its rarer letters are kept once something is written in them. */
+const FONT = ['fonts/grandstander.css', 'fonts/grandstander-latin.woff2'].map(
+  (f) => new URL(f, self.registration.scope).href,
+);
 const isAsset = (url) => url.origin === self.location.origin && url.pathname.includes('/assets/');
-const isFont = (url) =>
+/** Where an older version of the game had its font from. */
+const isOldFont = (url) =>
   url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
 
 /** Keep a fresh copy of the page, and exactly the assets it uses. */
@@ -39,15 +44,35 @@ async function keepPage(cache, res) {
     if (isAsset(new URL(req.url)) && !want.has(req.url)) await cache.delete(req);
 }
 
+/** A page as the server has it now, or a throw. */
+async function current(url) {
+  const res = await fetch(url, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  return res;
+}
+
+/** Whether what is kept at an address is a page from when the game had its font from Google. */
+async function lettersFromGoogle(cache, url) {
+  const res = await cache.match(url, ANY);
+  return !!res && (await res.text()).includes('fonts.googleapis.com');
+}
+
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      const res = await fetch(PAGE, { cache: 'no-cache' });
-      if (res.ok) await keepPage(cache, res);
-      const guide = await fetch(GUIDE, { cache: 'no-cache' });
-      if (guide.ok) await cache.put(GUIDE, guide);
+      // Each kept whatever becomes of the others.
+      await Promise.allSettled([
+        current(PAGE).then((res) => keepPage(cache, res)),
+        current(GUIDE).then((res) => cache.put(GUIDE, res)),
+        cache.addAll(FONT),
+      ]);
+      // What was kept of Google's font is let go, unless a page kept here is still lettered in it: its update cut short,
+      // or the host still handing out the old one just after a release.
+      if ((await lettersFromGoogle(cache, PAGE)) || (await lettersFromGoogle(cache, GUIDE))) return;
+      for (const req of await cache.keys())
+        if (isOldFont(new URL(req.url))) await cache.delete(req);
     })().catch(() => {}),
   );
 });
@@ -125,13 +150,18 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  if (url.origin === self.location.origin || isFont(url)) {
+  // Asked for by an old game or guide only, one kept or one still open.
+  if (isOldFont(url)) {
+    e.respondWith(caches.match(req, ANY).then((hit) => hit ?? fetch(req)));
+    return;
+  }
+  if (url.origin === self.location.origin) {
     e.respondWith(
       caches.open(CACHE).then(async (c) => {
         const hit = await c.match(req, ANY);
         const fresh = fetch(req)
           .then((res) => {
-            if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+            if (res.ok) c.put(req, res.clone());
             return res;
           })
           .catch(() => hit ?? Response.error());

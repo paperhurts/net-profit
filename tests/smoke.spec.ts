@@ -2975,6 +2975,47 @@ test("the player's guide: opens over the game from the start and from the shop, 
   expect(errors).toEqual([]);
 });
 
+test("the font is the game's own, for the game and its guide, and no other site is asked for anything", async ({
+  context,
+  page,
+}) => {
+  // Everything asked for, the service worker's own requests too. (The online saves are off here.)
+  const asked = new Set<string>();
+  context.on('request', (r) => asked.add(r.url()));
+  const errors = await boot(context, page, { muted: true, coins: 100 });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.locator('#helpBtn').dispatchEvent('click');
+  await expect(page.frameLocator('#helpFrame').locator('h1')).toBeVisible();
+  const guide = page.frames().find((f) => f.url().endsWith('/guide.html'));
+  if (!guide) throw new Error('no guide');
+  for (const frame of [page.mainFrame(), guide]) {
+    // Loaded by the words on the page. Then each weight, with a letter from each file: a pet's name may have any of them.
+    await frame.waitForFunction(
+      () => [...document.fonts].some((f) => /Grandstander/.test(f.family) && f.status === 'loaded'),
+      null,
+      { timeout: 5000 },
+    );
+    const got = await frame.evaluate(async () => {
+      const faces: string[] = [];
+      for (const weight of [500, 700, 800])
+        for (const letter of ['N', 'Ł', 'ạ'])
+          for (const f of await document.fonts.load(`${weight} 16px Grandstander`, letter))
+            faces.push(`${letter} ${f.weight} ${f.status}`);
+      // A link to connect to another site early asks for nothing, so it would not be among what was asked for.
+      const links = [...document.querySelectorAll('link')].map((l) => new URL(l.href).origin);
+      return { faces, links: [...new Set(links)] };
+    });
+    expect(got.faces).toEqual(
+      [500, 700, 800].flatMap((w) => ['N', 'Ł', 'ạ'].map((letter) => `${letter} ${w} loaded`)),
+    );
+    expect(got.links).toEqual([new URL(page.url()).origin]);
+  }
+  const here = new URL(page.url()).origin;
+  expect([...asked].filter((u) => !u.startsWith(`${here}/`) && !u.startsWith('data:'))).toEqual([]);
+  expect([...asked].filter((u) => u.endsWith('/fonts/grandstander-latin.woff2'))).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
 test('Honor Guard: the shipwright has it once the Heron is beaten on island 9, and it is nine hearts', async ({
   context,
   page,
@@ -8146,20 +8187,20 @@ test('installable: a manifest with its icons, a service worker, and with no sign
   }, href);
   expect(app).toMatchObject({ name: 'Net Profit', display: 'standalone', start: './' });
   expect(app.sizes).toEqual(expect.arrayContaining(['192x192', '512x512']));
-  // The service worker takes over and keeps the page and its script.
+  // The service worker takes over and keeps the page, its script and its font.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await page.waitForFunction(
-    async () => {
-      const keys = await (await caches.open('netprofit')).keys();
-      return (
-        keys.some((r) => r.url.includes('/assets/')) &&
-        keys.some((r) => r.url.endsWith('/')) &&
-        keys.some((r) => r.url.endsWith('/guide.html'))
-      );
-    },
-    null,
-    { timeout: 5000, polling: 200 },
-  );
+  // (Asked with a poll: waitForFunction takes an async answer's promise for a yes, and waits for nothing.)
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const kept = (await (await caches.open('netprofit')).keys()).map((r) => r.url);
+          const want = ['/', '.js', '/fonts/grandstander.css', '/grandstander-latin.woff2'];
+          return [...want, '/guide.html'].filter((end) => !kept.some((url) => url.endsWith(end)));
+        }),
+      { message: 'not kept', timeout: 5000 },
+    )
+    .toEqual([]);
   // No signal: the game opens from what was kept, the save with it.
   await context.setOffline(true);
   // The game's own check for a new version is not answered from what was kept: it goes to the network, and fails.
@@ -8179,6 +8220,11 @@ test('installable: a manifest with its icons, a service worker, and with no sign
   await page.waitForTimeout(400);
   await page.click('#go');
   await page.waitForFunction(() => window.__np?.coins === 777, null, { timeout: 3000 });
+  await page.waitForFunction(
+    () => [...document.fonts].some((f) => /Grandstander/.test(f.family) && f.status === 'loaded'),
+    null,
+    { timeout: 3000 },
+  );
   // The player's guide was kept with it.
   await page.locator('#helpBtn').dispatchEvent('click');
   await expect(page.frameLocator('#helpFrame').locator('h1')).toContainText("Player's guide");
