@@ -195,10 +195,10 @@ export class Fighter implements Entity {
   }
 
   /** Tar on its face: it stops where it is for this many seconds, and a raised sword comes down unswung. */
-  stun(s: number): void {
+  stun(s: number, slow = false): void {
     if (!this.up) return;
     this.stunT = Math.max(this.stunT, s);
-    if (this.state === 'windup' || this.state === 'crouch' || this.state === 'dash') {
+    if (!slow && (this.state === 'windup' || this.state === 'crouch' || this.state === 'dash')) {
       this.state = 'walk';
       this.t = 0;
     }
@@ -255,6 +255,8 @@ export class Fighter implements Entity {
     }
     if (this.stunT > 0) {
       this.stunT -= dt;
+      // Only slowed, a raised sword or a dash waits where it is.
+      if (this.state === 'windup' || this.state === 'crouch' || this.state === 'dash') this.t -= dt;
       return;
     }
     const dx = f.x - this.x;

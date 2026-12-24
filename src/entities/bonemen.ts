@@ -155,6 +155,8 @@ export class BoneMen implements Entity {
     let bd = range;
     for (const m of this.list) {
       if (!(BoneMen.up(m) || (quiet && (m.state === 'guard' || m.state === 'back')))) continue;
+      // On his way home from someone past where he follows: left alone, as he leaves them alone.
+      if (m.state === 'back' && Math.hypot(x - m.home[0], y - m.home[1]) > BONE_LEASH) continue;
       const d = Math.hypot(m.x - x, m.y - y);
       if (d <= bd) {
         bd = d;
@@ -179,10 +181,10 @@ export class BoneMen implements Entity {
   }
 
   /** Tar in his face, or a stun: he stands this many seconds, and a sweep he was drawing back comes to nothing. */
-  stun(m: BoneMan, s: number): void {
+  stun(m: BoneMan, s: number, slow = false): void {
     if (!BoneMen.up(m) || m.state === 'sweep') return;
     m.stunT = Math.max(m.stunT, s);
-    if (m.state === 'windup') this.set(m, 'chase');
+    if (m.state === 'windup' && !slow) this.set(m, 'chase');
   }
 
   update(dt: number, w: World): void {
@@ -216,6 +218,8 @@ export class BoneMen implements Entity {
       }
       if (m.stunT > 0) {
         m.stunT -= dt;
+        // Only slowed, his sweep waits where it is drawn back to.
+        if (m.state === 'windup') m.t -= dt;
         continue;
       }
       if (m.state === 'windup') {

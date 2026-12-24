@@ -147,10 +147,10 @@ export class Lancers implements Entity {
   }
 
   /** Tar on its face: it stands this many seconds, and a lance it was drawing back comes to nothing. */
-  stun(l: Lancer, s: number): void {
+  stun(l: Lancer, s: number, slow = false): void {
     if (!Lancers.up(l) || l.state === 'thrust') return;
     l.stunT = Math.max(l.stunT, s);
-    if (l.state === 'windup') {
+    if (l.state === 'windup' && !slow) {
       l.state = 'walk';
       l.t = 0;
     }
@@ -169,6 +169,8 @@ export class Lancers implements Entity {
       }
       if (l.stunT > 0) {
         l.stunT -= dt;
+        // Only slowed, its lance waits where it is.
+        if (l.state === 'windup') l.t -= dt;
         continue;
       }
       if (!f) continue;

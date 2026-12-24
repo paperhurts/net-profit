@@ -95,6 +95,12 @@ describe("island 10's gorillas", () => {
     const r = g.list[0] as Gorilla;
     const spot = { x: r.x + 50, y: r.y };
     until(g, r, 'windup', 8, () => spot);
+    // Only slowed, it waits where it is.
+    const was = r.t;
+    g.stun(r, 0.5, true);
+    run(g, 0.4, () => spot);
+    expect(r.state).toBe('windup');
+    expect(r.t).toBeCloseTo(was, 6);
     g.stun(r, 2);
     expect(r.state).toBe('chase');
     g.reset();
@@ -109,5 +115,14 @@ describe("island 10's gorillas", () => {
     run(g, 12, () => ({ x: q.home[0] + GORILLA_LEASH + 200, y: q.home[1] }));
     expect(q.state).toBe('sit');
     expect(Math.hypot(q.x - q.home[0], q.y - q.home[1])).toBeLessThan(4);
+  });
+
+  it('is left alone on the way home by a spear from past where it follows', () => {
+    const g = new Gorillas();
+    const q = g.list[0] as Gorilla;
+    q.state = 'back';
+    for (const o of g.list) if (o !== q) o.state = 'gone';
+    expect(g.nearest(q.home[0] + GORILLA_LEASH + 5, q.home[1], 600, true)).toBeNull();
+    expect(g.nearest(q.home[0] + GORILLA_LEASH - 5, q.home[1], 600, true)).toBe(q);
   });
 });
